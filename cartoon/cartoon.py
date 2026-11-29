@@ -413,7 +413,7 @@ def snowman(who, tt):
     # stick arms
     wave_a = math.sin(tt * 8) * 0.4 if alive and (m > 0.05 or emo in ("joy", "happy")) else 0
     for s in (-1, 1):
-        a = -0.5 + (wave_a if s == facing else 0) if emo != "sad" else 0.5
+        a = -0.5 + (wave_a if s == facing else 0) if emo not in ("sad", "melting") else 0.5
         sx = x + s * 75; ex_ = sx + s * math.cos(a) * 130; ey_ = my + math.sin(a) * 130
         line([(sx, my), (ex_, ey_)], 9, (0.4, 0.25, 0.12))
         line([(ex_ - s * 25, ey_ + math.sin(a) * -25 * 0 - 0), (ex_ + s * 10, ey_ - 30)], 6, (0.4, 0.25, 0.12))
@@ -438,20 +438,30 @@ def snowman(who, tt):
         else:
             r = 14 if emo == "shock" else 12
             circle(ex_, hy - 15, r, (0.15, 0.15, 0.18)); circle(ex_ - 4, hy - 20, 4, (1, 1, 1))
-            if emo == "sad": line([(ex_ - 12, hy - 38 - s * 5), (ex_ + 12, hy - 38 + s * 5)], 5, (0.4, 0.25, 0.12))
+            if emo in ("sad", "melting"): line([(ex_ - 12, hy - 38 - s * 5), (ex_ + 12, hy - 38 + s * 5)], 5, (0.4, 0.25, 0.12))
     # carrot
-    ctx.new_path(); ctx.move_to(x + fx, hy - 6); ctx.line_to(x + fx + facing * 70, hy + 6); ctx.line_to(x + fx, hy + 14); ctx.close_path()
+    ctx.new_path(); ctx.move_to(x + fx, hy - 6); ctx.line_to(x + fx + facing * (55 if emo == "melting" else 70), hy + (40 if emo == "melting" else 6)); ctx.line_to(x + fx, hy + 14); ctx.close_path()
     fill_stroke((1, 0.55, 0.15), (0.8, 0.35, 0.1), 3)
     if m > 0.08:
         ellipse(x + fx, hy + 35, 18, 6 + m * 14, (0.2, 0.1, 0.12))
     else:
-        curve = -1 if emo == "sad" else 1
+        curve = -1 if emo in ("sad", "melting") else 1
         for i in range(5):
             k = (i - 2) / 2
             circle(x + fx + k * 26, hy + 32 + curve * (1 - k * k) * 8 - (curve < 0) * 8, 5, (0.15, 0.15, 0.18))
-    # magic sparkles when waking up
-    if alive and 0 <= tt - since < 1.6 and any(e == "asleep" for _, e in emos[who][:1]):
-        k = (tt - since) / 1.6
+    # melting drips + sweat
+    if emo == "melting":
+        for i, (dx, dy, r_) in enumerate(((-60, hy + 20, 72), (50, hy + 30, 72), (-80, my + 10, 92), (70, my + 30, 92), (-100, by + 20, 125), (95, by - 10, 125))):
+            k = (tt * 0.9 + i * 0.37) % 1
+            ellipse(x + dx, dy + k * 90, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
+        k = (tt * 0.7) % 1
+        ctx.new_path(); sx_, sy_ = x - facing * 60, hy - 50 + k * 40
+        ctx.move_to(sx_, sy_ - 18); ctx.curve_to(sx_ + 14, sy_, sx_ + 12, sy_ + 14, sx_, sy_ + 14); ctx.curve_to(sx_ - 12, sy_ + 14, sx_ - 14, sy_, sx_, sy_ - 18)
+        col((0.5, 0.8, 1.0), 1 - k * 0.5); ctx.fill()
+    # magic sparkles when waking up (only right after the first change away from "asleep")
+    wake = emos[who][1][0] if emos[who][0][1] == "asleep" and len(emos[who]) > 1 else None
+    if alive and wake is not None and 0 <= tt - wake < 1.6:
+        k = (tt - wake) / 1.6
         for i in range(10):
             ang = i * 0.63 + tt * 2; rr = 120 + k * 160
             star(x + math.cos(ang) * rr, hy + 40 + math.sin(ang) * rr, 18 * (1 - k) + 4, (1, 0.9, 0.4), 1 - k, tt * 3)

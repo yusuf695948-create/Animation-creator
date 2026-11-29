@@ -21,6 +21,6 @@ Run from the repo root:
 |---|---|---|
 | My dog can talk... but only to me | stickman | 1, 2 |
 | I think my teacher is a robot | stickman | 1 |
-| My snowman came alive... and he needs my help | cartoon | 1 |
+| My snowman came alive... and he needs my help | cartoon | 1, 2 |
 
 To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `NEXT` and `SCRIPT`.
