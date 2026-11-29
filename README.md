@@ -37,7 +37,11 @@ Set `PART = ""`, `END_TITLE = "THE END"`, `NEXT = "FOLLOW FOR A NEW STORY"`.
 | She had only one cookie left (sharing) | `episodes/story_cookie.py` |
 | He couldn't build a snowman alone (teamwork) | `episodes/story_teamwork.py` |
 
+| My snowman came alive... (full version, ice rink ending) | `episodes/full_snowman.py` |
+| My dog said: don't trust mom (full version, stickman) | `episodes/full_dog.py` (run with `stickman/story.py`) |
+| I think my teacher is a robot (full version, stickman) | `episodes/full_robot.py` (run with `stickman/story.py`) |
+
 Shared characters (Leo, Emma, Mia, grandpa Joe, little Max) live in `episodes/common_cast.py`.
-Scenes: `day`, `night`, `living_room`, `day_broken`. Props: wallet, cake, gift, cookie, half_cookie, cookie_box, snowball.
+Scenes: `day`, `night`, `living_room`, `day_broken`, `ice_rink` (cartoon); `kitchen`, `kitchen_night`, `kitchen_party`, `classroom` (stickman). Props: wallet, cake, gift, cookie, half_cookie, cookie_box, snowball.
 
 To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `NEXT` and `SCRIPT`.

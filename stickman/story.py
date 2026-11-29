@@ -11,6 +11,7 @@ import importlib.util, sys
 _spec = importlib.util.spec_from_file_location("ep", sys.argv[1]); ep = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(ep)
 OUT, TITLE, PART, SCRIPT, CAST, BG = ep.OUT, ep.TITLE, ep.PART, ep.SCRIPT, ep.CAST, ep.BG
 NEXT = getattr(ep, "NEXT", "FOLLOW FOR PART 2")
+END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.3, 560, 1250))
 W, H, FPS = 1080, 1920, 60
 SR = 24000
@@ -40,11 +41,13 @@ lines, moves = [], {k: [] for k in CAST}
 zooms = [(0, *ZOOM0)]
 emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 music_off = None; sting_t = None; end_t = None
+scenes = [(0, BG)]; fades = []
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
         s_, zx, zy = ex["zoom"]; zooms.append((t, s_, zx, zy))
     if kind in ("say", "narr"):
-        clip = tts(who, ex.get("tts", text))
+        text = text.replace("*", "")
+        clip = tts(who, ex.get("tts", text).replace("*", ""))
         dur = len(clip) / SR
         if "emo" in ex: emos[who].append((t - 0.15, ex["emo"]))
         lines.append(dict(t0=t, t1=t + dur, who=who, text=text, clip=clip, kind=kind,
@@ -54,6 +57,14 @@ for kind, who, text, ex in SCRIPT:
     elif kind in ("enter", "exit"):
         moves[who].append((t, t + ex["dur"], ex["from"], ex["to"]))
         t += ex["dur"] + 0.15
+    elif kind == "scene":
+        fades.append(t); scenes.append((t + 0.45, ex["bg"])); t += 0.9
+    elif kind == "place":
+        pt = fades[-1] + 0.45 if fades and abs(fades[-1] + 0.9 - t) < 1e-6 else t
+        moves[who].append((pt, pt, ex["x"], ex["x"]))
+        if "emo" in ex: emos[who].append((pt, ex["emo"]))
+    elif kind == "emo":
+        emos[who].append((t, ex["emo"])); t += ex.get("dur", 0)
     elif kind == "pause":
         if ex.get("music") is False: music_off = t
         t += ex["dur"]
@@ -63,6 +74,11 @@ DUR = t
 print(f"duration {DUR:.1f}s, {len(lines)} lines")
 
 def lerp(a, b, k): return a + (b - a) * k
+def scene_at(tt):
+    sc = scenes[0][1]
+    for (a, b) in scenes:
+        if tt >= a: sc = b
+    return sc
 def ease(k): k = max(0, min(1, k)); return k * k * (3 - 2 * k)
 
 def char_x(who, tt):
@@ -144,7 +160,7 @@ if sting_t:
 for ln in lines:
     if ln["kind"] == "say": add(pluck(1200, 0.06, 0.015, 0.12), ln["t0"] - 0.05)  # bubble pop
 audio = np.tanh(audio * 1.1) * 0.9
-with wave.open("story_audio.wav", "wb") as wf:
+with wave.open(OUT + ".wav", "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR)
     wf.writeframes((audio * 32767).astype(np.int16).tobytes())
 
@@ -171,7 +187,7 @@ def rrect(x, y, w, h, r):
     ctx.arc(x + r, y + h - r, r, math.pi / 2, math.pi); ctx.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
     ctx.close_path()
 
-def draw_kitchen(night=False):
+def draw_kitchen(night=False, party=False):
     wall = (0.98, 0.89, 0.66); stripe = (0.95, 0.83, 0.58)
     ctx.set_source_rgb(*wall); ctx.paint()
     ctx.set_source_rgb(*stripe)
@@ -195,8 +211,27 @@ def draw_kitchen(night=False):
     line([(110, 1324), (110, GROUND - 20)], 12); line([(350, 1324), (350, GROUND - 20)], 12)
     ctx.new_path(); ctx.arc(180, 1262, 46, 0, math.pi); ctx.close_path()
     ctx.set_source_rgb(1, 1, 1); ctx.fill_preserve(); ctx.set_source_rgb(*INK); ctx.set_line_width(6); ctx.stroke()
-    if not night:
+    if not night and not party:
         for dx in (-25, -5, 15): circle(180 + dx, 1255, 9, (0.95, 0.7, 0.2))
+    if party:
+        # cake on the table
+        rrect(130, 1180, 120, 70, 12); ctx.set_source_rgb(1, 0.75, 0.82); ctx.fill_preserve(); ctx.set_source_rgb(*INK); ctx.set_line_width(6); ctx.stroke()
+        for cx_ in (160, 190, 220):
+            line([(cx_, 1180), (cx_, 1150)], 6, (0.3, 0.6, 1)); circle(cx_, 1140, 7, (1, 0.75, 0.2))
+        # pennant banner
+        cols = [(0.95, 0.25, 0.3), (1, 0.8, 0.2), (0.3, 0.7, 0.4), (0.3, 0.55, 0.95)]
+        word = "HAPPY BIRTHDAY SAM"
+        n = len(word); x0, x1 = 60, 1020
+        line([(x0, 890), (x1, 890)], 4)
+        for i, ch in enumerate(word):
+            if ch == " ": continue
+            px = x0 + (i + 0.5) * (x1 - x0) / n
+            ctx.new_path(); ctx.move_to(px - 24, 890); ctx.line_to(px + 24, 890); ctx.line_to(px, 960); ctx.close_path()
+            ctx.set_source_rgb(*cols[i % 4]); ctx.fill_preserve(); ctx.set_source_rgb(*INK); ctx.set_line_width(4); ctx.stroke()
+            txt(ch, px, 912, 30, (1, 1, 1), 0)
+        for (bx, by, c) in ((90, 720, cols[0]), (160, 770, cols[3]), (980, 730, cols[1]), (1040, 790, cols[2])):
+            line([(bx, by + 60), (bx + 10, by + 220)], 3)
+            ctx.save(); ctx.translate(bx, by); ctx.scale(0.85, 1); circle(0, 0, 60, c, INK, 6); ctx.restore()
 
 def draw_classroom():
     ctx.set_source_rgb(0.78, 0.9, 0.84); ctx.paint()
@@ -220,9 +255,9 @@ def draw_classroom():
         ctx.set_source_rgb(*INK); ctx.set_line_width(6); ctx.stroke()
         line([(dx + 25, 1360), (dx + 25, GROUND - 20)], 10); line([(dx + 195, 1360), (dx + 195, GROUND - 20)], 10)
 
-def draw_bg():
-    if BG == "classroom": draw_classroom()
-    else: draw_kitchen(night=BG.endswith("night"))
+def draw_bg(sc):
+    if sc == "classroom": draw_classroom()
+    else: draw_kitchen(night=sc.endswith("night"), party=sc == "kitchen_party")
 
 def face(x, y, r, facing, emo, mouth, tt, seed, dog=False):
     blink = ((tt + seed * 1.37) % 3.4) < 0.12 and emo != "robot"
@@ -298,6 +333,7 @@ def stickman(who, tt):
         line([(x, neck_y), (x, hip_y)], 11)
     sh_y = neck_y + 35
     if emo == "shock": arms = [(-2.4, 0.3), (2.4, -0.3)]
+    elif emo == "joy": arms = [(-2.5 + math.sin(tt * 10) * 0.3, 0), (2.5 - math.sin(tt * 10) * 0.3, 0)]
     elif emo == "scared": arms = [(-1.2, 1.9), (1.2, -1.9)]
     elif emo == "point": arms = [(-0.35, 0), (facing * 1.5, 0)]
     elif emo == "annoyed": arms = [(-0.9, 1.6), (0.9, -1.6)]
@@ -438,7 +474,7 @@ def narr_box(ln, tt):
 # ---------------------------------------------------------------- render
 ff = subprocess.Popen([
     "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
-    "-r", str(FPS), "-i", "-", "-i", "story_audio.wav",
+    "-r", str(FPS), "-i", "-", "-i", OUT + ".wav",
     "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
 
@@ -449,11 +485,12 @@ for fi in range(nframes):
     zs, zx, zy = zoom_at(tt)
     ctx.save()
     ctx.translate(W / 2, 1150); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
-    draw_bg()
+    sc = scene_at(tt)
+    draw_bg(sc)
     anchors = {}
     for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "dog"):
         anchors[who] = dog(who, tt) if CAST[who]["kind"] == "dog" else stickman(who, tt)
-    if BG.endswith("night"):
+    if sc.endswith("night"):
         ctx.set_source_rgba(0.05, 0.05, 0.25, 0.35); ctx.paint()
     ctx.restore()
     # vignette for creepy ending
@@ -475,15 +512,21 @@ for fi in range(nframes):
     g.add_color_stop_rgba(0, 0.07, 0.06, 0.12, 0.95); g.add_color_stop_rgba(0.8, 0.07, 0.06, 0.12, 0.9)
     g.add_color_stop_rgba(1, 0.07, 0.06, 0.12, 0)
     ctx.rectangle(0, 0, W, 420); ctx.set_source(g); ctx.fill()
-    rrect(W / 2 - 110, 70, 220, 70, 35); ctx.set_source_rgb(0.95, 0.2, 0.25); ctx.fill()
-    txt(PART, W / 2, 105, 44, (1, 1, 1), 0)
-    txt(TITLE[0], W / 2, 220, 82, (1, 1, 1), 12)
-    txt(TITLE[1], W / 2, 320, 82, (1, 0.85, 0.2), 12)
+    if PART:
+        rrect(W / 2 - 110, 70, 220, 70, 35); ctx.set_source_rgb(0.95, 0.2, 0.25); ctx.fill()
+        txt(PART, W / 2, 105, 44, (1, 1, 1), 0)
+    for i_, (tl, col_) in enumerate(((TITLE[0], (1, 1, 1)), (TITLE[1], (1, 0.85, 0.2)))):
+        ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(82)
+        fs_ = min(82, 82 * 980 / ctx.text_extents(tl)[4])
+        txt(tl, W / 2, 220 + i_ * 100, fs_, col_, 12)
+    for f0 in fades:
+        if f0 <= tt < f0 + 0.9:
+            ctx.set_source_rgba(0, 0, 0, math.sin((tt - f0) / 0.9 * math.pi)); ctx.paint()
     # end card
     if end_t and tt > end_t:
         a = ease((tt - end_t) / 0.6)
         ctx.set_source_rgba(0, 0, 0, a * 0.85); ctx.paint()
-        txt("TO BE CONTINUED...", W / 2, 880, 92, (1, 1, 1), 10, a)
+        txt(END_TITLE, W / 2, 880, 92, (1, 1, 1), 10, a)
         pulse = 1 + 0.05 * math.sin(tt * 6)
         rrect(W / 2 - 330 * pulse, 1000, 660 * pulse, 130, 65); ctx.set_source_rgba(0.95, 0.2, 0.25, a); ctx.fill()
         txt(NEXT, W / 2, 1065, 62 * pulse, (1, 1, 1), 0, a)

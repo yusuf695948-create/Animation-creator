@@ -374,8 +374,44 @@ def draw_room(tt):
     rrect(780, 560, 150, 120, 6); fill_stroke((1, 0.95, 0.85), (0.55, 0.32, 0.18), 10)
     ellipse(830, 640, 30, 18, (0.4, 0.75, 0.4)); circle(890, 600, 14, (1, 0.8, 0.3))
 
+def draw_rink(tt):
+    g = cairo.LinearGradient(0, 300, 0, 1300); g.add_color_stop_rgb(0, 0.05, 0.07, 0.2); g.add_color_stop_rgb(1, 0.22, 0.25, 0.5)
+    ctx.rectangle(-500, -500, W + 1000, H + 1000); ctx.set_source(g); ctx.fill()
+    for (sx, sy, r, ph) in STARS: star(sx, sy, r * (1.6 + 0.6 * math.sin(tt * 3 + ph)), (1, 1, 0.85), 0.9)
+    circle(140, 760, 55, (1, 0.97, 0.82)); circle(165, 748, 48, (0.12, 0.15, 0.35))
+    # big christmas tree behind the rink
+    tx = 940
+    for i, (w_, y_) in enumerate(((230, 1250), (185, 1090), (135, 940))):
+        ctx.new_path(); ctx.move_to(tx - w_, y_); ctx.line_to(tx, y_ - 250); ctx.line_to(tx + w_, y_); ctx.close_path(); fill_stroke((0.1, 0.42, 0.28), lw=5)
+    cols = [(1, 0.25, 0.3), (1, 0.85, 0.2), (0.3, 0.6, 1), (0.9, 0.4, 0.9)]
+    for i in range(16):
+        dx = ((i * 73) % 300) - 150; dy = 1220 - (i * 37) % 420
+        c = cols[i % 4]; on = (int(tt * 3) + i) % 3 != 0
+        if on: circle(tx + dx * (1 - (1220 - dy) / 600), dy, 22, c, a=0.3)
+        circle(tx + dx * (1 - (1220 - dy) / 600), dy, 11, c if on else tuple(v * 0.5 for v in c))
+    star(tx, 700, 55, (1, 0.85, 0.2), 1.0, -math.pi / 2)
+    # light strings
+    for k_ in range(2):
+        y0 = 760 + k_ * 70
+        for i in range(14):
+            px = -40 + i * 90; py = y0 + math.sin(i / 13 * math.pi) * 60
+            c = cols[(i + k_) % 4]; on = (int(tt * 4) + i + k_) % 2 == 0
+            if on: circle(px, py, 18, c, a=0.35)
+            circle(px, py, 8, c if on else tuple(v * 0.5 for v in c))
+    # boards
+    for i in range(-2, 14):
+        ctx.rectangle(i * 100, 1230, 100, 110); col((0.95, 0.95, 1.0) if i % 2 else (0.85, 0.2, 0.3)); ctx.fill()
+    line([(-500, 1230), (W + 500, 1230)], 10); line([(-500, 1340), (W + 500, 1340)], 6)
+    # ice
+    g2 = cairo.LinearGradient(0, 1340, 0, H); g2.add_color_stop_rgb(0, 0.75, 0.88, 1.0); g2.add_color_stop_rgb(1, 0.9, 0.97, 1.0)
+    ctx.rectangle(-500, 1340, W + 1000, H + 500); ctx.set_source(g2); ctx.fill()
+    for (sx, sy, rx) in ((200, 1720, 160), (760, 1650, 200), (500, 1860, 240)):
+        ellipse(sx, sy, rx, 12, (1, 1, 1), a=0.6)
+    for i in range(5): line([(100 + i * 230, 1700 + (i % 2) * 80), (220 + i * 230, 1690 + (i % 2) * 80)], 3, (1, 1, 1), 0.7)
+
 def draw_bg(sc, tt):
     if sc == "living_room": draw_room(tt); return
+    if sc == "ice_rink": draw_rink(tt); return
     night = sc == "night"
     g = cairo.LinearGradient(0, 300, 0, 1300)
     if night: g.add_color_stop_rgb(0, 0.05, 0.07, 0.2); g.add_color_stop_rgb(1, 0.2, 0.24, 0.48)
