@@ -20,6 +20,7 @@ _spec = importlib.util.spec_from_file_location("ep", sys.argv[1])
 ep = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(ep)
 OUT, TITLE, PART, SCRIPT, CAST = ep.OUT, ep.TITLE, ep.PART, ep.SCRIPT, ep.CAST
 NEXT = getattr(ep, "NEXT", "FOLLOW FOR PART 2")
+END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.2, 560, 1250))
 W, H, FPS, SR = 1080, 1920, 60, 24000
 GROUND = 1560
@@ -47,6 +48,7 @@ def tts(who, text):
 # ------------------------------------------------------------------ timeline
 t = 0.5
 lines, moves = [], {k: [] for k in CAST}
+props = {k: [] for k in CAST}
 emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
@@ -74,6 +76,8 @@ for kind, who, text, ex in SCRIPT:
         emos[who].append((t, ex["emo"]))
         if "sfx" in ex: sfx.append((t, ex["sfx"]))
         t += ex.get("dur", 0)
+    elif kind == "prop":
+        props[who].append((t, ex.get("item")))
     elif kind == "pause":
         t += ex["dur"]
     elif kind == "end":
@@ -90,6 +94,20 @@ def char_x(who, tt):
         if tt >= b: base = x1
         elif tt >= a: base = lerp(x0, x1, (tt - a) / (b - a)); walking = 1 if x1 > x0 else -1
     return base, walking
+
+def prop_at(who, tt):
+    it = None
+    for (a, v) in props[who]:
+        if tt >= a: it = v
+    return it
+
+def wallet(x, y, tt):
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.15)
+    rrect(-8, -38, 46, 30, 4); fill_stroke((0.55, 0.85, 0.55), lw=3)
+    txt("$", 15, -24, 24, (0.2, 0.5, 0.25))
+    rrect(-38, -22, 76, 50, 10); fill_stroke((0.2, 0.62, 0.35), lw=5)
+    line([(-38, -4), (38, -4)], 4, (0.12, 0.4, 0.22))
+    ctx.restore()
 
 def emo_at(who, tt):
     e, since = "normal", 0
@@ -302,8 +320,8 @@ def eye(x, y, emo, blink, facing, size=1.0):
 def brows(x, y, emo, facing):
     for s in (-1, 1):
         bx = x + s * 38 + facing * 10
-        if emo == "sad": line([(bx - 14, y - 40 - s * -6 * 1), (bx + 14, y - 40 + s * -6)], 6)
-        elif emo == "determined": line([(bx - 14, y - 44 - s * 7), (bx + 14, y - 44 + s * 7)], 7)
+        if emo == "sad": line([(bx - 14, y - 40 - s * 6), (bx + 14, y - 40 + s * 6)], 6)
+        elif emo == "determined": line([(bx - 14, y - 44 + s * 7), (bx + 14, y - 44 - s * 7)], 7)
         elif emo == "shock": line([(bx - 14, y - 56), (bx + 14, y - 56)], 6)
         else: arc_line(bx, y - 30, 16, math.pi * 1.25, math.pi * 1.75, 6)
 
@@ -357,14 +375,19 @@ def kid(who, tt):
     elif emo == "determined": arms = [(-0.35, 0), (facing * 1.0, facing * 2.0)]
     elif emo == "sad": arms = [(-0.12, 0), (0.12, 0)]
     elif emo == "point": arms = [(-0.35, 0), (facing * 1.5, 0)]
+    elif emo in ("hold", "hold_shock"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
     elif walking: arms = [(-0.3 - math.sin(tt * 9) * 0.35, 0), (0.3 - math.sin(tt * 9) * 0.35, 0)]
     else: arms = [(-0.3, 0.15), (0.3, -0.15)]
+    hands = []
     for i, (a, bend) in enumerate(arms):
         sx = x + (-1 if i == 0 else 1) * 70
         ex_, ey_ = sx + math.sin(a) * 70, sh + math.cos(a) * 70
         hx, hy = ex_ + math.sin(a + bend) * 60, ey_ + math.cos(a + bend) * 60
         limb([(sx, sh), (ex_, ey_), (hx, hy)], 30, lk["jacket"])
         circle(hx, hy, 22, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
+        hands.append((hx, hy))
+    item = prop_at(who, tt)
+    if item == "wallet": wallet(hands[1][0], hands[1][1], tt)
     # head
     tilt = math.sin(tt * 1.7 + len(who)) * 0.04 + (m * 0.05 * math.sin(tt * 12))
     hyc = top - 92 + breath
@@ -387,11 +410,16 @@ def kid(who, tt):
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    brows(x, ey, emo, facing)
-    for s in (-1, 1): eye(x + s * 40 + fx, ey, emo, blink, facing)
+    femo = {"hold_shock": "shock", "hold": "happy"}.get(emo, emo)
+    brows(x, ey, femo, facing)
+    for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
     arc_line(x + fx * 1.3, hyc + 34, 8, 0.2, math.pi - 0.2, 4)
-    mouth_draw(x + fx * 1.2, hyc + 62, emo, m)
+    mouth_draw(x + fx * 1.2, hyc + 62, femo, m)
+    if emo == "sad":   # tears
+        for s_ in (-1, 1):
+            k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
+            ellipse(x + s_ * 40 + fx, ey + 28 + k * 60, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
     ctx.restore(); ctx.restore()
     return (x, hyc - 120)
 
@@ -521,9 +549,10 @@ def caption(ln, tt):
             cx_ += text_w(ww + " ", size)
 
 def title(tt):
-    pw = text_w(PART, 42) + 60
-    rrect(W / 2 - pw / 2, 70, pw, 66, 33); col((1, 0.3, 0.45)); ctx.fill()
-    txt(PART, W / 2, 103, 42, (1, 1, 1))
+    if PART:
+        pw = text_w(PART, 42) + 60
+        rrect(W / 2 - pw / 2, 70, pw, 66, 33); col((1, 0.3, 0.45)); ctx.fill()
+        txt(PART, W / 2, 103, 42, (1, 1, 1))
     s0 = min(84, 84 * 960 / text_w(TITLE[0], 84)); s1 = min(76, 76 * 960 / text_w(TITLE[1], 76))
     txt(TITLE[0], W / 2, 210, s0, (1, 1, 1), 16)
     txt(TITLE[1], W / 2, 305, s1, (1, 0.85, 0.25), 16)
@@ -560,7 +589,7 @@ for fi in range(nframes):
         ctx.set_source_rgba(0.12, 0.1, 0.3, a * 0.88); ctx.paint()
         for i in range(14):
             star((i * 197) % W, 500 + (i * 331) % 1000, 14 + (i % 3) * 6, (1, 0.9, 0.4), a * (0.5 + 0.5 * math.sin(tt * 4 + i)), tt)
-        txt("TO BE CONTINUED...", W / 2, 860, 92, (1, 1, 1), 14, alpha=a)
+        txt(END_TITLE, W / 2, 860, min(92, 92 * 960 / text_w(END_TITLE, 92)), (1, 1, 1), 14, alpha=a)
         p = 1 + 0.05 * math.sin(tt * 6)
         rrect(W / 2 - 330 * p, 990, 660 * p, 130, 65); col((1, 0.3, 0.45), a); ctx.fill()
         txt(NEXT, W / 2, 1055, 60 * p, (1, 1, 1), alpha=a)
