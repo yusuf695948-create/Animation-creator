@@ -76,6 +76,8 @@ for kind, who, text, ex in SCRIPT:
         emos[who].append((t, ex["emo"]))
         if "sfx" in ex: sfx.append((t, ex["sfx"]))
         t += ex.get("dur", 0)
+    elif kind == "bgswap":
+        scenes.append((t, ex["bg"]))
     elif kind == "prop":
         props[who].append((t, ex.get("item")))
     elif kind == "pause":
@@ -107,6 +109,38 @@ def wallet(x, y, tt):
     txt("$", 15, -24, 24, (0.2, 0.5, 0.25))
     rrect(-38, -22, 76, 50, 10); fill_stroke((0.2, 0.62, 0.35), lw=5)
     line([(-38, -4), (38, -4)], 4, (0.12, 0.4, 0.22))
+    ctx.restore()
+
+def draw_prop(item, x, y, tt):
+    if item == "wallet": wallet(x, y, tt); return
+    ctx.save(); ctx.translate(x, y)
+    if item == "cake":
+        ellipse(0, 10, 70, 14, (1, 1, 1), OUTL, 4)
+        rrect(-55, -50, 110, 58, 14); fill_stroke((1, 0.75, 0.82), lw=5)
+        rrect(-40, -90, 80, 44, 12); fill_stroke((1, 0.92, 0.95), lw=5)
+        for cx_ in (-20, 0, 20):
+            ctx.rectangle(cx_ - 4, -118, 8, 28); fill_stroke((0.4, 0.7, 1), lw=2)
+            f = 1 + 0.2 * math.sin(tt * 20 + cx_)
+            ellipse(cx_, -128, 6, 11 * f, (1, 0.75, 0.2))
+        for cx_ in (-35, -10, 15, 40): circle(cx_, -30, 6, (0.95, 0.3, 0.4))
+    elif item == "gift":
+        rrect(-48, -70, 96, 82, 8); fill_stroke((0.9, 0.2, 0.3), lw=5)
+        ctx.rectangle(-9, -70, 18, 82); col((1, 0.85, 0.25)); ctx.fill()
+        ctx.rectangle(-48, -36, 96, 14); col((1, 0.85, 0.25)); ctx.fill()
+        ellipse(-18, -80, 20, 12, (1, 0.85, 0.25), OUTL, 4); ellipse(18, -80, 20, 12, (1, 0.85, 0.25), OUTL, 4)
+    elif item in ("cookie", "half_cookie"):
+        if item == "cookie": ctx.new_path(); ctx.arc(0, -20, 34, 0, 2 * math.pi)
+        else: ctx.new_path(); ctx.arc(0, -20, 34, math.pi * 0.5, math.pi * 1.5); ctx.close_path()
+        fill_stroke((0.85, 0.6, 0.3), (0.5, 0.3, 0.15), 4)
+        for (dx, dy) in ((-12, -30), (-18, -8), (8, -15), (14, -32)):
+            if item == "cookie" or dx < 0: circle(dx, dy, 5, (0.35, 0.2, 0.1))
+    elif item == "cookie_box":
+        rrect(-60, -60, 120, 72, 12); fill_stroke((0.3, 0.55, 0.95), lw=5)
+        rrect(-66, -72, 132, 22, 8); fill_stroke((0.25, 0.45, 0.85), lw=5)
+        for dx in (-34, 0, 34): circle(dx, -86, 18, (0.85, 0.6, 0.3), (0.5, 0.3, 0.15), 3)
+        txt("COOKIES", 0, -24, 24, (1, 1, 1))
+    elif item == "snowball":
+        circle(0, -10, 26, (1, 1, 1), (0.55, 0.65, 0.85), 4)
     ctx.restore()
 
 def emo_at(who, tt):
@@ -164,6 +198,14 @@ while tm < stop:
     add(sh, tm, 0.012 if k % 2 else 0.02)
     k += 1; tm += beat
 for (st, kind) in sfx:
+    if kind == "crash":
+        nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
+        for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "doorbell":
+        add(bell(659.25, 1.2, 0.5, 0.12), st); add(bell(523.25, 1.5, 0.6, 0.12), st + 0.45)
+    if kind == "whoosh":
+        nl = int(0.35 * SR); xw = np.convolve(rng.normal(0, 1, nl), np.ones(25) / 25, "same")
+        add(xw * np.sin(np.linspace(0, np.pi, nl)) * 0.5, st)
     if kind == "magic":
         for i, semi in enumerate([0, 4, 7, 12, 16, 19, 24]):
             add(bell(783.99 * 2 ** (semi / 12), 1.2, 0.4, 0.06), st + i * 0.07)
@@ -179,7 +221,7 @@ if hope_t:
     for i, semi in enumerate([0, 4, 7, 12]):
         add(bell(261.63 * 2 ** (semi / 12), 2.5, 0.9, 0.08), hope_t + i * 0.09)
 audio = np.tanh(audio * 1.1) * 0.9
-with wave.open("cartoon_audio.wav", "wb") as wf:
+with wave.open(OUT + ".wav", "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR)
     wf.writeframes((audio * 32767).astype(np.int16).tobytes())
 
@@ -274,7 +316,66 @@ def house(night, tt):
             if on: circle(lx, ly + 12, 22, c, a=0.3)
             circle(lx, ly + 12, 9, c if on else tuple(v * 0.4 for v in c))
 
+def draw_room(tt):
+    g = cairo.LinearGradient(0, 300, 0, 1400); g.add_color_stop_rgb(0, 0.98, 0.88, 0.72); g.add_color_stop_rgb(1, 0.95, 0.8, 0.62)
+    ctx.rectangle(-500, -500, W + 1000, H + 1000); ctx.set_source(g); ctx.fill()
+    for i in range(-480, W + 500, 110): ctx.rectangle(i, 0, 8, 1380); col((0.93, 0.78, 0.6)); ctx.fill()
+    # window with falling snow
+    wx, wy, ww, wh = 380, 600, 320, 330
+    ctx.save(); rrect(wx, wy, ww, wh, 12); ctx.clip()
+    ctx.rectangle(wx, wy, ww, wh); col((0.12, 0.16, 0.38)); ctx.fill()
+    for (fx_, fy_, sp, r, ph) in FLAKES[:30]:
+        circle(wx + fx_ * ww / W, wy + (fy_ + sp * tt) % wh, r * 0.7, (1, 1, 1))
+    ctx.rectangle(wx, wy + wh - 50, ww, 50); col((0.85, 0.9, 1)); ctx.fill()
+    ctx.restore()
+    rrect(wx, wy, ww, wh, 12); col(OUTL); ctx.set_line_width(12); ctx.stroke()
+    line([(wx + ww / 2, wy), (wx + ww / 2, wy + wh)], 8); line([(wx, wy + wh / 2), (wx + ww, wy + wh / 2)], 8)
+    for s_ in (-1, 1):
+        cx_ = wx - 40 if s_ < 0 else wx + ww + 40
+        ctx.new_path(); ctx.move_to(cx_ - 45, wy - 40); ctx.line_to(cx_ + 45, wy - 40)
+        ctx.curve_to(cx_ + 20, wy + 150, cx_ + 50, wy + 300, cx_ + 40, wy + wh + 40); ctx.line_to(cx_ - 40, wy + wh + 40)
+        ctx.curve_to(cx_ - 50, wy + 300, cx_ - 20, wy + 150, cx_ - 45, wy - 40); fill_stroke((0.8, 0.2, 0.25), lw=5)
+    rrect(wx - 110, wy - 55, ww + 220, 22, 10); fill_stroke((0.55, 0.32, 0.18), lw=4)
+    # floor + rug
+    ctx.rectangle(-500, 1380, W + 1000, H); col((0.66, 0.42, 0.26)); ctx.fill()
+    for i in range(-500, W + 500, 150): line([(i, 1380), (i - 60, H + 400)], 4, (0.56, 0.34, 0.2))
+    line([(-500, 1380), (W + 500, 1380)], 10, (0.45, 0.28, 0.16))
+    ellipse(560, 1590, 470, 80, (0.75, 0.25, 0.3), (0.55, 0.15, 0.2), 6); ellipse(560, 1590, 400, 60, None, (1, 0.85, 0.4), 4)
+    # fireplace
+    rrect(-60, 1020, 300, 360, 10); fill_stroke((0.7, 0.32, 0.25), lw=6)
+    for r_ in range(1040, 1380, 40):
+        for c_ in range(-60 + (20 if (r_ // 40) % 2 else 0), 240, 80): ctx.rectangle(c_, r_, 76, 36); col((0.78, 0.38, 0.3)); ctx.fill()
+    rrect(-80, 1000, 340, 40, 10); fill_stroke((0.5, 0.3, 0.2), lw=5)
+    rrect(10, 1150, 160, 230, 70); fill_stroke((0.15, 0.1, 0.1), lw=5)
+    for i, (dx, h_) in enumerate(((60, 120), (90, 160), (125, 110))):
+        f = 1 + 0.15 * math.sin(tt * 14 + i * 2)
+        ctx.new_path(); ctx.move_to(dx - 30, 1370); ctx.curve_to(dx - 30, 1370 - h_ * f * 0.6, dx, 1370 - h_ * f, dx, 1370 - h_ * f)
+        ctx.curve_to(dx, 1370 - h_ * f, dx + 30, 1370 - h_ * f * 0.6, dx + 30, 1370); ctx.close_path(); col((1, 0.55, 0.15)); ctx.fill()
+        ellipse(dx, 1345, 14, 30 * f, (1, 0.9, 0.4))
+    for i, c in enumerate(((0.9, 0.2, 0.25), (0.2, 0.6, 0.35))):
+        sx_ = 40 + i * 110
+        ctx.new_path(); ctx.move_to(sx_, 1040); ctx.line_to(sx_ + 45, 1040); ctx.line_to(sx_ + 45, 1110); ctx.line_to(sx_ + 70, 1130)
+        ctx.line_to(sx_ + 55, 1160); ctx.line_to(sx_, 1130); ctx.close_path(); fill_stroke(c, lw=4)
+        rrect(sx_ - 4, 1036, 53, 22, 6); fill_stroke((1, 1, 1), lw=4)
+    # christmas tree
+    tx = 990
+    ctx.rectangle(tx - 25, 1300, 50, 80); fill_stroke((0.45, 0.28, 0.15), lw=4)
+    for i, (w_, y_) in enumerate(((210, 1320), (170, 1170), (125, 1030))):
+        ctx.new_path(); ctx.move_to(tx - w_, y_); ctx.line_to(tx, y_ - 230); ctx.line_to(tx + w_, y_); ctx.close_path(); fill_stroke((0.12, 0.5, 0.3), lw=5)
+    cols = [(1, 0.25, 0.3), (1, 0.85, 0.2), (0.3, 0.6, 1), (0.9, 0.4, 0.9)]
+    for i, (dx, dy) in enumerate(((-120, 1280), (-40, 1250), (60, 1290), (130, 1270), (-80, 1130), (20, 1110), (90, 1140), (-40, 990), (40, 980), (0, 900))):
+        c = cols[i % 4]; on = (int(tt * 3) + i) % 3 != 0
+        if on: circle(tx + dx, dy, 24, c, a=0.3)
+        circle(tx + dx, dy, 13, c if on else tuple(v * 0.5 for v in c), OUTL, 3)
+    star(tx, 800, 50, (1, 0.85, 0.2), 1.0, -math.pi / 2); star(tx, 800, 50, (1, 0.85, 0.2), 0.4, tt)
+    for (gx, c) in ((860, (0.3, 0.6, 1)), (1080, (0.95, 0.4, 0.6))):
+        rrect(gx - 45, 1300, 90, 80, 6); fill_stroke(c, lw=4); ctx.rectangle(gx - 7, 1300, 14, 80); col((1, 1, 1)); ctx.fill()
+    # picture frame
+    rrect(780, 560, 150, 120, 6); fill_stroke((1, 0.95, 0.85), (0.55, 0.32, 0.18), 10)
+    ellipse(830, 640, 30, 18, (0.4, 0.75, 0.4)); circle(890, 600, 14, (1, 0.8, 0.3))
+
 def draw_bg(sc, tt):
+    if sc == "living_room": draw_room(tt); return
     night = sc == "night"
     g = cairo.LinearGradient(0, 300, 0, 1300)
     if night: g.add_color_stop_rgb(0, 0.05, 0.07, 0.2); g.add_color_stop_rgb(1, 0.2, 0.24, 0.48)
@@ -292,6 +393,12 @@ def draw_bg(sc, tt):
     hill = (0.88, 0.93, 1.0) if not night else (0.55, 0.6, 0.82)
     ellipse(250, 1330, 520, 160, hill); ellipse(900, 1310, 500, 180, hill)
     house(night, tt)
+    if sc == "day_broken":
+        cx_, cy_ = 155, 1100
+        for ang in range(0, 360, 45):
+            a_ = math.radians(ang + 10)
+            line([(cx_, cy_), (cx_ + math.cos(a_) * 50, cy_ + math.sin(a_) * 50)], 4, (0.3, 0.3, 0.4))
+        circle(cx_, cy_, 14, (0.2, 0.25, 0.35))
     pine(990, 1350, 1.05, night); pine(560, 1300, 0.6, night)
     snow = (0.97, 0.98, 1.0) if not night else (0.72, 0.78, 0.95)
     ctx.new_path(); ctx.move_to(-500, 1340)
@@ -321,7 +428,7 @@ def brows(x, y, emo, facing):
     for s in (-1, 1):
         bx = x + s * 38 + facing * 10
         if emo == "sad": line([(bx - 14, y - 40 - s * 6), (bx + 14, y - 40 + s * 6)], 6)
-        elif emo == "determined": line([(bx - 14, y - 44 + s * 7), (bx + 14, y - 44 - s * 7)], 7)
+        elif emo in ("determined", "mean"): line([(bx - 14, y - 44 + s * 7), (bx + 14, y - 44 - s * 7)], 7)
         elif emo == "shock": line([(bx - 14, y - 56), (bx + 14, y - 56)], 6)
         else: arc_line(bx, y - 30, 16, math.pi * 1.25, math.pi * 1.75, 6)
 
@@ -334,6 +441,9 @@ def mouth_draw(x, y, emo, m, w=1.0):
         ellipse(0, h_ * 0.55, 12, h_ * 0.25, (1, 0.5, 0.55)); ctx.restore()
     elif emo == "shock": ellipse(x, y + 6, 12, 15, (0.55, 0.12, 0.18), OUTL, 4)
     elif emo == "sad": arc_line(x, y + 22, 20, math.pi * 1.2, math.pi * 1.8, 6)
+    elif emo == "mean":
+        ctx.new_path(); ctx.move_to(x - 22, y + 4); ctx.curve_to(x - 5, y + 10, x + 10, y + 6, x + 24, y - 10)
+        col(OUTL); ctx.set_line_width(6); ctx.stroke()
     else:
         ctx.new_path(); ctx.move_to(x - 22, y - 2); ctx.curve_to(x - 10, y + 18, x + 10, y + 18, x + 22, y - 2)
         if emo in ("joy", "happy", "determined"): ctx.close_path(); fill_stroke((0.55, 0.12, 0.18), lw=4)
@@ -354,6 +464,8 @@ def kid(who, tt):
     base = GROUND + bounce + jump
     hip = base - 105
     ctx.save()
+    sc = lk.get("scale", 1.0)
+    ctx.translate(x, GROUND); ctx.scale(sc, sc); ctx.translate(-x, -GROUND)
     # shadow
     ellipse(x, GROUND + 5, 95 * (1 + jump / 300), 18, (0.3, 0.35, 0.6), a=0.18)
     # legs + shoes
@@ -365,6 +477,9 @@ def kid(who, tt):
     top = hip - 175 + breath
     rrect(x - 82, top, 164, hip - top + 18, 55); fill_stroke(lk["jacket"])
     line([(x + facing * 6, top + 30), (x + facing * 6, hip + 5)], 4, tuple(v * 0.7 for v in lk["jacket"]))
+    if lk.get("patch"):
+        rrect(x - facing * 45 - 18, top + 90, 36, 32, 6); fill_stroke(lk["patch"], lw=4)
+        for i in range(3): line([(x - facing * 45 - 12 + i * 12, top + 92), (x - facing * 45 - 12 + i * 12, top + 120)], 2, OUTL)
     ellipse(x, top + 8, 60, 18, lk.get("collar", tuple(min(1, v * 1.25) for v in lk["jacket"])), OUTL, 4)
     # arms
     sh = top + 45
@@ -375,7 +490,11 @@ def kid(who, tt):
     elif emo == "determined": arms = [(-0.35, 0), (facing * 1.0, facing * 2.0)]
     elif emo == "sad": arms = [(-0.12, 0), (0.12, 0)]
     elif emo == "point": arms = [(-0.35, 0), (facing * 1.5, 0)]
-    elif emo in ("hold", "hold_shock"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
+    elif emo == "mean": arms = [(-0.9, 1.6), (facing * 1.5, 0)]
+    elif emo == "throw": arms = [(-0.35, 0), (-facing * 2.7, 0)]
+    elif emo == "sorry": arms = [(-0.35, 0), (facing * 2.4, facing * 1.5)]
+    elif emo == "down": arms = [(-0.12, 0), (0.12, 0)]
+    elif emo in ("hold", "hold_shock", "hold_sad"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
     elif walking: arms = [(-0.3 - math.sin(tt * 9) * 0.35, 0), (0.3 - math.sin(tt * 9) * 0.35, 0)]
     else: arms = [(-0.3, 0.15), (0.3, -0.15)]
     hands = []
@@ -387,7 +506,7 @@ def kid(who, tt):
         circle(hx, hy, 22, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
         hands.append((hx, hy))
     item = prop_at(who, tt)
-    if item == "wallet": wallet(hands[1][0], hands[1][1], tt)
+    if item: draw_prop(item, hands[1][0], hands[1][1], tt)
     # head
     tilt = math.sin(tt * 1.7 + len(who)) * 0.04 + (m * 0.05 * math.sin(tt * 12))
     hyc = top - 92 + breath
@@ -404,24 +523,34 @@ def kid(who, tt):
         ctx.curve_to(x + 80, hyc - 40, x + 40, hyc - 70, x + 10, hyc - 40)
         ctx.curve_to(x - 20, hyc - 70, x - 60, hyc - 50, x - 92, hyc - 25)
         ctx.close_path(); fill_stroke(hair, lw=5)
+    if lk.get("hair_style") == "bald":
+        for s_ in (-1, 1): ellipse(x + s_ * 95, hyc - 25, 26, 40, hair, OUTL, 4)
     if "beanie" in lk:
         ctx.new_path(); ctx.arc(x, hyc - 30, 112, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(lk["beanie"])
         rrect(x - 118, hyc - 52, 236, 42, 20); fill_stroke(tuple(min(1, v * 1.3) for v in lk["beanie"]))
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"hold_shock": "shock", "hold": "happy"}.get(emo, emo)
+    femo = {"hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
     arc_line(x + fx * 1.3, hyc + 34, 8, 0.2, math.pi - 0.2, 4)
+    if lk.get("beard"):
+        ctx.new_path(); ctx.arc(x, hyc + 5, 112, 0.1 * math.pi, 0.9 * math.pi)
+        ctx.curve_to(x - 70, hyc + 40, x + 70, hyc + 40, x + 112 * math.cos(0.1 * math.pi), hyc + 5 + 112 * math.sin(0.1 * math.pi))
+        ctx.close_path(); fill_stroke(lk["beard"], lw=5)
+        ellipse(x + fx - 22, hyc + 50, 26, 12, lk["beard"], OUTL, 4); ellipse(x + fx + 22, hyc + 50, 26, 12, lk["beard"], OUTL, 4)
+    if lk.get("glasses"):
+        for s_ in (-1, 1): circle(x + s_ * 40 + fx, ey, 32, None, OUTL, 5)
+        line([(x - 8 + fx, ey - 4), (x + 8 + fx, ey - 4)], 5)
     mouth_draw(x + fx * 1.2, hyc + 62, femo, m)
     if emo == "sad":   # tears
         for s_ in (-1, 1):
             k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
             ellipse(x + s_ * 40 + fx, ey + 28 + k * 60, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
     ctx.restore(); ctx.restore()
-    return (x, hyc - 120)
+    return (x, GROUND + (hyc - 120 - GROUND) * sc)
 
 def snowman(who, tt):
     cfg = CAST[who]; x, _ = char_x(who, tt)
@@ -559,7 +688,7 @@ def title(tt):
 
 # ------------------------------------------------------------------ render
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
-                       "-r", str(FPS), "-i", "-", "-i", "cartoon_audio.wav", "-c:v", "libx264", "-preset", "medium",
+                       "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                        "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                        "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
 nframes = int(DUR * FPS)
@@ -573,7 +702,7 @@ for fi in range(nframes):
     for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "snowman"):
         anchors[who] = snowman(who, tt) if CAST[who]["kind"] == "snowman" else kid(who, tt)
     ctx.restore()
-    draw_flakes(tt, sc == "night")
+    if sc != "living_room": draw_flakes(tt, sc == "night")
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if ln["kind"] == "narr": caption(ln, tt)

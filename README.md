@@ -29,6 +29,15 @@ Set `PART = ""`, `END_TITLE = "THE END"`, `NEXT = "FOLLOW FOR A NEW STORY"`.
 
 | Story | File |
 |---|---|
-| He found $100 in the snow | `episodes/wallet_story.py` |
+| He found $100 in the snow (honesty) | `episodes/wallet_story.py` |
+| Nobody came to his birthday (friendship) | `episodes/story_birthday.py` |
+| He spent every Christmas alone (kindness to elders) | `episodes/story_grandpa.py` |
+| He laughed at her old jacket (empathy) | `episodes/story_jacket.py` |
+| He broke his neighbor's window (truth) | `episodes/story_window.py` |
+| She had only one cookie left (sharing) | `episodes/story_cookie.py` |
+| He couldn't build a snowman alone (teamwork) | `episodes/story_teamwork.py` |
+
+Shared characters (Leo, Emma, Mia, grandpa Joe, little Max) live in `episodes/common_cast.py`.
+Scenes: `day`, `night`, `living_room`, `day_broken`. Props: wallet, cake, gift, cookie, half_cookie, cookie_box, snowball.
 
 To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `NEXT` and `SCRIPT`.
