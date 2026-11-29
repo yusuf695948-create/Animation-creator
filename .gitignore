@@ -1,5 +1,5 @@
-models/
-cache/
+models
+cache
 *.mp4
 *.wav
 *.png
