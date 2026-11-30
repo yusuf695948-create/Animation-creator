@@ -22,12 +22,22 @@ OUT, TITLE, PART, SCRIPT, CAST = ep.OUT, ep.TITLE, ep.PART, ep.SCRIPT, ep.CAST
 NEXT = getattr(ep, "NEXT", "FOLLOW FOR PART 2")
 END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.2, 560, 1250))
-W, H, FPS, SR = 1080, 1920, 60, 24000
+LANDSCAPE = getattr(ep, "LANDSCAPE", False)
+W, H = (1920, 1080) if LANDSCAPE else (1080, 1920)
+FPS = getattr(ep, "FPS", 60); SR = 24000
+CX, CY = (960, 640) if LANDSCAPE else (540, 1150)   # screen point the zoom target maps to
+SEG = None
+if "--seg" in sys.argv:
+    i_ = sys.argv.index("--seg"); SEG = (int(sys.argv[i_ + 1]), int(sys.argv[i_ + 2]))
+PNG_TIMES = None
+if "--png" in sys.argv:
+    PNG_TIMES = [float(v) for v in sys.argv[sys.argv.index("--png") + 1].split(",")]
 GROUND = 1560
 FONT = "Fredoka Light"
 OUTL = (0.2, 0.13, 0.12)
 NAVY = (0.12, 0.14, 0.32)
-VOICES = {"narr": ("af_heart", 1.0), **{k: (v["voice"], v.get("speed", 1.05)) for k, v in CAST.items()}}
+VOICES = {"narr": ("af_heart", 1.0), "rules": ("bm_george", 0.95), **{k: (v["voice"], v.get("speed", 1.05)) for k, v in CAST.items()}}
+VOICES.update(getattr(ep, "VOICES", {}))
 
 # ------------------------------------------------------------------ TTS
 os.makedirs("cache", exist_ok=True)
@@ -53,6 +63,7 @@ emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None
+chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, "normal")]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
         zooms.append((t, *ex["zoom"]))
@@ -63,7 +74,19 @@ for kind, who, text, ex in SCRIPT:
         if "sfx" in ex: sfx.append((t - 0.4, ex["sfx"]))
         lines.append(dict(t0=t, t1=t + dur, who=who, text=text, clip=clip, kind=kind, emo=ex.get("emo", "normal")))
         if ex.get("end_sting"): hope_t = t + dur + 0.1
-        t += dur + (0.35 if kind == "say" else 0.4)
+        t += dur + (getattr(ep, "GAP_SAY", 0.35) if kind == "say" else getattr(ep, "GAP_NARR", 0.4))
+    elif kind == "rule":
+        clip = tts("rules", f"Rule number {ex['n']}. " + text.replace("*", ""))
+        dur = len(clip) / SR
+        sfx.append((t - 0.3, "magic"))
+        lines.append(dict(t0=t, t1=t + dur, who="rules", text=text, clip=clip, kind="rule", emo="normal", n=ex["n"]))
+        t += dur + 1.6
+    elif kind == "chapter":
+        chapters.append((t, text))
+    elif kind == "weather":
+        weathers.append((t, ex["mode"]))
+    elif kind == "music":
+        musics.append((t, ex["mode"]))
     elif kind == "scene":
         fades.append(t); scenes.append((t + 0.45, ex["bg"])); t += 0.9
     elif kind == "place":
@@ -139,6 +162,26 @@ def draw_prop(item, x, y, tt):
         rrect(-66, -72, 132, 22, 8); fill_stroke((0.25, 0.45, 0.85), lw=5)
         for dx in (-34, 0, 34): circle(dx, -86, 18, (0.85, 0.6, 0.3), (0.5, 0.3, 0.15), 3)
         txt("COOKIES", 0, -24, 24, (1, 1, 1))
+    elif item in ("globe", "globe_gold", "globe_dark"):
+        if item == "globe_gold": circle(0, -40, 85 + 6 * math.sin(tt * 4), (1, 0.85, 0.3), a=0.35)
+        rrect(-38, 0, 76, 28, 8); fill_stroke((0.5, 0.3, 0.15), lw=4)
+        inside = {"globe": (0.75, 0.88, 1.0), "globe_gold": (1, 0.88, 0.45), "globe_dark": (0.22, 0.22, 0.32)}[item]
+        circle(0, -42, 46, inside)
+        ctx.save(); ctx.new_path(); ctx.arc(0, -42, 46, 0, 2 * math.pi); ctx.clip()
+        ellipse(0, -8, 60, 18, (1, 1, 1))
+        for hx_, hh in ((-22, 22), (0, 30), (20, 18)):
+            ctx.rectangle(hx_ - 8, -12 - hh, 16, hh); col((0.9, 0.45, 0.35)); ctx.fill()
+            ctx.new_path(); ctx.move_to(hx_ - 11, -12 - hh); ctx.line_to(hx_, -24 - hh); ctx.line_to(hx_ + 11, -12 - hh); ctx.close_path(); col((1, 1, 1)); ctx.fill()
+        if item != "globe_dark":
+            for i_ in range(9):
+                a_ = tt * 1.5 + i_ * 0.7
+                circle(math.cos(a_ * 1.3) * 30, -50 + math.sin(a_) * 25, 3, (1, 1, 1))
+        ctx.restore()
+        circle(0, -42, 46, None, (0.6, 0.75, 0.95), 4)
+        arc_line(-14, -58, 22, math.pi * 1.1, math.pi * 1.5, 5, (1, 1, 1))
+    elif item == "ball":
+        circle(0, -22, 30, (0.95, 0.3, 0.35), OUTL, 4)
+        arc_line(0, -22, 30, math.pi * 0.15, math.pi * 0.85, 6, (1, 1, 1))
     elif item == "snowball":
         circle(0, -10, 26, (1, 1, 1), (0.55, 0.65, 0.85), 4)
     ctx.restore()
@@ -164,7 +207,7 @@ def scene_at(tt):
 
 for ln in lines:
     hop = SR // FPS; c = ln["clip"]; n = len(c) // hop + 1
-    env = np.array([np.sqrt(np.mean(c[i * hop:(i + 1) * hop] ** 2) + 1e-9) for i in range(n)])
+    env = np.nan_to_num(np.array([np.sqrt(np.mean(c[i * hop:(i + 1) * hop] ** 2) + 1e-9) if len(c[i * hop:(i + 1) * hop]) else 0.0 for i in range(n)]))
     ln["env"] = np.clip(env / (env.max() + 1e-9) * 1.3, 0, 1)
 
 def speaking(who, tt):
@@ -191,16 +234,38 @@ bass = [0, 0, -3, -3, -7, -7, -5, -5]
 beat = 0.3; k = 0; tm = 0.0
 stop = end_t or DUR
 rng = np.random.default_rng(3)
+def mode_at(lst, tt):
+    m_ = lst[0][1]
+    for (a_, v_) in lst:
+        if tt >= a_: m_ = v_
+    return m_
+KEYS = [0, 5, -3, 2]
+MVOL = 0.75 if LANDSCAPE else 1.0
 while tm < stop:
-    if k % 2 == 0: add(bell(523.25 * 2 ** (mel[(k // 2) % 16] / 12), 0.9, 0.3, 0.035), tm)
-    if k % 4 == 0: add(bell(130.8 * 2 ** (bass[(k // 4) % 8] / 12), 1.4, 0.6, 0.06), tm)
-    nl = int(0.06 * SR); sh = rng.normal(0, 1, nl); sh = np.diff(sh, prepend=0) * np.exp(-np.arange(nl) / SR / 0.02)
-    add(sh, tm, 0.012 if k % 2 else 0.02)
+    md = mode_at(musics, tm)
+    tr = KEYS[sum(1 for (a_, _) in chapters if a_ <= tm) % 4]
+    if md == "normal":
+        if k % 2 == 0: add(bell(523.25 * 2 ** ((mel[(k // 2) % 16] + tr) / 12), 0.9, 0.3, 0.035 * MVOL), tm)
+        if k % 4 == 0: add(bell(130.8 * 2 ** ((bass[(k // 4) % 8] + tr) / 12), 1.4, 0.6, 0.06 * MVOL), tm)
+        nl = int(0.06 * SR); sh = rng.normal(0, 1, nl); sh = np.diff(sh, prepend=0) * np.exp(-np.arange(nl) / SR / 0.02)
+        add(sh, tm, (0.012 if k % 2 else 0.02) * MVOL)
+    elif md == "spooky":
+        if k % 4 == 0: add(bell(110 * 2 ** ([0, 1, -2, -1][(k // 4) % 4] / 12), 2.0, 0.9, 0.06), tm)
+        if k % 8 == 6: add(bell(880 * 2 ** ([0, 3, 6][(k // 8) % 3] / 12), 1.0, 0.5, 0.018), tm)
     k += 1; tm += beat
+for i_, (a_, md) in enumerate(weathers):
+    if md != "blizzard": continue
+    b_ = weathers[i_ + 1][0] if i_ + 1 < len(weathers) else stop
+    nl = int((b_ - a_) * SR)
+    wn = np.convolve(rng.normal(0, 1, nl), np.ones(300) / 300, "same") * 6
+    wn *= (0.6 + 0.4 * np.sin(np.arange(nl) / SR * 1.3)) * np.minimum(1, np.arange(nl) / SR / 1.0) * np.minimum(1, (nl - np.arange(nl)) / SR / 1.0)
+    add(wn, a_, 0.25)
 for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "bell":
+        add(bell(1318.5, 1.0, 0.35, 0.07), st); add(bell(1568, 1.0, 0.35, 0.06), st + 0.12)
     if kind == "doorbell":
         add(bell(659.25, 1.2, 0.5, 0.12), st); add(bell(523.25, 1.5, 0.6, 0.12), st + 0.45)
     if kind == "whoosh":
@@ -224,6 +289,13 @@ audio = np.tanh(audio * 1.1) * 0.9
 with wave.open(OUT + ".wav", "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR)
     wf.writeframes((audio * 32767).astype(np.int16).tobytes())
+if chapters:
+    with open(OUT + ".chapters.txt", "w") as cf:
+        for i_, (a_, title_) in enumerate(chapters):
+            a_ = 0 if i_ == 0 else a_
+            cf.write(f"{int(a_ // 60)}:{int(a_ % 60):02d} {title_}\n")
+if "--audio" in sys.argv:
+    print("audio done"); sys.exit(0)
 
 # ------------------------------------------------------------------ drawing helpers
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
@@ -290,8 +362,8 @@ def pine(x, y, s, night):
         ctx.new_path(); ctx.move_to(x - w_ * s * 0.35, yy - h_ * s * 0.85); ctx.line_to(x, yy - h_ * s * 1.3); ctx.line_to(x + w_ * s * 0.35, yy - h_ * s * 0.85)
         ctx.curve_to(x + 10, yy - h_ * s * 0.7, x - 10, yy - h_ * s * 0.9, x - w_ * s * 0.35, yy - h_ * s * 0.85); col((1, 1, 1)); ctx.fill()
 
-def house(night, tt):
-    x0, y0, w_, h_ = 60, 1000, 380, 330
+def house(night, tt, x0=60):
+    y0, w_, h_ = 1000, 380, 330
     ctx.rectangle(x0, y0, w_, h_); fill_stroke((0.96, 0.62, 0.48) if not night else (0.55, 0.35, 0.35), lw=6)
     ctx.new_path(); ctx.move_to(x0 - 40, y0 + 10); ctx.line_to(x0 + w_ / 2, y0 - 190); ctx.line_to(x0 + w_ + 40, y0 + 10); ctx.close_path()
     fill_stroke((0.75, 0.2, 0.25) if not night else (0.45, 0.12, 0.18), lw=6)
@@ -370,6 +442,14 @@ def draw_room(tt):
     star(tx, 800, 50, (1, 0.85, 0.2), 1.0, -math.pi / 2); star(tx, 800, 50, (1, 0.85, 0.2), 0.4, tt)
     for (gx, c) in ((860, (0.3, 0.6, 1)), (1080, (0.95, 0.4, 0.6))):
         rrect(gx - 45, 1300, 90, 80, 6); fill_stroke(c, lw=4); ctx.rectangle(gx - 7, 1300, 14, 80); col((1, 1, 1)); ctx.fill()
+    if LANDSCAPE:
+        rrect(1230, 900, 230, 480, 8); fill_stroke((0.55, 0.32, 0.18), lw=6)
+        for r_ in range(4):
+            yy = 960 + r_ * 110
+            ctx.rectangle(1240, yy + 70, 210, 12); col((0.4, 0.22, 0.12)); ctx.fill()
+            for b_ in range(6):
+                c = [(0.9, 0.3, 0.3), (0.3, 0.6, 0.9), (0.95, 0.8, 0.3), (0.4, 0.75, 0.45)][(b_ + r_) % 4]
+                ctx.rectangle(1250 + b_ * 32, yy + 70 - (60 + (b_ * 7) % 15), 26, 60 + (b_ * 7) % 15); fill_stroke(c, lw=2)
     # picture frame
     rrect(780, 560, 150, 120, 6); fill_stroke((1, 0.95, 0.85), (0.55, 0.32, 0.18), 10)
     ellipse(830, 640, 30, 18, (0.4, 0.75, 0.4)); circle(890, 600, 14, (1, 0.8, 0.3))
@@ -409,8 +489,116 @@ def draw_rink(tt):
         ellipse(sx, sy, rx, 12, (1, 1, 1), a=0.6)
     for i in range(5): line([(100 + i * 230, 1700 + (i % 2) * 80), (220 + i * 230, 1690 + (i % 2) * 80)], 3, (1, 1, 1), 0.7)
 
+def snow_window(wx, wy, ww, wh, tt, moon=True):
+    ctx.save(); rrect(wx, wy, ww, wh, 12); ctx.clip()
+    ctx.rectangle(wx, wy, ww, wh); col((0.12, 0.16, 0.38)); ctx.fill()
+    if moon: circle(wx + ww * 0.72, wy + wh * 0.28, 34, (1, 0.97, 0.82))
+    for (fx_, fy_, sp, r, ph) in FLAKES[:30]:
+        circle(wx + (fx_ % W) * ww / W, wy + (fy_ + sp * tt) % wh, r * 0.7, (1, 1, 1))
+    ctx.rectangle(wx, wy + wh - 40, ww, 40); col((0.85, 0.9, 1)); ctx.fill()
+    ctx.restore()
+    rrect(wx, wy, ww, wh, 12); col(OUTL); ctx.set_line_width(12); ctx.stroke()
+    line([(wx + ww / 2, wy), (wx + ww / 2, wy + wh)], 8); line([(wx, wy + wh / 2), (wx + ww, wy + wh / 2)], 8)
+
+def lamp(x, y, tt, c=(1, 0.85, 0.5)):
+    line([(x, -500), (x, y)], 4, (0.15, 0.1, 0.1))
+    g = cairo.RadialGradient(x, y + 40, 10, x, y + 40, 260)
+    g.add_color_stop_rgba(0, *c, 0.45); g.add_color_stop_rgba(1, *c, 0)
+    ctx.set_source(g); ctx.arc(x, y + 40, 260, 0, 2 * math.pi); ctx.fill()
+    ctx.new_path(); ctx.move_to(x - 50, y + 40); ctx.line_to(x - 20, y); ctx.line_to(x + 20, y); ctx.line_to(x + 50, y + 40); ctx.close_path()
+    fill_stroke((0.2, 0.35, 0.3), lw=4); circle(x, y + 46, 12, (1, 0.95, 0.7))
+
+def draw_shop(tt):
+    g = cairo.LinearGradient(0, 400, 0, 1500); g.add_color_stop_rgb(0, 0.3, 0.18, 0.15); g.add_color_stop_rgb(1, 0.45, 0.28, 0.2)
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
+    for i in range(-600, W + 600, 90): line([(i, 0), (i, 1500)], 3, (0.25, 0.15, 0.12))
+    rrect(330, 680, 460, 95, 14); fill_stroke((0.15, 0.09, 0.08), (0.85, 0.65, 0.25), 6)
+    txt("FROST & CO.", 560, 728, 56, (1, 0.85, 0.35))
+    tints = [(0.75, 0.88, 1.0), (1, 0.85, 0.9), (0.85, 1, 0.85), (1, 0.95, 0.75)]
+    for row, sy in enumerate((900, 1060, 1220)):
+        for i, gx in enumerate(range(-560, W + 560, 120)):
+            if 300 < gx < 820 and row == 0: continue
+            tint = tints[(i + row) % 4]
+            glow = 0.5 + 0.5 * math.sin(tt * 2 + i * 1.7 + row)
+            if (i + row) % 5 == 0: circle(gx, sy - 40, 55, (1, 0.9, 0.5), a=0.25 * glow)
+            rrect(gx - 26, sy - 14, 52, 16, 5); fill_stroke((0.45, 0.28, 0.15), lw=3)
+            circle(gx, sy - 42, 32, tint, (0.6, 0.7, 0.9), 3)
+            for j in range(4):
+                a_ = tt * 1.2 + j * 1.6 + i
+                circle(gx + math.cos(a_) * 18, sy - 46 + math.sin(a_ * 1.3) * 15, 2.5, (1, 1, 1))
+        ctx.rectangle(-600, sy, W + 1200, 18); fill_stroke((0.55, 0.35, 0.2), lw=4)
+    lamp(150, 560, tt); lamp(970, 560, tt)
+    if LANDSCAPE: lamp(-250, 560, tt); lamp(1380, 560, tt)
+    ctx.rectangle(-600, 1500, W + 1200, H + 600); col((0.4, 0.24, 0.16)); ctx.fill()
+    for i in range(-600, W + 600, 140): line([(i, 1500), (i - 50, H + 500)], 4, (0.32, 0.19, 0.12))
+    rrect(980, 1270, 520, 240, 10); fill_stroke((0.5, 0.3, 0.18), lw=6)
+    rrect(960, 1250, 560, 34, 10); fill_stroke((0.62, 0.4, 0.24), lw=5)
+    rrect(1030, 1180, 90, 70, 10); fill_stroke((0.85, 0.7, 0.3), lw=4)
+
+def draw_bedroom(tt):
+    g = cairo.LinearGradient(0, 400, 0, 1450); g.add_color_stop_rgb(0, 0.16, 0.18, 0.36); g.add_color_stop_rgb(1, 0.24, 0.26, 0.48)
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
+    for i in range(-600, W + 600, 120): ctx.rectangle(i, 0, 10, 1450); col((0.2, 0.22, 0.42)); ctx.fill()
+    snow_window(330, 640, 340, 330, tt)
+    rrect(-200, 700, 220, 300, 10); fill_stroke((0.95, 0.5, 0.3), lw=6)
+    ctx.new_path(); ctx.move_to(-90, 760); ctx.line_to(-50, 900); ctx.line_to(-130, 900); ctx.close_path(); fill_stroke((1, 1, 1), lw=4)
+    txt("SPACE", -90, 950, 34, (1, 1, 1))
+    g2 = cairo.RadialGradient(820, 1170, 10, 820, 1170, 300)
+    g2.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.35); g2.add_color_stop_rgba(1, 1, 0.85, 0.5, 0)
+    ctx.set_source(g2); ctx.arc(820, 1170, 300, 0, 2 * math.pi); ctx.fill()
+    ctx.rectangle(-600, 1450, W + 1200, H + 600); col((0.32, 0.28, 0.48)); ctx.fill()
+    line([(-600, 1450), (W + 600, 1450)], 8, (0.2, 0.17, 0.32))
+    rrect(740, 1260, 160, 190, 8); fill_stroke((0.6, 0.38, 0.22), lw=5)
+    rrect(770, 1210, 100, 50, 8); fill_stroke((0.12, 0.12, 0.15), lw=4); txt("12:00", 820, 1236, 30, (1, 0.25, 0.25))
+    ctx.new_path(); ctx.move_to(790, 1120); ctx.line_to(850, 1120); ctx.line_to(870, 1180); ctx.line_to(770, 1180); ctx.close_path(); fill_stroke((1, 0.9, 0.55), lw=4)
+    rrect(960, 1180, 560, 120, 20); fill_stroke((0.55, 0.32, 0.2), lw=6)
+    rrect(940, 1290, 600, 140, 16); fill_stroke((0.3, 0.5, 0.95), lw=6)
+    for i in range(5): star(1010 + i * 110, 1360, 16, (1, 0.9, 0.4))
+    rrect(980, 1230, 160, 70, 30); fill_stroke((1, 1, 1), lw=5)
+    for lx in (950, 1520): line([(lx, 1430), (lx, 1470)], 14, (0.45, 0.25, 0.15))
+
+def draw_globe_view(tt, tiny):
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); col((0.04, 0.04, 0.1)); ctx.fill()
+    cx_, cy_, R = 560, 1170, 440
+    g = cairo.RadialGradient(cx_, cy_, 100, cx_, cy_, 900); g.add_color_stop_rgba(0, 0.4, 0.5, 0.9, 0.35); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+    ctx.set_source(g); ctx.arc(cx_, cy_, 900, 0, 2 * math.pi); ctx.fill()
+    rrect(cx_ - 320, cy_ + R - 40, 640, 150, 30); fill_stroke((0.5, 0.3, 0.15), lw=8)
+    ctx.save(); ctx.new_path(); ctx.arc(cx_, cy_, R, 0, 2 * math.pi); ctx.clip()
+    g2 = cairo.LinearGradient(0, cy_ - R, 0, cy_ + R); g2.add_color_stop_rgb(0, 0.08, 0.1, 0.3); g2.add_color_stop_rgb(1, 0.3, 0.35, 0.62)
+    ctx.rectangle(cx_ - R, cy_ - R, 2 * R, 2 * R); ctx.set_source(g2); ctx.fill()
+    for (sx, sy, r, ph) in STARS[:25]: star(cx_ - R + (sx % (2 * R)), cy_ - R + (sy % R), r, (1, 1, 0.85), 0.8)
+    ellipse(cx_, cy_ + R - 60, R + 60, 200, (0.9, 0.93, 1.0))
+    for i, (hx_, hw, hh, c) in enumerate(((-300, 120, 120, (0.9, 0.5, 0.4)), (-150, 110, 150, (0.5, 0.6, 0.9)), (0, 150, 190, (0.95, 0.75, 0.4)), (170, 110, 130, (0.6, 0.85, 0.6)), (300, 100, 110, (0.9, 0.55, 0.7)))):
+        bx_, by_ = cx_ + hx_, cy_ + 170
+        ctx.rectangle(bx_ - hw / 2, by_ - hh, hw, hh); fill_stroke(c, lw=4)
+        ctx.new_path(); ctx.move_to(bx_ - hw / 2 - 12, by_ - hh); ctx.line_to(bx_, by_ - hh - 60); ctx.line_to(bx_ + hw / 2 + 12, by_ - hh); ctx.close_path(); fill_stroke((1, 1, 1), lw=4)
+        wsz = 56 if (tiny and hx_ == 0) else 26
+        ctx.rectangle(bx_ - wsz / 2, by_ - hh + 30, wsz, wsz * (1.1 if wsz > 30 else 1)); fill_stroke((1, 0.85, 0.45), lw=3)
+    if tiny:
+        tx_, ty_ = cx_, cy_ + 170 - 190 + 30 + 58
+        circle(tx_, ty_ - 6, 16, (0.62, 0.42, 0.3), OUTL, 3)
+        ctx.new_path(); ctx.arc(tx_, ty_ - 12, 17, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke((0.2, 0.65, 0.4), lw=3)
+        circle(tx_ - 5, ty_ - 4, 2.5, OUTL); circle(tx_ + 5, ty_ - 4, 2.5, OUTL)
+        if (tt % 1.2) < 0.6: line([(tx_ + 18, ty_ + 14), (tx_ + 26, ty_ - 4)], 4, (1, 0.6, 0.15))
+    for i in range(70):
+        a_ = tt * 0.6 + i * 0.37; rr = (i * 53) % R
+        circle(cx_ + math.cos(a_ + i) * rr * 0.9, cy_ - R + ((i * 97 + tt * (30 + i % 20)) % (2 * R)), 3 + i % 4, (1, 1, 1), a=0.9)
+    ctx.restore()
+    circle(cx_, cy_, R, None, (0.75, 0.85, 1.0), 10)
+    arc_line(cx_ - 120, cy_ - 140, 280, math.pi * 1.1, math.pi * 1.45, 16, (1, 1, 1))
+
 def draw_bg(sc, tt):
     if sc == "living_room": draw_room(tt); return
+    if sc == "living_room_broken":
+        draw_room(tt)
+        for (sx, sy, r) in ((700, 1470, 26), (760, 1500, 18), (650, 1510, 20), (730, 1440, 14), (800, 1465, 16)):
+            ctx.new_path(); ctx.move_to(sx - r, sy); ctx.line_to(sx, sy - r); ctx.line_to(sx + r * 0.8, sy + r * 0.3); ctx.close_path()
+            fill_stroke((0.8, 0.92, 1.0), (0.4, 0.55, 0.75), 3)
+        line([(690, 1480), (720, 1430)], 5, (0.3, 0.6, 0.3)); circle(722, 1425, 12, (0.95, 0.4, 0.5))
+        return
+    if sc == "shop": draw_shop(tt); return
+    if sc == "bedroom": draw_bedroom(tt); return
+    if sc.startswith("globe_view"): draw_globe_view(tt, sc.endswith("leo")); return
     if sc == "ice_rink": draw_rink(tt); return
     night = sc == "night"
     g = cairo.LinearGradient(0, 300, 0, 1300)
@@ -429,6 +617,8 @@ def draw_bg(sc, tt):
     hill = (0.88, 0.93, 1.0) if not night else (0.55, 0.6, 0.82)
     ellipse(250, 1330, 520, 160, hill); ellipse(900, 1310, 500, 180, hill)
     house(night, tt)
+    if LANDSCAPE:
+        house(night, tt, 1090); pine(-170, 1350, 0.9, night)
     if sc == "day_broken":
         cx_, cy_ = 155, 1100
         for ang in range(0, 360, 45):
@@ -443,9 +633,20 @@ def draw_bg(sc, tt):
     for (sx, sy) in ((150, 1700), (700, 1640), (950, 1800), (400, 1850)):
         ellipse(sx, sy, 120, 20, (0.85, 0.9, 1.0) if not night else (0.6, 0.66, 0.88))
 
-def draw_flakes(tt, night):
+def draw_flakes(tt, night, mode="normal"):
+    if mode == "none": return
+    if mode == "blizzard":
+        ctx.set_source_rgba(0.55, 0.62, 0.78, 0.35); ctx.paint()
+        for k_ in range(4):
+            for (fx, fy, sp, r, ph) in FLAKES:
+                y = (fy + k_ * 333 + sp * 5 * tt) % (H + 40) - 20; x = (fx + k_ * 211 + tt * 1100) % (W + 100) - 50
+                line([(x, y), (x - 34 - k_ * 8, y - 12)], r * (1.2 + k_ * 0.4), (1, 1, 1), 0.85)
+        ctx.set_source_rgba(0.92, 0.95, 1.0, 0.18 + 0.08 * math.sin(tt * 3)); ctx.paint()
+        return
     for (fx, fy, sp, r, ph) in FLAKES:
-        y = (fy + sp * tt) % (H + 40) - 20; x = fx + math.sin(tt * 1.2 + ph) * 25
+        if mode == "up": y = (fy - sp * 1.5 * tt) % (H + 40) - 20
+        else: y = (fy + sp * tt) % (H + 40) - 20
+        x = fx + math.sin(tt * 1.2 + ph) * 25
         circle(x, y, r, (1, 1, 1), a=0.85 if night else 0.95)
 
 # ------------------------------------------------------------------ characters
@@ -530,6 +731,7 @@ def kid(who, tt):
     elif emo == "throw": arms = [(-0.35, 0), (-facing * 2.7, 0)]
     elif emo == "sorry": arms = [(-0.35, 0), (facing * 2.4, facing * 1.5)]
     elif emo == "down": arms = [(-0.12, 0), (0.12, 0)]
+    elif emo == "shake": arms = [(-0.35, 0), (facing * (1.25 + 0.3 * math.sin(tt * 28)), -facing * 0.7)]
     elif emo in ("hold", "hold_shock", "hold_sad"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
     elif walking: arms = [(-0.3 - math.sin(tt * 9) * 0.35, 0), (0.3 - math.sin(tt * 9) * 0.35, 0)]
     else: arms = [(-0.3, 0.15), (0.3, -0.15)]
@@ -552,22 +754,27 @@ def kid(who, tt):
         for s in (-1, 1):
             circle(x + s * 118, hyc + 25, 40, hair, OUTL, 5)
             circle(x + s * 95, hyc + 10, 12, lk.get("bow", (1, 0.4, 0.6)), OUTL, 4)
+    if lk.get("hair_style") == "bun": circle(x + 10, hyc - 120, 44, hair, OUTL, 5)
     circle(x, hyc, 110, lk["skin"], OUTL, 6)
     for s in (-1, 1): ellipse(x + s * 112, hyc + 10, 16, 22, lk["skin"], OUTL, 5)
-    if hair and lk.get("hair_style") in ("pigtails", "short"):
+    if hair and lk.get("hair_style") in ("pigtails", "short", "bun"):
         ctx.new_path(); ctx.arc(x, hyc, 116, math.pi + 0.35, 2 * math.pi - 0.35)
         ctx.curve_to(x + 80, hyc - 40, x + 40, hyc - 70, x + 10, hyc - 40)
         ctx.curve_to(x - 20, hyc - 70, x - 60, hyc - 50, x - 92, hyc - 25)
         ctx.close_path(); fill_stroke(hair, lw=5)
     if lk.get("hair_style") == "bald":
         for s_ in (-1, 1): ellipse(x + s_ * 95, hyc - 25, 26, 40, hair, OUTL, 4)
+    if "tophat" in lk:
+        rrect(x - 75, hyc - 270, 150, 175, 10); fill_stroke(lk["tophat"])
+        ctx.rectangle(x - 75, hyc - 135, 150, 26); col((0.85, 0.7, 0.2)); ctx.fill()
+        rrect(x - 130, hyc - 108, 260, 28, 12); fill_stroke(lk["tophat"])
     if "beanie" in lk:
         ctx.new_path(); ctx.arc(x, hyc - 30, 112, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(lk["beanie"])
         rrect(x - 118, hyc - 52, 236, 42, 20); fill_stroke(tuple(min(1, v * 1.3) for v in lk["beanie"]))
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
@@ -586,7 +793,7 @@ def kid(who, tt):
             k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
             ellipse(x + s_ * 40 + fx, ey + 28 + k * 60, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
     ctx.restore(); ctx.restore()
-    return (x, GROUND + (hyc - 120 - GROUND) * sc)
+    return (x, GROUND + (hyc - (280 if "tophat" in lk else 120) - GROUND) * sc)
 
 def snowman(who, tt):
     cfg = CAST[who]; x, _ = char_x(who, tt)
@@ -680,7 +887,7 @@ def bubble(ln, tt, anchor):
     bh = len(rows) * size * 1.2 + 56
     pop = 0.6 + 0.4 * ease((tt - ln["t0"] + 0.06) / 0.18) + 0.06 * math.sin(min(1, (tt - ln["t0"] + 0.06) / 0.18) * math.pi)
     ax, ay = anchor
-    bx = min(max(ax - bw / 2, 30), W - bw - 30); by = max(ay - bh - 80, 400)
+    bx = min(max(ax - bw / 2, 30), W - bw - 30); by = max(ay - bh - 80, 20 if LANDSCAPE else 400)
     border = CAST[ln["who"]].get("color", NAVY)
     ctx.save(); ctx.translate(ax, by + bh); ctx.scale(pop, pop); ctx.translate(-ax, -(by + bh))
     rrect(bx + 6, by + 10, bw, bh, 44); col((0.1, 0.1, 0.3), 0.18); ctx.fill()
@@ -703,15 +910,48 @@ def bubble(ln, tt, anchor):
 def caption(ln, tt):
     a = min(1, (tt - ln["t0"] + 0.1) / 0.2, (ln["t1"] + 0.35 - tt) / 0.2)
     if a <= 0: return
-    size = 54; rows = wrap(ln["text"].split(), size, 860)
-    bh = len(rows) * size * 1.25 + 50; by = 1640
-    rrect(60, by, W - 120, bh, 34); col((0.15, 0.13, 0.35), 0.82 * a); ctx.fill()
+    size = 54; rows = wrap(ln["text"].split(), size, 1500 if LANDSCAPE else 860)
+    bh = len(rows) * size * 1.25 + 50; by = H - bh - 30 if LANDSCAPE else 1640
+    bw_ = (max(text_w(" ".join(r).replace("*", ""), size) for r in rows) + 100) if LANDSCAPE else W - 120
+    rrect(W / 2 - bw_ / 2, by, bw_, bh, 34); col((0.15, 0.13, 0.35), 0.82 * a); ctx.fill()
     for ri, r in enumerate(rows):
         tw = text_w(" ".join(r).replace("*", ""), size); cx_ = W / 2 - tw / 2
         for w_ in r:
             ww = w_.replace("*", "")
             txt(ww, cx_, by + 25 + size * 0.62 + ri * size * 1.25, size, (1, 0.82, 0.25) if w_.startswith("*") else (1, 1, 1), alpha=a, anchor="l")
             cx_ += text_w(ww + " ", size)
+
+def rule_card(ln, tt):
+    k = (tt - ln["t0"] + 0.06) / 0.35; a = min(1, k, (ln["t1"] + 1.4 - tt) / 0.3)
+    if a <= 0: return
+    pop = 0.7 + 0.3 * ease(k) + 0.05 * math.sin(min(1, k) * math.pi)
+    ctx.set_source_rgba(0.05, 0.03, 0.12, 0.55 * a); ctx.paint()
+    cw, chh = (1150, 520) if LANDSCAPE else (920, 640)
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(pop, pop); ctx.rotate(-0.02)
+    rrect(-cw / 2 + 12, -chh / 2 + 16, cw, chh, 30); col((0, 0, 0), 0.35 * a); ctx.fill()
+    rrect(-cw / 2, -chh / 2, cw, chh, 30); col((1, 0.96, 0.85), a); ctx.fill_preserve(); col((0.55, 0.35, 0.15), a); ctx.set_line_width(10); ctx.stroke()
+    rrect(-cw / 2 + 24, -chh / 2 + 24, cw - 48, chh - 48, 20); col((0.85, 0.65, 0.3), a); ctx.set_line_width(4); ctx.stroke()
+    for (sx, sy) in ((-cw / 2 + 60, -chh / 2 + 60), (cw / 2 - 60, -chh / 2 + 60), (-cw / 2 + 60, chh / 2 - 60), (cw / 2 - 60, chh / 2 - 60)):
+        star(sx, sy, 22 + 4 * math.sin(tt * 5), (1, 0.8, 0.25), a, tt)
+    txt(f"RULE #{ln['n']}", 0, -chh / 2 + 105, 90, (0.85, 0.15, 0.2), 0, alpha=a)
+    size = 66; rows = wrap(ln["text"].split(), size, cw - 160)
+    y0 = 40 - (len(rows) - 1) * size * 0.65
+    for ri, r in enumerate(rows):
+        tw = text_w(" ".join(r).replace("*", ""), size); cx_ = -tw / 2
+        for w_ in r:
+            ww = w_.replace("*", "")
+            txt(ww, cx_, y0 + ri * size * 1.3, size, (0.85, 0.15, 0.2) if w_.startswith("*") else NAVY, alpha=a, anchor="l")
+            cx_ += text_w(ww + " ", size)
+    ctx.restore()
+
+def chapter_label(tt):
+    cur = None
+    for (a_, title_) in chapters:
+        if tt >= a_: cur = title_
+    if not cur: return
+    w_ = text_w(cur, 38) + 60
+    rrect(30, 30, w_, 64, 32); col((0.15, 0.13, 0.35), 0.75); ctx.fill()
+    txt(cur, 30 + w_ / 2, 62, 38, (1, 1, 1))
 
 def title(tt):
     if PART:
@@ -723,29 +963,44 @@ def title(tt):
     txt(TITLE[1], W / 2, 305, s1, (1, 0.85, 0.25), 16)
 
 # ------------------------------------------------------------------ render
-ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
-                       "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
-                       "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
-                       "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
 nframes = int(DUR * FPS)
-for fi in range(nframes):
+if PNG_TIMES:
+    frame_list = [int(v * FPS) for v in PNG_TIMES]; ff = None
+elif SEG:
+    k_, n_ = SEG; frame_list = range(nframes * k_ // n_, nframes * (k_ + 1) // n_)
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
+                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                           "-pix_fmt", "yuv420p", f"{OUT}.seg{k_}.mp4"], stdin=subprocess.PIPE)
+else:
+    frame_list = range(nframes)
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
+                           "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
+                           "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
+                           "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+INDOOR = ("living_room", "living_room_broken", "shop", "bedroom")
+for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
     zs, zx, zy = zoom_at(tt)
-    ctx.save(); ctx.translate(W / 2, 1150); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
+    ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
     draw_bg(sc, tt)
     anchors = {}
-    for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "snowman"):
-        anchors[who] = snowman(who, tt) if CAST[who]["kind"] == "snowman" else kid(who, tt)
+    if not sc.startswith("globe_view"):
+        for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "snowman"):
+            anchors[who] = snowman(who, tt) if CAST[who]["kind"] == "snowman" else kid(who, tt)
     ctx.restore()
-    if sc != "living_room": draw_flakes(tt, sc == "night")
+    if sc not in INDOOR and not sc.startswith("globe_view"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if ln["kind"] == "narr": caption(ln, tt)
+            elif ln["kind"] == "rule": pass
             elif anchors.get(ln["who"]):
                 ax, ay = anchors[ln["who"]]
-                bubble(ln, tt, ((ax - zx) * zs + W / 2, (ay - zy) * zs + 1150))
-    title(tt)
+                bubble(ln, tt, ((ax - zx) * zs + CX, (ay - zy) * zs + CY))
+    for ln in lines:
+        if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
+    if LANDSCAPE: chapter_label(tt)
+    else: title(tt)
     for f0 in fades:
         if f0 <= tt < f0 + 0.9:
             ctx.set_source_rgba(0.05, 0.05, 0.15, math.sin((tt - f0) / 0.9 * math.pi)); ctx.paint()
@@ -753,12 +1008,14 @@ for fi in range(nframes):
         a = ease((tt - end_t) / 0.6)
         ctx.set_source_rgba(0.12, 0.1, 0.3, a * 0.88); ctx.paint()
         for i in range(14):
-            star((i * 197) % W, 500 + (i * 331) % 1000, 14 + (i % 3) * 6, (1, 0.9, 0.4), a * (0.5 + 0.5 * math.sin(tt * 4 + i)), tt)
-        txt(END_TITLE, W / 2, 860, min(92, 92 * 960 / text_w(END_TITLE, 92)), (1, 1, 1), 14, alpha=a)
+            star((i * 197) % W, 100 + (i * 331) % (H - 200), 14 + (i % 3) * 6, (1, 0.9, 0.4), a * (0.5 + 0.5 * math.sin(tt * 4 + i)), tt)
+        ey_ = H * 0.42
+        txt(END_TITLE, W / 2, ey_, min(92, 92 * 960 / text_w(END_TITLE, 92)), (1, 1, 1), 14, alpha=a)
         p = 1 + 0.05 * math.sin(tt * 6)
-        rrect(W / 2 - 330 * p, 990, 660 * p, 130, 65); col((1, 0.3, 0.45), a); ctx.fill()
-        txt(NEXT, W / 2, 1055, 60 * p, (1, 1, 1), alpha=a)
-    ff.stdin.write(surf.get_data())
+        rrect(W / 2 - 330 * p, ey_ + 130, 660 * p, 130, 65); col((1, 0.3, 0.45), a); ctx.fill()
+        txt(NEXT, W / 2, ey_ + 195, 60 * p, (1, 1, 1), alpha=a)
+    if ff: ff.stdin.write(surf.get_data())
+    else: surf.write_to_png(f"{OUT}.{fi / FPS:.1f}.png")
     if fi % 600 == 0: print(f"  frame {fi}/{nframes}", flush=True)
-ff.stdin.close(); ff.wait()
+if ff: ff.stdin.close(); ff.wait()
 print("done:", OUT)

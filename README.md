@@ -45,3 +45,20 @@ Shared characters (Leo, Emma, Mia, grandpa Joe, little Max) live in `episodes/co
 Scenes: `day`, `night`, `living_room`, `day_broken`, `ice_rink` (cartoon); `kitchen`, `kitchen_night`, `kitchen_party`, `classroom` (stickman). Props: wallet, cake, gift, cookie, half_cookie, cookie_box, snowball.
 
 To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `NEXT` and `SCRIPT`.
+
+## Long videos (16:9, YouTube main feed)
+| Video | Episode | Length |
+|---|---|---|
+| The Snow Globe Rules (Leo, 7 rules) | `episodes/long_snow_globe_rules.py` | ~18 min |
+
+```
+./render_long.sh episodes/long_snow_globe_rules.py 4      # parallel render -> snow_globe_rules.mp4
+python3 cartoon/cartoon.py episodes/thumb_snow_globe.py --png 1.0
+python3 make_thumb.py thumb_snow_globe.1.0.png thumbnail.jpg "7 RULES" "DON'T BREAK THEM!" "MAGIC SNOW GLOBE"
+```
+Episode options: `LANDSCAPE = True`, `FPS = 30`, `GAP_SAY`, `GAP_NARR`, `VOICES = {...}`.
+Script steps for long videos: `("chapter", None, "Title", {})` (writes `<OUT>.chapters.txt` with YouTube timestamps),
+`("rule", "rules", "text", {"n": 1})` (rule card), `("weather", ..., {"mode": "normal|blizzard|up|none"})`,
+`("music", ..., {"mode": "normal|spooky"})`, `("bgswap", ..., {"bg": ...})`.
+Scenes added: `shop`, `bedroom`, `globe_view`, `globe_view_leo`, `living_room_broken`.
+Flags: `--audio` (voices + audio only), `--seg k n` (render part k of n), `--png t1,t2` (still frames).

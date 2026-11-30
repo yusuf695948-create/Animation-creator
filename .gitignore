@@ -4,3 +4,6 @@ cache
 *.wav
 *.png
 __pycache__/
+*.jpg
+*.chapters.txt
+*_youtube.txt
