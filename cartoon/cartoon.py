@@ -629,7 +629,7 @@ def draw_bg(sc, tt):
     snow = (0.97, 0.98, 1.0) if not night else (0.72, 0.78, 0.95)
     ctx.new_path(); ctx.move_to(-500, 1340)
     for x in range(-500, W + 520, 40): ctx.line_to(x, 1340 + math.sin(x * 0.01) * 18)
-    ctx.line_to(W + 500, H + 500); ctx.line_to(-500, H + 500); ctx.close_path(); col(snow); ctx.fill()
+    ctx.line_to(W + 500, 4000); ctx.line_to(-500, 4000); ctx.close_path(); col(snow); ctx.fill()
     for (sx, sy) in ((150, 1700), (700, 1640), (950, 1800), (400, 1850)):
         ellipse(sx, sy, 120, 20, (0.85, 0.9, 1.0) if not night else (0.6, 0.66, 0.88))
 
@@ -982,6 +982,7 @@ for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
     zs, zx, zy = zoom_at(tt)
+    ctx.set_source_rgb(0, 0, 0); ctx.paint()   # clear the previous frame
     ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
     draw_bg(sc, tt)
     anchors = {}
