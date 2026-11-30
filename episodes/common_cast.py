@@ -27,3 +27,9 @@ END = [
     ("end", None, None, {"dur": 2.5}),
 ]
 EXTRA = dict(PART="", END_TITLE="THE END", NEXT="FOLLOW FOR A NEW STORY")
+
+def leo_summer(x, facing=1):   # Leo without winter clothes (t-shirt, bare hands, short hair)
+    skin = (0.62, 0.42, 0.3)
+    return dict(kind="kid", x=x, voice="am_puck", speed=1.1, facing=facing, color=(0.2, 0.6, 0.35),
+                look=dict(skin=skin, hair=(0.12, 0.08, 0.06), hair_style="short", jacket=(0.2, 0.7, 0.45),
+                          collar=(1, 1, 1), pants=(0.25, 0.4, 0.75), mittens=skin, shoes=(0.95, 0.4, 0.3)))

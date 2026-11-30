@@ -62,3 +62,10 @@ Script steps for long videos: `("chapter", None, "Title", {})` (writes `<OUT>.ch
 `("music", ..., {"mode": "normal|spooky"})`, `("bgswap", ..., {"bg": ...})`.
 Scenes added: `shop`, `bedroom`, `globe_view`, `globe_view_leo`, `living_room_broken`.
 Flags: `--audio` (voices + audio only), `--seg k n` (render part k of n), `--png t1,t2` (still frames).
+
+## Survival format (Shorts)
+`episodes/survive_island.py` — timer HUD ("SURVIVE 23:59:59"), location/clock label, big centered captions,
+A/B choice card, both outcomes shown with OPTION A ✗ / OPTION B ✓ stamps. Set `HUD = True` in the episode.
+Steps: `("timer", None, None, {"left": secs, "rate": r, "jump": True, "done": False})`, `("clock", None, "THE ISLAND · 9:00 AM", {"sub": "Day 1"})`,
+`("choice", None, None, {"a": "...", "b": "...", "hold": 2.2})`, `("stamp", None, "OPTION A", {"ok": False})`, music mode `tense`.
+Scene: `island` (no snow). Summer hero: `leo_summer()` in `episodes/common_cast.py`. Prop: `coconut`.
