@@ -24,6 +24,7 @@ END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.2, 560, 1250))
 LANDSCAPE = getattr(ep, "LANDSCAPE", False)
 HUD = getattr(ep, "HUD", False)
+BG3D = getattr(ep, "BG3D", None)   # dir with 3D frames f_0000.png.. + anchors.json (rendered by three_d/render_seq.py)
 W, H = (1920, 1080) if LANDSCAPE else (1080, 1920)
 FPS = getattr(ep, "FPS", 60); SR = 24000
 CX, CY = (960, 640) if LANDSCAPE else (540, 1150)   # screen point the zoom target maps to
@@ -236,6 +237,14 @@ def speaking(who, tt):
         if ln["who"] == who and ln["t0"] <= tt < ln["t1"]:
             return ln["env"][min(int((tt - ln["t0"]) * FPS), len(ln["env"]) - 1)]
     return 0.0
+
+if "--export" in sys.argv:
+    import json
+    exp = dict(fps=FPS, dur=DUR,
+               lines=[dict(t0=l["t0"], t1=l["t1"], who=l["who"], kind=l["kind"], emo=l["emo"], env=[float(v) for v in l["env"]]) for l in lines],
+               emos=emos, props=props, zooms=zooms, scenes=scenes)
+    json.dump(exp, open(sys.argv[sys.argv.index("--export") + 1], "w"))
+    print("exported timeline"); sys.exit(0)
 
 # ------------------------------------------------------------------ audio
 N = int((DUR + 0.5) * SR); audio = np.zeros(N)
@@ -1130,6 +1139,10 @@ def title(tt):
 
 # ------------------------------------------------------------------ render
 nframes = int(DUR * FPS)
+if BG3D:
+    import json, glob as _g
+    _meta = json.load(open(f"{BG3D}/anchors.json"))
+    BG3D_FPS = _meta["fps"]; BG3D_ANCH = _meta["anchors"]; BG3D_N = len(_g.glob(f"{BG3D}/f_*.png"))
 if PNG_TIMES:
     frame_list = [int(v * FPS) for v in PNG_TIMES]; ff = None
 elif SEG:
@@ -1149,14 +1162,21 @@ for fi in frame_list:
     sc = scene_at(tt)
     zs, zx, zy = zoom_at(tt)
     ctx.set_source_rgb(0, 0, 0); ctx.paint()   # clear the previous frame
-    ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
-    draw_bg(sc, tt)
-    anchors = {}
-    if not sc.startswith("globe_view"):
+    if BG3D:
+        fi3 = min(int(tt * BG3D_FPS), BG3D_N - 1)
+        img = cairo.ImageSurface.create_from_png(f"{BG3D}/f_{fi3:04d}.png")
+        ctx.save(); ctx.scale(W / img.get_width(), H / img.get_height()); ctx.set_source_surface(img, 0, 0); ctx.paint(); ctx.restore()
+        an = BG3D_ANCH.get(str(fi3))
+        anchors = {"leo": (an[0] * W, an[1] * H)} if an else {}
+        zs, zx, zy = 1.0, CX, CY
+    if not BG3D: ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
+    if not BG3D: draw_bg(sc, tt)
+    if not BG3D: anchors = {}
+    if not BG3D and not sc.startswith("globe_view"):
         for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "snowman"):
             anchors[who] = snowman(who, tt) if CAST[who]["kind"] == "snowman" else kid(who, tt)
-    ctx.restore()
-    if sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
+    if not BG3D: ctx.restore()
+    if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if ln["kind"] == "narr": big_caption(ln, tt) if HUD else caption(ln, tt)
