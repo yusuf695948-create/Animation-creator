@@ -8,7 +8,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - One main hero works well for long videos (Leo is the channel's recurring hero).
 - Long videos: 16:9 (`LANDSCAPE = True`), with chapters and a "rules" structure if requested.
 - Shorts: 9:16, 23–35 s, hook title at the top, captions with highlighted words.
-- Upload advice to give: one video per day, audience "Not made for kids", English title with #shorts.
+- Upload advice to give: one video per day (never batches — 6 Shorts in an hour hurt each other), audience "Not made for kids".
+- **Titles:** hero + situation + open question, joined with " — ", ending with `#animation`. No trailing "..." and no typos
+  (give the exact title to copy). Good: "He broke his neighbor's window — and didn't run away #animation".
+  Bad: "He broke his neighbors wingow….". Winners so far: "Lost puppy story #animation" (1,206), "Little Dreamers" (1,177),
+  "Can the ball ESCAPE?" (885) — clear promise, 34–38 s.
 - Deliver files under ~60 MB (the owner's phone could not download a 210 MB file): for long videos also make a 720p copy (`crf 30`, `-tune animation`).
 
 ## Project
