@@ -7,3 +7,6 @@ __pycache__/
 *.jpg
 *.chapters.txt
 *_youtube.txt
+
+# 3D test renders
+leo_3d_test.png
