@@ -69,3 +69,12 @@ A/B choice card, both outcomes shown with OPTION A ✗ / OPTION B ✓ stamps. Se
 Steps: `("timer", None, None, {"left": secs, "rate": r, "jump": True, "done": False})`, `("clock", None, "THE ISLAND · 9:00 AM", {"sub": "Day 1"})`,
 `("choice", None, None, {"a": "...", "b": "...", "hold": 2.2})`, `("stamp", None, "OPTION A", {"ok": False})`, music mode `tense`.
 Scene: `island` (no snow). Summer hero: `leo_summer()` in `episodes/common_cast.py`. Prop: `coconut`.
+
+## 3D mode (Blender)
+Needs `pip install bpy` (Blender as a Python module, ~430 MB). CPU-only Cycles render: ~7 s per frame with 3 processes.
+```
+python3 cartoon/cartoon.py episodes/survive_island_3d.py --export frames3d/survive_island.json
+python3 three_d/render_seq.py frames3d/survive_island.json frames3d/survive_island 15 540 10 [start end]
+python3 cartoon/cartoon.py episodes/survive_island_3d.py      # composites HUD/captions over the 3D frames
+```
+3D frames are rendered at 15 fps (each shown twice) and 540x960, then upscaled. A 38 s Short takes ~1 hour.
