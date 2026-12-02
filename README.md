@@ -78,3 +78,15 @@ python3 three_d/render_seq.py frames3d/survive_island.json frames3d/survive_isla
 python3 cartoon/cartoon.py episodes/survive_island_3d.py      # composites HUD/captions over the 3D frames
 ```
 3D frames are rendered at 15 fps (each shown twice) and 540x960, then upscaled. A 38 s Short takes ~1 hour.
+
+## School comedy (2D)
+`episodes/school_homework.py` — classroom (`classroom`, `classroom_open`), kids sitting at desks in two rows
+(`look`: `desk=True`, `lift=260`, `scale=0.85` for the back row), teacher (`mustache`, `tie`, `glasses`),
+cartoon dog (`kind="dog"`, carries props in its mouth), instant camera cuts (`"cut": True` on a zoom),
+emotions `nervous` (sweat drop), `facepalm`, `hands_hips`; props `paper`, `paper_soggy`; sounds `creak`, `laugh`.
+
+## Neon "last one ... wins"
+`python3 neon/last_one.py neon/hang_config.py` — copy the config to make variants (other challenge, traits, winner).
+
+## Blocky 3D stories
+`episodes/blocky_shoes.py` + `three_d/blocky.py` (see the header of blocky.py for the 3 render steps; ~45 min per Short).

@@ -65,12 +65,13 @@ props = {k: [] for k in CAST}
 emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
-sfx = []; end_t = None; hope_t = None
+sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []
 chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, "normal")]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
         zooms.append((t, *ex["zoom"]))
+        if ex.get("cut"): CUTS.add(t)
     if kind in ("say", "narr"):
         clip = tts(who, ex.get("tts", text))
         dur = len(clip) / SR
@@ -203,6 +204,17 @@ def draw_prop(item, x, y, tt):
         ctx.restore()
         circle(0, -42, 46, None, (0.6, 0.75, 0.95), 4)
         arc_line(-14, -58, 22, math.pi * 1.1, math.pi * 1.5, 5, (1, 1, 1))
+    elif item in ("paper", "paper_soggy"):
+        ctx.save(); ctx.rotate(-0.2)
+        ctx.new_path(); ctx.move_to(-34, -80); ctx.line_to(34, -80); ctx.line_to(34, -6)
+        if item == "paper_soggy":
+            for k_ in range(5): ctx.line_to(34 - k_ * 14, -6 + (8 if k_ % 2 else -4))
+        else: ctx.line_to(-34, -6)
+        ctx.close_path(); fill_stroke((1, 1, 0.97) if item == "paper" else (0.92, 0.95, 0.88), lw=4)
+        for k_ in range(4): line([(-24, -66 + k_ * 14), (22, -66 + k_ * 14)], 3, (0.55, 0.65, 0.9))
+        if item == "paper_soggy":
+            for (dx, dy) in ((-14, -30), (10, -50), (20, -18)): ellipse(dx, dy, 6, 9, (0.6, 0.8, 1.0), a=0.8)
+        ctx.restore()
     elif item == "coconut":
         circle(0, -30, 36, (0.55, 0.35, 0.18), OUTL, 4)
         for (dx, dy) in ((-12, -40), (4, -46), (14, -32)): circle(dx, dy, 4, (0.3, 0.18, 0.08))
@@ -224,7 +236,7 @@ def zoom_at(tt):
     cur = zooms[0][1:]
     for z in zooms[1:]:
         if tt >= z[0]:
-            k = ease((tt - z[0]) / 0.8); cur = tuple(lerp(p, q, k) for p, q in zip(cur, z[1:]))
+            k = 1.0 if z[0] in CUTS else ease((tt - z[0]) / 0.8); cur = tuple(lerp(p, q, k) for p, q in zip(cur, z[1:]))
     return cur
 
 def scene_at(tt):
@@ -315,6 +327,14 @@ for (st, kind) in sfx:
             i0 = int(rng.uniform(0, nl - 800)); clap[i0:i0 + 600] += rng.normal(0, 1, 600) * np.exp(-np.arange(600) / 90) * rng.uniform(0.3, 1)
         clap *= np.minimum(1, np.arange(nl) / SR / 0.4) * np.minimum(1, (nl - np.arange(nl)) / SR / 1.0)
         add(np.diff(clap, prepend=0) * 0.05, st)
+    if kind == "creak":
+        tt_ = np.arange(int(0.9 * SR)) / SR
+        f_ = 180 + 120 * np.sin(tt_ * 7) + 60 * tt_
+        add(np.sign(np.sin(2 * np.pi * np.cumsum(f_) / SR)) * (0.5 + 0.5 * np.sin(tt_ * 90)) * np.exp(-tt_ / 0.5) * 0.05, st)
+    if kind == "laugh":
+        for i in range(14):
+            f0 = rng.uniform(300, 520); tt_ = np.arange(int(0.11 * SR)) / SR
+            add(np.sin(2 * np.pi * f0 * tt_) * np.sin(np.pi * tt_ / 0.11) * 0.05, st + i * 0.12 + rng.uniform(0, 0.04))
     if kind == "whistle":
         tt_ = np.arange(int(0.7 * SR)) / SR
         add(np.sin(2 * np.pi * 2900 * tt_ + 6 * np.sin(2 * np.pi * 35 * tt_)) * np.minimum(1, tt_ / 0.02) * np.exp(-np.maximum(0, tt_ - 0.5) / 0.05) * 0.12, st)
@@ -652,6 +672,43 @@ def draw_globe_view(tt, tiny):
     circle(cx_, cy_, R, None, (0.75, 0.85, 1.0), 10)
     arc_line(cx_ - 120, cy_ - 140, 280, math.pi * 1.1, math.pi * 1.45, 16, (1, 1, 1))
 
+def draw_classroom_c(tt, door_open=False):
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); col((0.98, 0.9, 0.74)); ctx.fill()
+    for i in range(-600, W + 600, 70): ctx.rectangle(i, 0, 30, 1080); col((0.96, 0.87, 0.7)); ctx.fill()
+    ctx.rectangle(-600, 1080, W + 1200, 300); col((0.55, 0.75, 0.68)); ctx.fill()
+    line([(-600, 1080), (W + 600, 1080)], 8, (0.45, 0.62, 0.55))
+    # window with summer trees
+    rrect(-30, 560, 220, 380, 10); fill_stroke((0.6, 0.85, 1.0), lw=10)
+    circle(60, 800, 90, (0.35, 0.7, 0.35)); circle(140, 700, 60, (0.4, 0.75, 0.4))
+    circle(20, 630, 28, (1, 0.9, 0.4))
+    line([(80, 560), (80, 940)], 8); line([(-30, 750), (190, 750)], 8)
+    # chalkboard
+    ctx.save(); ctx.translate(90, 0)
+    rrect(150, 590, 640, 360, 12); fill_stroke((0.2, 0.38, 0.3), (0.5, 0.32, 0.18), 18)
+    ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    for (txt_, y_, sz) in (("HOMEWORK DUE", 690, 54), ("TODAY!", 760, 60)):
+        ctx.set_font_size(sz); w_ = ctx.text_extents(txt_)[4]; ctx.move_to(470 - w_ / 2, y_); ctx.text_path(txt_); col((0.95, 0.95, 0.9)); ctx.fill()
+    ctx.set_font_size(42); ctx.move_to(200, 880); ctx.text_path("7 x 8 = ?"); col((0.95, 0.95, 0.9)); ctx.fill()
+    ctx.new_path(); ctx.move_to(560, 900); ctx.line_to(640, 820); ctx.line_to(720, 900); ctx.close_path(); col((0.95, 0.95, 0.9)); ctx.set_line_width(5); ctx.stroke()
+    rrect(420, 950, 120, 14, 4); fill_stroke((0.6, 0.4, 0.2), lw=3)
+    circle(470, 470, 52, (1, 1, 1), OUTL, 7); line([(470, 470), (470, 435)], 6); line([(470, 470), (495, 482)], 6)
+    ctx.restore()
+    # door (right)
+    dx0, dy0 = 905, 820
+    rrect(dx0 - 10, dy0 - 10, 220, 570, 6); fill_stroke((0.55, 0.36, 0.2), lw=6)
+    if door_open:
+        ctx.rectangle(dx0, dy0, 200, 560); col((0.25, 0.2, 0.18)); ctx.fill()
+        ctx.new_path(); ctx.move_to(dx0, dy0); ctx.line_to(dx0 + 70, dy0 - 30); ctx.line_to(dx0 + 70, dy0 + 600); ctx.line_to(dx0, dy0 + 560); ctx.close_path()
+        fill_stroke((0.78, 0.52, 0.3), lw=5)
+    else:
+        rrect(dx0, dy0, 200, 560, 4); fill_stroke((0.78, 0.52, 0.3), lw=5)
+        rrect(dx0 + 40, dy0 + 50, 120, 140, 6); fill_stroke((0.7, 0.88, 1.0), lw=5)
+        circle(dx0 + 30, dy0 + 300, 12, (1, 0.85, 0.3), OUTL, 3)
+    # floor
+    ctx.rectangle(-600, 1380, W + 1200, H + 1200); col((0.82, 0.6, 0.38)); ctx.fill()
+    for i in range(-600, W + 600, 120): line([(i, 1380), (i - 80, H + 400)], 4, (0.72, 0.5, 0.3))
+    line([(-600, 1380), (W + 600, 1380)], 8, (0.6, 0.4, 0.22))
+
 def palm(x, y, s, tt, lean=1):
     pts = []
     for i in range(9):
@@ -722,6 +779,7 @@ def draw_bg(sc, tt):
         return
     if sc == "shop": draw_shop(tt); return
     if sc.startswith("island"): draw_island(tt, sc); return
+    if sc.startswith("classroom"): draw_classroom_c(tt, sc.endswith("open")); return
     if sc == "bedroom": draw_bedroom(tt); return
     if sc.startswith("globe_view"): draw_globe_view(tt, sc.endswith("leo")); return
     if sc == "ice_rink": draw_rink(tt); return
@@ -802,6 +860,10 @@ def mouth_draw(x, y, emo, m, w=1.0):
         fill_stroke((0.55, 0.12, 0.18), lw=4)
         ellipse(0, h_ * 0.55, 12, h_ * 0.25, (1, 0.5, 0.55)); ctx.restore()
     elif emo == "shock": ellipse(x, y + 6, 12, 15, (0.55, 0.12, 0.18), OUTL, 4)
+    elif emo == "nervous":
+        ctx.new_path(); ctx.move_to(x - 26, y + 4)
+        for k_ in range(1, 7): ctx.line_to(x - 26 + k_ * 9, y + 4 + (5 if k_ % 2 else -3))
+        col(OUTL); ctx.set_line_width(5); ctx.stroke()
     elif emo == "sad": arc_line(x, y + 22, 20, math.pi * 1.2, math.pi * 1.8, 6)
     elif emo == "mean":
         ctx.new_path(); ctx.move_to(x - 22, y + 4); ctx.curve_to(x - 5, y + 10, x + 10, y + 6, x + 24, y - 10)
@@ -826,8 +888,8 @@ def kid(who, tt):
     base = GROUND + bounce + jump
     hip = base - 105
     ctx.save()
-    sc = lk.get("scale", 1.0)
-    ctx.translate(x, GROUND); ctx.scale(sc, sc); ctx.translate(-x, -GROUND)
+    sc = lk.get("scale", 1.0); rowlift = lk.get("lift", 0)
+    ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc); ctx.translate(-x, -GROUND)
     # shadow
     ellipse(x, GROUND + 5, 95 * (1 + jump / 300), 18, (0.3, 0.35, 0.6), a=0.18)
     # legs + shoes
@@ -842,11 +904,15 @@ def kid(who, tt):
     if lk.get("patch"):
         rrect(x - facing * 45 - 18, top + 90, 36, 32, 6); fill_stroke(lk["patch"], lw=4)
         for i in range(3): line([(x - facing * 45 - 12 + i * 12, top + 92), (x - facing * 45 - 12 + i * 12, top + 120)], 2, OUTL)
+    if lk.get("tie"):
+        ctx.new_path(); ctx.move_to(x - 12, top + 14); ctx.line_to(x + 12, top + 14); ctx.line_to(x + 16, top + 110)
+        ctx.line_to(x, top + 130); ctx.line_to(x - 16, top + 110); ctx.close_path(); fill_stroke(lk["tie"], lw=4)
     ellipse(x, top + 8, 60, 18, lk.get("collar", tuple(min(1, v * 1.25) for v in lk["jacket"])), OUTL, 4)
     # arms
     sh = top + 45
     wave_a = math.sin(tt * 10) * 0.35
-    if emo == "shock": arms = [(-2.5, 0), (2.5, 0)]
+    if emo == "shock" and lk.get("desk"): arms = [(-2.2, 0.4), (2.2, -0.4)]
+    elif emo == "shock": arms = [(-2.5, 0), (2.5, 0)]
     elif emo == "joy": arms = [(-2.6 + wave_a, 0), (2.6 - wave_a, 0)]
     elif emo == "wave" or (emo == "happy" and m > 0.08): arms = [(-0.35, 0), (facing * (2.5 + wave_a), 0)]
     elif emo == "determined": arms = [(-0.35, 0), (facing * 1.0, facing * 2.0)]
@@ -855,7 +921,9 @@ def kid(who, tt):
     elif emo == "mean": arms = [(-0.9, 1.6), (facing * 1.5, 0)]
     elif emo == "throw": arms = [(-0.35, 0), (-facing * 2.7, 0)]
     elif emo == "sorry": arms = [(-0.35, 0), (facing * 2.4, facing * 1.5)]
-    elif emo == "down": arms = [(-0.12, 0), (0.12, 0)]
+    elif emo in ("down", "nervous"): arms = [(-0.12, 0), (0.12, 0)]
+    elif emo == "facepalm": arms = [(-0.35, 0), (0.12, 0)]
+    elif emo == "hands_hips": arms = [(-0.9, 1.6), (0.9, -1.6)]
     elif emo == "shake": arms = [(-0.35, 0), (facing * (1.25 + 0.3 * math.sin(tt * 28)), -facing * 0.7)]
     elif emo in ("hold", "hold_shock", "hold_sad"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
     elif walking: arms = [(-0.3 - math.sin(tt * 9) * 0.35, 0), (0.3 - math.sin(tt * 9) * 0.35, 0)]
@@ -899,7 +967,7 @@ def kid(who, tt):
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
@@ -912,13 +980,72 @@ def kid(who, tt):
     if lk.get("glasses"):
         for s_ in (-1, 1): circle(x + s_ * 40 + fx, ey, 32, None, OUTL, 5)
         line([(x - 8 + fx, ey - 4), (x + 8 + fx, ey - 4)], 5)
-    mouth_draw(x + fx * 1.2, hyc + 62, femo, m)
+    if lk.get("mustache"):
+        ctx.new_path(); ctx.move_to(x + fx - 40, hyc + 52); ctx.curve_to(x + fx - 30, hyc + 30, x + fx - 5, hyc + 34, x + fx, hyc + 42)
+        ctx.curve_to(x + fx + 5, hyc + 34, x + fx + 30, hyc + 30, x + fx + 40, hyc + 52)
+        ctx.curve_to(x + fx + 20, hyc + 50, x + fx, hyc + 52, x + fx - 40, hyc + 52); fill_stroke(lk["mustache"], lw=3)
+    mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
+    if emo == "nervous":   # sweat drop
+        k = (tt * 0.8) % 1; sx_, sy_ = x - facing * 95, hyc - 40 + k * 30
+        ctx.new_path(); ctx.move_to(sx_, sy_ - 26); ctx.curve_to(sx_ + 18, sy_, sx_ + 15, sy_ + 18, sx_, sy_ + 18)
+        ctx.curve_to(sx_ - 15, sy_ + 18, sx_ - 18, sy_, sx_, sy_ - 26); fill_stroke((0.55, 0.8, 1.0), (0.3, 0.5, 0.8), 3)
+    if emo == "facepalm":
+        sx_ = x + 70
+        limb([(sx_, sh), (x + 90, sh - 40), (x + 20 + fx, ey - 4)], 30, lk["jacket"])
+        ellipse(x + 20 + fx, ey - 4, 48, 34, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
     if emo == "sad":   # tears
         for s_ in (-1, 1):
             k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
             ellipse(x + s_ * 40 + fx, ey + 28 + k * 60, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
-    ctx.restore(); ctx.restore()
-    return (x, GROUND + (hyc - (280 if "tophat" in lk else 120) - GROUND) * sc)
+    ctx.restore()
+    if lk.get("desk"):   # school desk in front of the kid (hides the legs, looks like sitting)
+        dt = hip - 6
+        rrect(x - 150, dt, 300, 30, 8); fill_stroke((0.85, 0.6, 0.32), lw=5)
+        rrect(x - 135, dt + 28, 270, GROUND - dt - 40, 6); fill_stroke((0.72, 0.48, 0.25), lw=5)
+        line([(x - 110, dt + 60), (x + 110, dt + 60)], 3, (0.6, 0.38, 0.18))
+    ctx.restore()
+    return (x, GROUND - rowlift + (hyc - (280 if "tophat" in lk else 120) - GROUND) * sc)
+
+def cdog(who, tt):
+    cfg = CAST[who]; x, walking = char_x(who, tt)
+    if x < -300 or x > W + 300: return None
+    emo, since = emo_at(who, tt); m = speaking(who, tt)
+    facing = walking or cfg.get("facing", -1)
+    c = cfg.get("color", (0.92, 0.72, 0.45)); dark = (0.6, 0.38, 0.2)
+    hop = abs(math.sin(tt * 12)) * -16 if walking else (abs(math.sin(tt * 8)) * -10 if emo == "joy" else 0)
+    by = GROUND - 95 + hop
+    ctx.save()
+    if facing > 0: ctx.translate(2 * x, 0); ctx.scale(-1, 1)      # drawn facing left; mirror for right
+    ellipse(x, GROUND + 4, 110, 16, (0.3, 0.35, 0.6), a=0.18)
+    wag = math.sin(tt * 16) * 0.5
+    tx_, ty_ = x + 95, by - 10
+    line([(tx_, ty_), (tx_ + math.cos(-1.0 + wag) * 70, ty_ + math.sin(-1.0 + wag) * 70)], 22, OUTL)
+    line([(tx_, ty_), (tx_ + math.cos(-1.0 + wag) * 70, ty_ + math.sin(-1.0 + wag) * 70)], 12, c)
+    for i, lx in enumerate((-60, -30, 45, 75)):
+        sw = math.sin(tt * 14 + i * 1.6) * 14 if walking else 0
+        limb([(x + lx, by + 10), (x + lx + sw, GROUND - 18)], 22, c)
+        ellipse(x + lx + sw - 6, GROUND - 12, 20, 12, c, OUTL, 4)
+    ellipse(x + 10, by, 115, 62, c, OUTL, 6)
+    ellipse(x + 30, by + 10, 40, 30, (1, 0.92, 0.8))
+    hx, hy = x - 95, by - 70 + math.sin(tt * 3) * 3
+    circle(hx, hy, 66, c, OUTL, 6)
+    ellipse(hx - 58, hy + 22, 40, 28, (1, 0.92, 0.8), OUTL, 5)
+    circle(hx - 92, hy + 10, 13, OUTL)
+    for s_, ex_ in ((-1, hx - 30), (1, hx + 8)):
+        ellipse(ex_, hy - 12, 13, 16, (1, 1, 1), OUTL, 3); circle(ex_ - 3, hy - 10, 7, OUTL); circle(ex_ - 6, hy - 14, 3, (1, 1, 1))
+    ctx.new_path(); ctx.move_to(hx + 20, hy - 50); ctx.curve_to(hx + 75, hy - 60, hx + 80, hy + 20, hx + 50, hy + 40)
+    ctx.curve_to(hx + 30, hy + 10, hx + 15, hy - 20, hx + 20, hy - 50); fill_stroke(dark, lw=5)
+    if m > 0.08 or emo == "joy":
+        ctx.new_path(); ctx.move_to(hx - 80, hy + 42); ctx.curve_to(hx - 70, hy + 70 + m * 20, hx - 40, hy + 70 + m * 20, hx - 30, hy + 42)
+        ctx.close_path(); fill_stroke((0.55, 0.12, 0.18), lw=4); ellipse(hx - 55, hy + 62 + m * 10, 12, 8, (1, 0.5, 0.55))
+    else:
+        arc_line(hx - 62, hy + 36, 16, 0.2, math.pi - 0.2, 4)
+    line([(hx + 20, hy + 55), (hx + 60, hy + 35)], 16, (0.2, 0.5, 0.95)); circle(hx + 34, hy + 62, 9, (1, 0.85, 0.2), OUTL, 3)
+    item = prop_at(who, tt)
+    if item:
+        ctx.save(); ctx.translate(hx - 70, hy + 105); ctx.scale(0.9, 0.9); draw_prop(item, 0, 0, tt); ctx.restore()
+    ctx.restore()
+    return (x - facing * 95 if facing < 0 else x + 95, hy - 70)
 
 def snowman(who, tt):
     cfg = CAST[who]; x, _ = char_x(who, tt)
@@ -1181,7 +1308,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island")
+INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -1199,8 +1326,9 @@ for fi in frame_list:
     if not BG3D: draw_bg(sc, tt)
     if not BG3D: anchors = {}
     if not BG3D and not sc.startswith("globe_view"):
-        for who in sorted(CAST, key=lambda k: CAST[k]["kind"] != "snowman"):
-            anchors[who] = snowman(who, tt) if CAST[who]["kind"] == "snowman" else kid(who, tt)
+        for who in sorted(CAST, key=lambda k: (CAST[k]["kind"] != "snowman", CAST[k]["kind"] == "dog", -CAST[k].get("look", {}).get("lift", 0))):
+            kd = CAST[who]["kind"]
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     for ln in lines:
