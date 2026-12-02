@@ -115,9 +115,13 @@ def build_char(who, spec):
     top = empty(f"{who}_top", (0, 0, 1.05), head)
     # props
     props = {}
-    hand = parts["arms"][1]
-    props["trophy"] = [box(f"{who}_trophy_cup", (0, -0.35, -1.18), (0.36, 0.36, 0.36), (1, 0.78, 0.15), hand, bevel=0.1, rough=0.25),
-                       box(f"{who}_trophy_base", (0, -0.35, -0.95), (0.3, 0.3, 0.12), (0.45, 0.3, 0.15), hand, bevel=0.02)]
+    gold = (1, 0.75, 0.1)
+    props["trophy"] = [box(f"{who}_tr_cup", (0, -0.85, 0.78), (0.56, 0.5, 0.48), gold, torso, bevel=0.12, rough=0.2, emit=0.15),
+                       box(f"{who}_tr_rim", (0, -0.85, 1.03), (0.62, 0.56, 0.06), gold, torso, bevel=0.02, rough=0.2, emit=0.15),
+                       box(f"{who}_tr_hl", (-0.36, -0.85, 0.8), (0.12, 0.1, 0.3), gold, torso, bevel=0.03, rough=0.2),
+                       box(f"{who}_tr_hr", (0.36, -0.85, 0.8), (0.12, 0.1, 0.3), gold, torso, bevel=0.03, rough=0.2),
+                       box(f"{who}_tr_stem", (0, -0.85, 0.46), (0.14, 0.14, 0.2), gold, torso, bevel=0.03, rough=0.2),
+                       box(f"{who}_tr_base", (0, -0.85, 0.32), (0.44, 0.38, 0.12), (0.35, 0.2, 0.1), torso, bevel=0.02)]
     for objs in props.values():
         for o in objs: o.hide_render = True
     parts.update(head=head, eyes=eyes, glints=glints, brows=brows, mouth=mouth, top=top, props=props,
@@ -301,8 +305,8 @@ def set_frame(t, i):
         for name, objs in p["props"].items():
             for o in objs: o.hide_render = name != item
         if item == "trophy":
-            p["arms"][1].rotation_euler = (math.radians(-80), math.radians(-12), 0)
-            p["arms"][-1].rotation_euler = (math.radians(-60), math.radians(20), 0)
+            p["arms"][1].rotation_euler = (math.radians(-62), math.radians(22), 0)
+            p["arms"][-1].rotation_euler = (math.radians(-62), math.radians(-22), 0)
     cheer = cheering(t)
     for (pp, arms, ph) in crowd:
         up = math.radians(150 + math.sin(t * 9 + ph) * 20) if cheer else math.radians(5)
