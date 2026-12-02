@@ -10,7 +10,8 @@ import cairo
 
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 N_RINGS = int(sys.argv[2]) if len(sys.argv) > 2 else 10
-OUT = f"ball_escape_seed{SEED}.mp4"
+GROW = 0.45 if "--grow" in sys.argv else 0.0   # ball radius growth per bounce
+OUT = f"ball_{'grow' if GROW else 'escape'}_seed{SEED}_{N_RINGS}.mp4"
 
 W, H, FPS = 1080, 1920, 60
 SUB = 10                      # physics substeps per frame
@@ -94,9 +95,10 @@ while True:
                 target = min(max(sp, 900), 1500)
                 vx *= target / sp; vy *= target / sp
                 events.append((t, "bounce", cur))
+                BALL_R += GROW
             pen = d + BALL_R - inner
             x -= nx * pen; y -= ny * pen
-    frames.append(dict(t=t, x=x, y=y, cur=cur))
+    frames.append(dict(t=t, x=x, y=y, cur=cur, r=BALL_R))
     if end_time is not None and t > end_time + TAIL:
         break
     if t > MAX_T:
@@ -231,18 +233,23 @@ for fi, fr in enumerate(frames):
     for k, (tx, ty) in enumerate(trail[:-1]):
         a = (k + 1) / len(trail)
         ctx.set_source_rgba(*bcol, a * 0.35)
-        ctx.arc(tx, ty, BALL_R * (0.4 + 0.6 * a), 0, 2 * math.pi); ctx.fill()
-    g = cairo.RadialGradient(bx, by, 0, bx, by, BALL_R * 3)
+        ctx.arc(tx, ty, fr["r"] * (0.4 + 0.6 * a), 0, 2 * math.pi); ctx.fill()
+    g = cairo.RadialGradient(bx, by, 0, bx, by, fr["r"] * 3)
     g.add_color_stop_rgba(0, *bcol, 0.5); g.add_color_stop_rgba(1, *bcol, 0)
-    ctx.set_source(g); ctx.arc(bx, by, BALL_R * 3, 0, 2 * math.pi); ctx.fill()
-    ctx.set_source_rgb(1, 1, 1); ctx.arc(bx, by, BALL_R, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source(g); ctx.arc(bx, by, fr["r"] * 3, 0, 2 * math.pi); ctx.fill()
+    ctx.set_source_rgb(1, 1, 1); ctx.arc(bx, by, fr["r"], 0, 2 * math.pi); ctx.fill()
     ctx.restore()
 
     # UI text
     left = N_RINGS - brk_ptr
     if end_time is None or t < end_time:
-        text("CAN THE BALL", W / 2, 230, 96)
-        text("ESCAPE?", W / 2, 345, 120, (1, 0.85, 0.2), 10)
+        if GROW:
+            text("EVERY BOUNCE IT", W / 2, 215, 80)
+            text("GETS BIGGER!", W / 2, 320, 104, (1, 0.85, 0.2), 10)
+            text("CAN IT ESCAPE?", W / 2, 420, 64, (1, 1, 1), 7)
+        else:
+            text("CAN THE BALL", W / 2, 230, 96)
+            text("ESCAPE?", W / 2, 345, 120, (1, 0.85, 0.2), 10)
         text(f"RINGS LEFT: {left}", W / 2, H - 330, 72)
         bounces_so_far = bptr
         text(f"bounces: {bounces_so_far}", W / 2, H - 245, 44, (0.75, 0.75, 0.85), 5)

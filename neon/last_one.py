@@ -180,13 +180,52 @@ else:
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                            "-i", wav, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
                            "-shortest", "-movflags", "+faststart", cfg.OUT], stdin=subprocess.PIPE)
+CHALLENGE = getattr(cfg, "CHALLENGE", "hang")
+
+def plank_pts(x, y, tt, mode, k, sag, shake):
+    """Figure facing left on a mat; y = floor line. mode: hold | fall | flat."""
+    tr_ = math.sin(tt * 40 + x) * shake
+    hold = dict(feet=(x + 190, y - 10), hip=(x + 25, y - 62 + sag + tr_), sh=(x - 115, y - 88 + tr_), el=(x - 118, y - 12), hand=(x - 185, y - 12),
+                head=(x - 165, y - 112 + tr_))
+    flat = dict(feet=(x + 190, y - 10), hip=(x + 25, y - 18), sh=(x - 115, y - 22), el=(x - 170, y - 14), hand=(x - 220, y - 12), head=(x - 165, y - 30))
+    if mode == "hold": return hold
+    if mode == "flat": return flat
+    e = ease(k); return {key: (hold[key][0] + (flat[key][0] - hold[key][0]) * e, hold[key][1] + (flat[key][1] - hold[key][1]) * e) for key in hold}
+
+def plank_fig(P, c, a=1.0):
+    def segs():
+        ctx.new_path(); ctx.move_to(*P["feet"]); ctx.line_to(*P["hip"]); ctx.line_to(*P["sh"])
+        ctx.move_to(*P["sh"]); ctx.line_to(*P["el"]); ctx.line_to(*P["hand"])
+    neon_path(segs, c, 15, a)
+    hx, hy = P["head"]
+    neon_path(lambda: (ctx.new_path(), ctx.arc(hx, hy, 28, 0, 2 * math.pi)), c, 13, a)
+    ctx.new_path(); ctx.arc(hx, hy, 26, 0, 2 * math.pi); col(tuple(min(1, v * 0.6 + 0.4) for v in c), a); ctx.fill()
+
 winner = [t for t in TRAITS if not t["drop"]][0]
 for fi in frames:
     tt = fi / FPS
     background(tt)
     alive = [t for t in TRAITS if not t["drop"] or tt < t["drop"]]
     ctx.save(); ctx.scale(S, S)
-    for tr, (x, y) in zip(TRAITS, POS):
+    for tr, (x, y) in (zip(TRAITS, POS) if CHALLENGE == "plank" else []):
+        d = tr["drop"]; c = tr["color"]; is_win = tr is winner
+        if is_win and tt >= REVEAL_T: c = cfg.WINNER_COLOR
+        rrect(x - 230, y - 6, 460, 18, 8); col((0.2, 0.25, 0.4), 0.9); ctx.fill()
+        lx = x + 250
+        if not d or tt < d:
+            shake = min(4, max(0, (tt - 2) * 0.15)) * (0.4 if is_win else 1)
+            if d and d - tt < 1.2: shake = 9
+            sag = min(28, max(0, tt - 1) * 1.4) * (0.25 if is_win else 1)
+            plank_fig(plank_pts(x, y, tt, "hold", 0, sag, shake), c)
+            name = tr["name"]
+            if is_win and tt >= REVEAL_T: name = scramble(cfg.WINNER, min(1, (tt - REVEAL_T) / 0.8), tt)
+            txt(name, lx, y - 55, 38, c, anchor="l", glow=c)
+        else:
+            k = (tt - d) / 0.4
+            plank_fig(plank_pts(x, y, tt, "fall" if k < 1 else "flat", min(1, k), 0, 0), c if k < 1 else gray(c), 1.0 if k < 1 else 0.6)
+            txt(tr["name"], lx, y - 55, 32, (0.5, 0.5, 0.55), 0.9, anchor="l")
+            txt(f"QUIT {int(d * SIM_SPEED // 60)}:{int(d * SIM_SPEED % 60):02d}", lx, y - 15, 24, (1, 0.35, 0.35), 0.9, anchor="l")
+    for tr, (x, y) in (zip(TRAITS, POS) if CHALLENGE != "plank" else []):
         d = tr["drop"]; c = tr["color"]
         is_win = tr is winner
         if is_win and tt >= REVEAL_T: c = cfg.WINNER_COLOR
@@ -211,13 +250,15 @@ for fi in frames:
     if tt >= REVEAL_T:
         x, y = POS[TRAITS.index(winner)]
         k = min(1, (tt - REVEAL_T) / 0.6)
-        g3 = cairo.RadialGradient(x, y + 150, 10, x, y + 150, 420); g3.add_color_stop_rgba(0, *cfg.WINNER_COLOR, 0.35 * k); g3.add_color_stop_rgba(1, *cfg.WINNER_COLOR, 0)
+        gy = y + 150 if CHALLENGE != "plank" else y - 60
+        g3 = cairo.RadialGradient(x, gy, 10, x, gy, 420); g3.add_color_stop_rgba(0, *cfg.WINNER_COLOR, 0.35 * k); g3.add_color_stop_rgba(1, *cfg.WINNER_COLOR, 0)
         ctx.set_source(g3); ctx.paint()
     # quotes
     for (a0, a1, tr) in voice_lines:
         if "final" in tr: continue
         if a0 <= tt < a1 + 0.6:
             x, y = POS[TRAITS.index(tr)]
+            if CHALLENGE == "plank": x, y = VW / 2, y - 95
             al = min(1, (tt - a0) / 0.15, (a1 + 0.6 - tt) / 0.3)
             q = f'"{tr["quote"]}"'
             ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(28)
