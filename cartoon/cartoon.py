@@ -24,6 +24,7 @@ END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.2, 560, 1250))
 LANDSCAPE = getattr(ep, "LANDSCAPE", False)
 HUD = getattr(ep, "HUD", False)
+BIGCAP = getattr(ep, "BIGCAP", HUD)   # big centered captions for narration
 BG3D = getattr(ep, "BG3D", None)   # dir with 3D frames f_0000.png.. + anchors.json (rendered by three_d/render_seq.py)
 W, H = (1920, 1080) if LANDSCAPE else (1080, 1920)
 FPS = getattr(ep, "FPS", 60); SR = 24000
@@ -65,7 +66,7 @@ emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None
-timers = []; clocks = []; stamps = []
+timers = []; clocks = []; stamps = []; focus = []
 chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, "normal")]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
@@ -84,6 +85,10 @@ for kind, who, text, ex in SCRIPT:
         sfx.append((t - 0.3, "magic"))
         lines.append(dict(t0=t, t1=t + dur, who="rules", text=text, clip=clip, kind="rule", emo="normal", n=ex["n"]))
         t += dur + 1.6
+    elif kind == "focus":
+        focus.append((t, ex["who"]))
+    elif kind == "sfx":
+        sfx.append((t + ex.get("offset", 0), ex["name"])); t += ex.get("dur", 0)
     elif kind == "timer":
         timers.append((t, ex["left"], ex.get("rate", 1.0), ex.get("done", False)))
         if ex.get("jump"): sfx.append((t, "whoosh"))
@@ -112,7 +117,8 @@ for kind, who, text, ex in SCRIPT:
         moves[who].append((pt, pt, ex["x"], ex["x"]))
         if "emo" in ex: emos[who].append((pt, ex["emo"]))
     elif kind in ("enter", "exit"):
-        moves[who].append((t, t + ex["dur"], ex["from"], ex["to"])); t += ex["dur"] + 0.15
+        moves[who].append((t, t + ex["dur"], ex["from"], ex["to"]))
+        if ex.get("wait", True): t += ex["dur"] + 0.15
     elif kind == "emo":
         emos[who].append((t, ex["emo"]))
         if "sfx" in ex: sfx.append((t, ex["sfx"]))
@@ -242,7 +248,9 @@ if "--export" in sys.argv:
     import json
     exp = dict(fps=FPS, dur=DUR,
                lines=[dict(t0=l["t0"], t1=l["t1"], who=l["who"], kind=l["kind"], emo=l["emo"], env=[float(v) for v in l["env"]]) for l in lines],
-               emos=emos, props=props, zooms=zooms, scenes=scenes)
+               emos=emos, props=props, zooms=zooms, scenes=scenes, moves=moves, focus=focus, sfx=sfx,
+               cast={k: dict(x=v["x"], facing=v.get("facing", 1)) for k, v in CAST.items()},
+               cast3d=getattr(ep, "CAST3D", {}))
     json.dump(exp, open(sys.argv[sys.argv.index("--export") + 1], "w"))
     print("exported timeline"); sys.exit(0)
 
@@ -301,6 +309,23 @@ for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "applause":
+        nl = int(3.2 * SR); clap = np.zeros(nl)
+        for _ in range(900):
+            i0 = int(rng.uniform(0, nl - 800)); clap[i0:i0 + 600] += rng.normal(0, 1, 600) * np.exp(-np.arange(600) / 90) * rng.uniform(0.3, 1)
+        clap *= np.minimum(1, np.arange(nl) / SR / 0.4) * np.minimum(1, (nl - np.arange(nl)) / SR / 1.0)
+        add(np.diff(clap, prepend=0) * 0.05, st)
+    if kind == "whistle":
+        tt_ = np.arange(int(0.7 * SR)) / SR
+        add(np.sin(2 * np.pi * 2900 * tt_ + 6 * np.sin(2 * np.pi * 35 * tt_)) * np.minimum(1, tt_ / 0.02) * np.exp(-np.maximum(0, tt_ - 0.5) / 0.05) * 0.12, st)
+    if kind == "thud":
+        tt_ = np.arange(int(0.4 * SR)) / SR
+        add(np.sin(2 * np.pi * 70 * tt_ * (1 - tt_)) * np.exp(-tt_ / 0.08) * 0.6, st)
+        add(rng.normal(0, 1, len(tt_)) * np.exp(-tt_ / 0.03) * 0.15, st)
+    if kind == "beep":
+        tt_ = np.arange(int(0.25 * SR)) / SR; add(np.sin(2 * np.pi * 880 * tt_) * np.exp(-tt_ / 0.15) * 0.15, st)
+    if kind == "beep_go":
+        tt_ = np.arange(int(0.6 * SR)) / SR; add(np.sin(2 * np.pi * 1320 * tt_) * np.exp(-tt_ / 0.3) * 0.18, st)
     if kind == "buzz":
         tt_ = np.arange(int(0.45 * SR)) / SR
         add(np.sign(np.sin(2 * np.pi * 110 * tt_)) * np.exp(-tt_ / 0.25) * 0.10, st)
@@ -1167,7 +1192,8 @@ for fi in frame_list:
         img = cairo.ImageSurface.create_from_png(f"{BG3D}/f_{fi3:04d}.png")
         ctx.save(); ctx.scale(W / img.get_width(), H / img.get_height()); ctx.set_source_surface(img, 0, 0); ctx.paint(); ctx.restore()
         an = BG3D_ANCH.get(str(fi3))
-        anchors = {"leo": (an[0] * W, an[1] * H)} if an else {}
+        if isinstance(an, list): an = {"leo": an}
+        anchors = {k_: (v_[0] * W, v_[1] * H) for k_, v_ in (an or {}).items()}
         zs, zx, zy = 1.0, CX, CY
     if not BG3D: ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
     if not BG3D: draw_bg(sc, tt)
@@ -1179,7 +1205,7 @@ for fi in frame_list:
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
-            if ln["kind"] == "narr": big_caption(ln, tt) if HUD else caption(ln, tt)
+            if ln["kind"] == "narr": big_caption(ln, tt) if BIGCAP else caption(ln, tt)
             elif ln["kind"] in ("rule", "choice"): pass
             elif anchors.get(ln["who"]):
                 ax, ay = anchors[ln["who"]]
