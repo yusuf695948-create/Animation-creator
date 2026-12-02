@@ -15,6 +15,7 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   "Can the ball ESCAPE?" (885) — clear promise, 34–38 s.
 - Deliver files under ~60 MB (the owner's phone could not download a 210 MB file): for long videos also make a 720p copy (`crf 30`, `-tune animation`).
 
+- **2D only.** The owner decided: no 3D (no Blender / `three_d/`, no blocky 3D) for new videos. The 3D code stays in the repo but is not used.
 - The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
   + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
 
