@@ -90,3 +90,12 @@ emotions `nervous` (sweat drop), `facepalm`, `hands_hips`; props `paper`, `paper
 
 ## Blocky 3D stories
 `episodes/blocky_shoes.py` + `three_d/blocky.py` (see the header of blocky.py for the 3 render steps; ~45 min per Short).
+
+## Flat school style (thin outlines, huge round eyes) — kind="teen"
+`episodes/flat_note.py`. Characters: `kind="teen"` with look keys `skin, shirt, sleeve, hair, hair_style`
+(`messy|buzz|part|long|curly|bald`), `hood, collar, vest, tie, glasses, eye_r, mustache, pants, shoes`,
+`desk=True` (seated behind a desk) or `desk=False` (standing), `lift/scale` for the back row, optional `z` for draw order.
+Emotions: normal, happy, joy, laugh, smug, nervous (sweat + gritted teeth), shock, sad, annoyed, facepalm, whisper,
+blush/shy, point, hold, hold_smug, read, oops, pass, write, write_nervous, raise, cross, hands_hips, cheer, stare.
+Add `_r` / `_l` to an emotion to turn the character right/left. Scene `class_flat`. Prop `note`.
+Episode options: `SUBS = True` (subtitles instead of speech bubbles), `MUSIC0 = "comedy"`, `TITLE_BAND = True`.

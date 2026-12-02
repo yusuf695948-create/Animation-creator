@@ -67,7 +67,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []
-chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, "normal")]
+chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, getattr(ep, "MUSIC0", "normal"))]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
         zooms.append((t, *ex["zoom"]))
@@ -238,6 +238,14 @@ def draw_prop(item, x, y, tt):
             a_ = i_ / 12 * 2 * math.pi; r_ = 40 if i_ % 2 else 28
             ctx.line_to(math.cos(a_) * r_ * 1.4, math.sin(a_) * r_ * 0.45)
         ctx.close_path(); fill_stroke((1, 0.6, 0.7), lw=4)
+    elif item == "note":
+        ctx.save(); ctx.rotate(-0.12)
+        rrect(-30, -52, 60, 46, 4); fill_stroke((1, 1, 0.97), OUTL, 4)
+        line([(-30, -29), (30, -29)], 2, (0.75, 0.75, 0.75))
+        hx_, hy_ = 0, -36
+        ctx.new_path(); ctx.move_to(hx_, hy_ + 8); ctx.curve_to(hx_ - 14, hy_ - 2, hx_ - 8, hy_ - 14, hx_, hy_ - 6)
+        ctx.curve_to(hx_ + 8, hy_ - 14, hx_ + 14, hy_ - 2, hx_, hy_ + 8); col((0.9, 0.2, 0.3)); ctx.fill()
+        ctx.restore()
     elif item == "money":
         ctx.save(); ctx.rotate(-0.2); rrect(-36, -40, 72, 40, 4); fill_stroke((0.55, 0.85, 0.55), lw=4); txt("$", 0, -20, 28, (0.15, 0.45, 0.2)); ctx.restore()
     elif item in ("paper", "paper_soggy"):
@@ -336,6 +344,17 @@ while tm < stop:
         if k % 4 == 0: add(bell(130.8 * 2 ** ((bass[(k // 4) % 8] + tr) / 12), 1.4, 0.6, 0.06 * MVOL), tm)
         nl = int(0.06 * SR); sh = rng.normal(0, 1, nl); sh = np.diff(sh, prepend=0) * np.exp(-np.arange(nl) / SR / 0.02)
         add(sh, tm, (0.012 if k % 2 else 0.02) * MVOL)
+    elif md == "comedy":
+        def pluck_(f, dur=0.25, dec=0.07, vol=0.05):
+            t_ = np.arange(int(dur * SR)) / SR
+            return (np.sin(2 * np.pi * f * t_) + 0.4 * np.sin(4 * np.pi * f * t_) + 0.15 * np.sin(6 * np.pi * f * t_)) * np.exp(-t_ / dec) * np.minimum(1, t_ / 0.003) * vol
+        prog = [0, 0, 5, 5, 7, 7, 0, 0]; root = 130.8 * 2 ** (prog[(k // 8) % 8] / 12)
+        if k % 2 == 0: add(pluck_(root / 2 if k % 4 == 0 else root * 0.75, 0.3, 0.1, 0.11), tm)
+        else:
+            for m_ in (1.25, 1.5, 2.0): add(pluck_(root * m_ * 2, 0.15, 0.04, 0.025), tm)
+        cm = [0, 4, 7, 4, 9, 7, 4, 2, 0, 2, 4, 7, 12, 9, 7, 4]
+        if k % 2 == 0 and (k // 2) % 8 not in (3, 7): add(pluck_(root * 4 * 2 ** (cm[(k // 2) % 16] / 12), 0.2, 0.05, 0.03), tm)
+        nl = int(0.03 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.006), tm, 0.02)
     elif md == "tense":
         nl = int(0.03 * SR); tick = rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.004)
         add(tick, tm, 0.10 if k % 2 == 0 else 0.05)
@@ -717,6 +736,38 @@ def draw_globe_view(tt, tiny):
     circle(cx_, cy_, R, None, (0.75, 0.85, 1.0), 10)
     arc_line(cx_ - 120, cy_ - 140, 280, math.pi * 1.1, math.pi * 1.45, 16, (1, 1, 1))
 
+def draw_class_flat(tt):
+    ctx.rectangle(-700, -700, W + 1400, H + 1400); col((0.96, 0.9, 0.78)); ctx.fill()
+    for i in range(-700, W + 700, 46): ctx.rectangle(i, 0, 18, 1120); col((0.93, 0.86, 0.73)); ctx.fill()
+    ctx.rectangle(-700, 1120, W + 1400, 200); col((0.47, 0.64, 0.57)); ctx.fill()
+    line([(-700, 1120), (W + 700, 1120)], 7, TO); ctx.rectangle(-700, 1112, W + 1400, 10); col((0.8, 0.6, 0.38)); ctx.fill()
+    # world map
+    ctx.new_path(); ctx.rectangle(-160, 380, 420, 270); t_fill((1, 1, 1), 6)
+    ctx.new_path(); ctx.rectangle(-140, 398, 380, 234); col((0.62, 0.82, 0.95)); ctx.fill()
+    for (cx_, cy_, rx, ry) in ((-60, 470, 70, 42), (10, 560, 32, 50), (130, 460, 60, 35), (160, 540, 38, 46), (200, 600, 26, 18)):
+        ctx.new_path(); ctx.save(); ctx.translate(cx_, cy_); ctx.scale(rx, ry); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); t_fill((0.5, 0.78, 0.45), 4)
+    # alphabet poster
+    ctx.new_path(); ctx.rectangle(400, 340, 270, 330); t_fill((1, 0.93, 0.6), 6)
+    rows_ = ["ABCDEF", "GHIJKL", "MNOPQR", "STUVWX", "YZ !?"]
+    cols_ = [(0.85, 0.25, 0.2), (0.2, 0.45, 0.85), (0.3, 0.6, 0.3), (0.85, 0.5, 0.15), (0.55, 0.3, 0.7)]
+    ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(46)
+    for i_, r_ in enumerate(rows_):
+        w_ = ctx.text_extents(r_)[4]; ctx.move_to(535 - w_ / 2, 400 + i_ * 60); ctx.text_path(r_); col(cols_[i_]); ctx.fill()
+    # window with trees
+    ctx.new_path(); ctx.rectangle(820, 330, 330, 470); t_fill((1, 1, 1), 6)
+    ctx.save(); ctx.new_path(); ctx.rectangle(838, 348, 294, 434); ctx.clip()
+    col((0.65, 0.86, 0.97)); ctx.paint()
+    for (cx_, cy_, r_) in ((900, 560, 120), (1060, 470, 110), (980, 700, 90)): circle(cx_, cy_, r_, (0.45, 0.72, 0.38), TO, 5)
+    ctx.restore()
+    line([(985, 348), (985, 782)], 10, (1, 1, 1)); line([(838, 565), (1132, 565)], 10, (1, 1, 1))
+    ctx.new_path(); ctx.rectangle(805, 800, 360, 26); t_fill((1, 1, 1), 5)
+    # clock
+    circle(330, 240, 50, (1, 1, 1), TO, 7); line([(330, 240), (330, 205)], 6, TO); line([(330, 240), (356, 250)], 6, TO)
+    # floor
+    ctx.rectangle(-700, 1320, W + 1400, H + 1400); col((0.79, 0.57, 0.36)); ctx.fill()
+    line([(-700, 1320), (W + 700, 1320)], 7, TO)
+    for i in range(-700, W + 700, 150): line([(i, 1320), (i - 140 + (i - 540) * 0.35, H + 600)], 4, (0.68, 0.47, 0.28))
+
 def draw_classroom_c(tt, door_open=False):
     ctx.rectangle(-600, -600, W + 1200, H + 1200); col((0.98, 0.9, 0.74)); ctx.fill()
     for i in range(-600, W + 600, 70): ctx.rectangle(i, 0, 30, 1080); col((0.96, 0.87, 0.7)); ctx.fill()
@@ -897,6 +948,7 @@ def draw_bg(sc, tt):
         return
     if sc == "shop": draw_shop(tt); return
     if sc.startswith("island"): draw_island(tt, sc); return
+    if sc == "class_flat": draw_class_flat(tt); return
     if sc.startswith("classroom"): draw_classroom_c(tt, sc.endswith("open")); return
     if sc.startswith("park"): draw_park(tt, cart=sc == "park_icecream"); return
     if sc.startswith("forest"): draw_forest(tt, night=sc.endswith("night")); return
@@ -1178,6 +1230,266 @@ def cdog(who, tt):
     ctx.restore()
     return (x - facing * 95 if facing < 0 else x + 95, hy - 70)
 
+TO = (0.18, 0.11, 0.09)            # flat-style outline colour
+TLW = 5.5
+
+def t_fill(c, lw=TLW):
+    col(c); ctx.fill_preserve(); col(TO); ctx.set_line_width(lw); ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.stroke()
+
+def t_limb(pts, w, c):
+    line(pts, w + 2 * TLW, TO); line(pts, w, c)
+
+def t_hand(x, y, skin, big=1.0):
+    ctx.new_path(); ctx.save(); ctx.translate(x, y); ctx.scale(30 * big, 25 * big); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); t_fill(skin, 4.5)
+    for k_ in (-1, 0, 1): line([(x + k_ * 10 * big, y - 4 * big), (x + k_ * 10 * big, y + 12 * big)], 2.5, TO)
+
+TPOSE = {   # emo -> (arms, face)
+    "normal": ("rest", "normal"), "happy": ("rest", "happy"), "joy": ("cheer", "joy"), "laugh": ("rest", "laugh"),
+    "smug": ("rest", "smug"), "nervous": ("rest", "nervous"), "shock": ("hands_up", "shock"), "sad": ("rest", "sad"),
+    "annoyed": ("cross", "annoyed"), "facepalm": ("facepalm", "nervous"), "whisper": ("whisper", "nervous"),
+    "blush": ("rest", "blush"), "point": ("point", "annoyed"), "hold": ("hold", "normal"), "hold_smug": ("hold", "smug"),
+    "read": ("hold", "smug"), "oops": ("hold", "nervous"), "pass": ("pass", "smug"), "reach": ("pass", "annoyed"),
+    "write": ("write", "normal"), "write_nervous": ("write", "nervous"), "raise": ("raise", "happy"), "cross": ("cross", "annoyed"),
+    "hands_hips": ("hands_hips", "annoyed"), "cheer": ("cheer", "joy"), "stare": ("rest", "shock"), "shy": ("rest", "blush"),
+}
+
+def teen(who, tt):
+    cfg = CAST[who]; lk = cfg["look"]
+    x, walking = char_x(who, tt)
+    if x < -400 or x > W + 400: return None
+    emo, since = emo_at(who, tt); m = speaking(who, tt)
+    face_over = 0
+    if emo.endswith("_r"): emo, face_over = emo[:-2], 1
+    elif emo.endswith("_l"): emo, face_over = emo[:-2], -1
+    arms_k, face = TPOSE.get(emo, ("rest", emo))
+    facing = walking or face_over or cfg.get("facing", 1)
+    seated = lk.get("desk", True)
+    if not seated and arms_k == "rest": arms_k = "down"
+    sc = lk.get("scale", 1.0); rowlift = lk.get("lift", 0)
+    skin = lk.get("skin", (1.0, 0.84, 0.7)); shirt = lk.get("shirt", (0.9, 0.6, 0.2)); hair = lk.get("hair", (0.3, 0.2, 0.12))
+    ctx.save()
+    ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc); ctx.translate(-x, -GROUND)
+    breath = math.sin(tt * 2.2 + len(who)) * 2.5
+    jump = 0
+    for ln in lines:
+        if ln["who"] == who and ln["emo"] in ("shock", "joy", "cheer") and 0 <= tt - ln["t0"] < 0.35:
+            jump = -math.sin((tt - ln["t0"]) / 0.35 * math.pi) * 22
+    desk_y = GROUND - 330
+    if seated:
+        sh_y = desk_y - 175 + breath + jump; body_bot = desk_y + 60
+    else:
+        hip_y = GROUND - 380 + abs(math.sin(tt * 9)) * -8 * bool(walking)
+        sh_y = hip_y - 280 + breath; body_bot = hip_y + 30
+        for s_ in (-1, 1):
+            sw = math.sin(tt * 9 + (0 if s_ < 0 else math.pi)) * 30 if walking else 0
+            t_limb([(x + s_ * 45, hip_y), (x + s_ * 48 + sw, GROUND - 40)], 62, lk.get("pants", (0.3, 0.3, 0.38)))
+            ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 48 + sw + facing * 14, GROUND - 22); ctx.scale(50, 24); ctx.arc(0, 0, 1, math.pi, 2 * math.pi)
+            ctx.restore(); ctx.close_path(); t_fill(lk.get("shoes", (0.35, 0.22, 0.15)))
+    hy = sh_y - 150
+    fx = facing * 14
+    # ---- back hair / hood
+    style = lk.get("hair_style", "messy")
+    if style == "curly":
+        for k_ in range(9):
+            a_ = math.pi * (0.95 + k_ * 0.135); circle(x + math.cos(a_) * 118, hy + 10 + math.sin(a_) * 125 + (40 if k_ in (0, 8) else 0), 40, hair, TO, TLW)
+        for s_ in (-1, 1):
+            for k_ in range(3): circle(x + s_ * 112, hy + 60 + k_ * 45, 36, hair, TO, TLW)
+    if style == "long":
+        ctx.new_path(); ctx.move_to(x - 120, hy - 20); ctx.curve_to(x - 130, hy - 150, x + 130, hy - 150, x + 120, hy - 20)
+        ctx.line_to(x + 130, hy + 190); ctx.line_to(x - 130, hy + 190); ctx.close_path(); t_fill(hair)
+    if lk.get("hood"):
+        ctx.new_path(); ctx.save(); ctx.translate(x, sh_y + 8); ctx.scale(120, 40); ctx.arc(0, 0, 1, math.pi, 2 * math.pi); ctx.restore()
+        ctx.close_path(); t_fill(tuple(v * 0.85 for v in shirt))
+    # ---- neck + body
+    ctx.new_path(); ctx.rectangle(x - 30, sh_y - 45, 60, 60); t_fill(skin)
+    ctx.new_path()
+    ctx.move_to(x - 70, sh_y); ctx.curve_to(x - 115, sh_y + 2, x - 122, sh_y + 30, x - 122, sh_y + 70)
+    ctx.line_to(x - 128, body_bot); ctx.line_to(x + 128, body_bot); ctx.line_to(x + 122, sh_y + 70)
+    ctx.curve_to(x + 122, sh_y + 30, x + 115, sh_y + 2, x + 70, sh_y); ctx.close_path(); t_fill(shirt)
+    if lk.get("hood"):
+        for s_ in (-1, 1):
+            line([(x + s_ * 22, sh_y + 12), (x + s_ * 25, sh_y + 115)], 4, (1, 1, 1))
+            ctx.new_path(); ctx.rectangle(x + s_ * 25 - 5, sh_y + 112, 10, 16); t_fill((1, 1, 1), 2.5)
+        ctx.new_path(); ctx.move_to(x - 70, sh_y + 2); ctx.curve_to(x - 40, sh_y + 40, x + 40, sh_y + 40, x + 70, sh_y + 2)
+        col(TO); ctx.set_line_width(4); ctx.stroke()
+    if lk.get("collar"):
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(x, sh_y + 14); ctx.line_to(x + s_ * 62, sh_y - 2); ctx.line_to(x + s_ * 40, sh_y + 46); ctx.close_path(); t_fill(lk["collar"], 4)
+    if lk.get("vest"):
+        ctx.new_path(); ctx.move_to(x - 70, sh_y + 4); ctx.line_to(x, sh_y + 120); ctx.line_to(x + 70, sh_y + 4); ctx.line_to(x + 98, body_bot)
+        ctx.line_to(x - 98, body_bot); ctx.close_path(); t_fill(lk["vest"])
+    if lk.get("tie"):
+        ctx.new_path(); ctx.move_to(x - 12, sh_y + 10); ctx.line_to(x + 12, sh_y + 10); ctx.line_to(x + 16, sh_y + 120); ctx.line_to(x, sh_y + 140)
+        ctx.line_to(x - 16, sh_y + 120); ctx.close_path(); t_fill(lk["tie"], 4)
+    # ---- desk
+    if seated:
+        dk = lk.get("desk_color", (0.86, 0.62, 0.37))
+        for s_ in (-1, 1): line([(x + s_ * 175, desk_y + 200), (x + s_ * 175, GROUND - 10)], 14, (0.42, 0.44, 0.5))
+        ctx.new_path(); ctx.rectangle(x - 200, desk_y + 18, 400, 190); t_fill(tuple(v * 0.88 for v in dk))
+        ctx.new_path(); ctx.move_to(x - 225, desk_y + 22); ctx.line_to(x - 205, desk_y - 22); ctx.line_to(x + 205, desk_y - 22); ctx.line_to(x + 225, desk_y + 22)
+        ctx.close_path(); t_fill(dk)
+        line([(x - 185, desk_y + 70), (x + 185, desk_y + 70)], 3, tuple(v * 0.7 for v in dk))
+    # ---- ears + head
+    for s_ in (-1, 1):
+        ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 104, hy + 8); ctx.scale(20, 28); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); t_fill(skin)
+        arc_line(x + s_ * 104, hy + 8, 10, (math.pi * 0.6 if s_ > 0 else math.pi * 1.6), (math.pi * 1.4 if s_ > 0 else math.pi * 2.4), 3, TO)
+    ctx.new_path()
+    ctx.move_to(x - 105, hy)
+    ctx.curve_to(x - 105, hy - 140, x + 105, hy - 140, x + 105, hy)
+    ctx.curve_to(x + 105, hy + 95, x + 52, hy + 135, x, hy + 135)
+    ctx.curve_to(x - 52, hy + 135, x - 105, hy + 95, x - 105, hy)
+    ctx.close_path(); t_fill(skin)
+    # ---- front hair
+    hc = hair
+    if style in ("messy", "buzz", "long", "part"):
+        thick = {"messy": 1.0, "buzz": 0.55, "long": 1.0, "part": 1.0}[style]
+        ctx.new_path(); ctx.move_to(x - 112, hy + 5)
+        ctx.curve_to(x - 118, hy - 150 - 10 * thick, x + 118, hy - 150 - 10 * thick, x + 112, hy + 5)
+        if style == "messy":
+            pts = [(x + 100, hy - 30), (x + 70, hy - 62), (x + 48, hy - 40), (x + 22, hy - 72), (x - 5, hy - 48), (x - 30, hy - 78), (x - 55, hy - 50), (x - 80, hy - 70), (x - 100, hy - 32)]
+            for pt in pts: ctx.line_to(*pt)
+        elif style == "part":
+            ctx.line_to(x + 98, hy - 55); ctx.curve_to(x + 60, hy - 95, x + 30, hy - 85, x + 25, hy - 95)
+            ctx.curve_to(x, hy - 70, x - 70, hy - 75, x - 98, hy - 40)
+        elif style == "long":
+            ctx.line_to(x + 95, hy - 50); ctx.curve_to(x + 50, hy - 100, x + 10, hy - 95, x - 10, hy - 85)
+            ctx.curve_to(x - 50, hy - 70, x - 90, hy - 60, x - 100, hy - 20)
+        else:
+            ctx.line_to(x + 100, hy - 60); ctx.curve_to(x + 50, hy - 88, x - 50, hy - 88, x - 100, hy - 60)
+        ctx.close_path(); t_fill(hc)
+        if style == "messy":
+            for (dx, h_) in ((-30, 22), (20, 26)):
+                ctx.new_path(); ctx.move_to(x + dx - 26, hy - 112); ctx.curve_to(x + dx - 10, hy - 125, x + dx + facing * 14, hy - 120 - h_, x + dx + facing * 18, hy - 122 - h_)
+                ctx.curve_to(x + dx + 8, hy - 118, x + dx + 18, hy - 116, x + dx + 26, hy - 112); ctx.close_path(); t_fill(hc)
+    if style == "curly":
+        for k_ in range(7):
+            a_ = math.pi * (1.1 + k_ * 0.13); circle(x + math.cos(a_) * 92, hy - 20 + math.sin(a_) * 90, 34, hc, TO, TLW)
+    if style == "bald":
+        arc_line(x - 30, hy - 70, 40, math.pi * 1.15, math.pi * 1.45, 6, (1, 1, 1))
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 98, hy - 30); ctx.scale(22, 40); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); t_fill(hc, 4)
+    # ---- face
+    er = lk.get("eye_r", 42) * (1.12 if face == "shock" else 1.0)
+    ey = hy + 2
+    blink = ((tt + len(who) * 0.9) % 3.4) < 0.12
+    look = facing * 9 + (math.sin(tt * 6) * 8 if face == "nervous" else 0)
+    for s_ in (-1, 1):
+        ex = x + fx + s_ * 45
+        ctx.new_path(); ctx.arc(ex, ey, er, 0, 2 * math.pi); t_fill((1, 1, 1), 6)
+        pr = 7 if face in ("shock", "nervous") else 11
+        circle(ex + look, ey + (2 if face != "sad" else 8), pr, (0.05, 0.04, 0.04))
+        lid = None
+        if blink: lid = (ey + er, ey + er)
+        elif face in ("smug", "annoyed"): lid = (ey - 6 + (s_ * facing * 4 if face == "smug" else 0), ey - 6 - (s_ * facing * 4 if face == "smug" else 0))
+        elif face == "sad": lid = (ey - 18 - s_ * 10, ey - 18 + s_ * 10)
+        elif face == "happy" or face == "blush": lid = (ey - 20, ey - 20)
+        if lid:
+            ctx.save(); ctx.new_path(); ctx.arc(ex, ey, er - 2, 0, 2 * math.pi); ctx.clip()
+            ctx.new_path(); ctx.move_to(ex - er, lid[0]); ctx.line_to(ex + er, lid[1]); ctx.line_to(ex + er, ey - er - 5); ctx.line_to(ex - er, ey - er - 5); ctx.close_path()
+            col(skin); ctx.fill(); ctx.restore()
+            line([(ex - er + 4, lid[0]), (ex + er - 4, lid[1])], 6, TO)
+        if face in ("joy", "laugh") and not blink:
+            ctx.save(); ctx.new_path(); ctx.arc(ex, ey, er - 2, 0, 2 * math.pi); ctx.clip(); ctx.new_path(); ctx.rectangle(ex - er, ey + 6, 2 * er, er)
+            col(skin); ctx.fill(); ctx.restore(); arc_line(ex, ey + 6, er * 0.85, math.pi * 1.1, math.pi * 1.9, 6, TO)
+        # brows
+        by_ = ey - er - 16
+        if face == "shock": line([(ex - 26, by_ - 14), (ex, by_ - 22), (ex + 26, by_ - 14)], 5, TO)
+        elif face in ("annoyed",): line([(ex - 26, by_ + (6 if s_ > 0 else -6)), (ex + 26, by_ + (-6 if s_ > 0 else 6))], 6, TO)
+        elif face in ("sad", "nervous"): line([(ex - 26, by_ + (-8 if s_ > 0 else 6)), (ex + 26, by_ + (6 if s_ > 0 else -8))], 5, TO)
+        elif face == "smug": line([(ex - 26, by_ - (8 if s_ == facing else 0)), (ex + 26, by_ - (8 if s_ == facing else 0))], 5, TO)
+        else: arc_line(ex, by_ + 24, 30, math.pi * 1.3, math.pi * 1.7, 5, TO)
+    if lk.get("glasses"):
+        for s_ in (-1, 1):
+            rrect(x + fx + s_ * 47 - er - 8, ey - er - 6, 2 * er + 16, 2 * er + 12, 14); col(TO); ctx.set_line_width(7); ctx.stroke()
+        line([(x + fx - 6, ey - 8), (x + fx + 6, ey - 8)], 6, TO)
+    nx, ny = x + fx * 1.6, ey + er + 14
+    if facing > 0: arc_line(nx, ny, 12, -math.pi * 0.5, math.pi * 0.6, 4.5, TO)
+    else: arc_line(nx, ny, 12, math.pi * 0.4, math.pi * 1.5, 4.5, TO)
+    if face == "blush" or emo == "shy":
+        for s_ in (-1, 1):
+            ellipse(x + fx + s_ * 70, ey + 58, 24, 12, (0.95, 0.45, 0.45), a=0.55)
+            for k_ in (-1, 0, 1): line([(x + fx + s_ * 70 + k_ * 10 - 4, ey + 52), (x + fx + s_ * 70 + k_ * 10 + 4, ey + 64)], 2.5, (0.85, 0.3, 0.3))
+    if lk.get("mustache"):
+        mx_ = x + fx * 1.4
+        ctx.new_path(); ctx.move_to(mx_ - 48, ey + 82); ctx.curve_to(mx_ - 38, ey + 58, mx_ - 8, ey + 60, mx_, ey + 70)
+        ctx.curve_to(mx_ + 8, ey + 60, mx_ + 38, ey + 58, mx_ + 48, ey + 82); ctx.curve_to(mx_ + 20, ey + 76, mx_ - 20, ey + 76, mx_ - 48, ey + 82)
+        t_fill(lk["mustache"], 4)
+    mx, my = x + fx * 1.3, hy + (98 if lk.get("mustache") else 88)
+    if m > 0.08 or face in ("shock", "joy", "laugh"):
+        op = max(m, 0.55 if face in ("shock", "joy", "laugh") else 0)
+        wd = 44 + op * 10; ht = 10 + op * 38
+        ctx.new_path(); ctx.move_to(mx - wd, my - 6); ctx.curve_to(mx - wd * 0.5, my - 12, mx + wd * 0.5, my - 12, mx + wd, my - 6)
+        ctx.curve_to(mx + wd * 0.9, my + ht, mx - wd * 0.9, my + ht, mx - wd, my - 6); ctx.close_path(); t_fill((0.42, 0.08, 0.1), 5)
+        ctx.save(); ctx.new_path(); ctx.move_to(mx - wd, my - 6); ctx.curve_to(mx - wd * 0.5, my - 12, mx + wd * 0.5, my - 12, mx + wd, my - 6)
+        ctx.curve_to(mx + wd * 0.9, my + ht, mx - wd * 0.9, my + ht, mx - wd, my - 6); ctx.close_path(); ctx.clip()
+        ctx.rectangle(mx - wd, my - 14, 2 * wd, 8 + ht * 0.28); col((1, 1, 1)); ctx.fill()
+        ellipse(mx, my + ht * 0.8, wd * 0.5, ht * 0.3, (0.9, 0.45, 0.5)); ctx.restore()
+    elif face == "nervous":
+        rrect(mx - 40, my - 12, 80, 26, 10); t_fill((1, 1, 1), 4.5)
+        for k_ in (-1, 0, 1): line([(mx + k_ * 18, my - 10), (mx + k_ * 18, my + 12)], 3, TO)
+        line([(mx - 38, my + 1), (mx + 38, my + 1)], 3, TO)
+    elif face in ("happy", "blush", "normal"):
+        r_ = 34 if face != "normal" else 26
+        arc_line(mx, my - r_ + 6, r_, math.pi * 0.22, math.pi * 0.78, 5.5, TO)
+    elif face == "smug":
+        ctx.new_path(); ctx.move_to(mx - 30, my + 2); ctx.curve_to(mx - 5, my + 10, mx + 20, my + 6, mx + 34 * facing if facing > 0 else mx + 34, my - 10)
+        col(TO); ctx.set_line_width(5.5); ctx.stroke()
+    elif face == "sad":
+        arc_line(mx, my + 26, 26, math.pi * 1.25, math.pi * 1.75, 5.5, TO)
+    else:
+        line([(mx - 26, my), (mx + 26, my)], 5.5, TO)
+    if face == "nervous" or emo == "facepalm":
+        k = (tt * 0.6) % 1; sx_, sy_ = x - facing * 100, hy - 10 + k * 25
+        ctx.new_path(); ctx.move_to(sx_, sy_ - 30); ctx.curve_to(sx_ + 20, sy_, sx_ + 17, sy_ + 20, sx_, sy_ + 20)
+        ctx.curve_to(sx_ - 17, sy_ + 20, sx_ - 20, sy_, sx_, sy_ - 30); t_fill((0.55, 0.82, 1.0), 3.5)
+        line([(sx_ - 6, sy_ - 4), (sx_ - 7, sy_ + 8)], 3, (1, 1, 1))
+    # ---- arms
+    sleeve = lk.get("sleeve", shirt); f = facing
+    SH = {s_: (x + s_ * 104, sh_y + 48) for s_ in (-1, 1)}
+    A = {}
+    for s_ in (-1, 1):
+        A[s_] = [(x + s_ * 128, (desk_y - 30) if seated else sh_y + 150), (x + s_ * 38, desk_y + 4) if seated else (x + s_ * 122, sh_y + 265)]
+    if arms_k == "write":
+        A[f] = [(x + f * 128, desk_y - 30), (x + f * 50 + math.sin(tt * 22) * 10, desk_y + 2)]
+    elif arms_k == "hold":
+        A[f] = [(x + f * 140, sh_y + 170), (x + f * 70, sh_y + 118)]
+    elif arms_k == "pass":
+        A[f] = [(x + f * 190, sh_y + 110), (x + f * 285, sh_y + 92)]
+    elif arms_k == "raise":
+        A[f] = [(x + f * 150, sh_y - 40), (x + f * 160, sh_y - 175)]
+    elif arms_k in ("hands_up", "cheer"):
+        wv = math.sin(tt * 12) * 12 if arms_k == "cheer" else 0
+        for s_ in (-1, 1): A[s_] = [(x + s_ * 165, sh_y + 30), (x + s_ * (140 + wv), sh_y - (150 if arms_k == "cheer" else 95))]
+    elif arms_k == "facepalm":
+        A[f] = [(x + f * 125, sh_y + 120), (x + fx + f * 5, ey + 8)]
+    elif arms_k == "whisper":
+        A[f] = [(x + f * 130, sh_y + 130), (x + fx + f * 92, my - 10)]
+    elif arms_k == "point":
+        A[f] = [(x + f * 165, sh_y + 60), (x + f * 255, sh_y - 30)]
+    elif arms_k == "hands_hips":
+        for s_ in (-1, 1): A[s_] = [(x + s_ * 175, sh_y + 160), (x + s_ * 112, sh_y + 268)]
+    if arms_k == "cross":
+        for s_ in (-1, 1): t_limb([SH[s_], (x + s_ * 120, sh_y + 150), (x - s_ * 30, sh_y + 135)], 52, sleeve)
+        t_limb([(x - 95, sh_y + 140), (x + 95, sh_y + 140)], 54, sleeve)
+        for s_ in (-1, 1): t_hand(x + s_ * 92, sh_y + 128, skin)
+        hand_pts = {f: (x + f * 92, sh_y + 128)}
+    else:
+        hand_pts = {}
+        for s_ in (-1, 1):
+            e_, h_ = A[s_]
+            t_limb([SH[s_], e_, h_], 52, sleeve)
+        for s_ in (-1, 1):
+            e_, h_ = A[s_]
+            t_hand(h_[0], h_[1], skin, 1.35 if arms_k == "facepalm" and s_ == f else 1.0)
+            hand_pts[s_] = h_
+        if arms_k == "point":
+            hx_, hy_ = hand_pts[f]; line([(hx_, hy_ - 10), (hx_ + f * 22, hy_ - 48)], 12, TO); line([(hx_, hy_ - 10), (hx_ + f * 22, hy_ - 48)], 6, skin)
+    item = prop_at(who, tt)
+    if item and f in hand_pts:
+        hx_, hy_ = hand_pts[f]; ctx.save(); ctx.translate(hx_, hy_ + 18); draw_prop(item, 0, 0, tt); ctx.restore()
+    ctx.restore()
+    return (x, GROUND - rowlift + (hy - 135 - GROUND) * sc)
+
 def obj(who, tt):
     x, _ = char_x(who, tt)
     item = prop_at(who, tt)
@@ -1418,7 +1730,28 @@ def choice_card(ln, tt):
     if tt > ln["t1"] - ln.get("hold", 2.0) * 0 - 2.0:
         txt("COMMENT A OR B!", W / 2, 1520, 60, (1, 0.85, 0.2), 12, (0.05, 0.05, 0.08), alpha=a * (0.6 + 0.4 * math.sin(tt * 8)))
 
+def sub_caption(ln, tt):
+    a = min(1, (tt - ln["t0"] + 0.1) / 0.12, (ln["t1"] + 0.25 - tt) / 0.12)
+    if a <= 0: return
+    words = ln["text"].split()
+    k = (tt - ln["t0"]) / max(0.3, (ln["t1"] - ln["t0"]) * 0.9)
+    nshow = max(1, min(len(words), int(math.ceil(k * len(words)))))
+    size = 70; rows = wrap(words, size, 960)
+    y0 = getattr(ep, "SUB_Y", 1640) - (len(rows) - 1) * size * 0.58
+    base = (1, 0.93, 0.6) if ln["kind"] == "narr" else (1, 1, 1)
+    i = 0
+    for ri, r in enumerate(rows):
+        tw = text_w(" ".join(r).replace("*", ""), size); cx_ = W / 2 - tw / 2
+        for w_ in r:
+            ww = w_.replace("*", "")
+            if i < nshow:
+                txt(ww, cx_, y0 + ri * size * 1.15, size, (1, 0.8, 0.15) if w_.startswith("*") else base, 14, (0.08, 0.05, 0.05), alpha=a, anchor="l")
+            cx_ += text_w(ww + " ", size); i += 1
+
 def title(tt):
+    if getattr(ep, "TITLE_BAND", False):
+        g = cairo.LinearGradient(0, 0, 0, 420); g.add_color_stop_rgba(0, 0.05, 0.03, 0.03, 0.6); g.add_color_stop_rgba(0.75, 0.05, 0.03, 0.03, 0.35)
+        g.add_color_stop_rgba(1, 0.05, 0.03, 0.03, 0); ctx.rectangle(0, 0, W, 420); ctx.set_source(g); ctx.fill()
     if PART:
         pw = text_w(PART, 42) + 60
         rrect(W / 2 - pw / 2, 70, pw, 66, 33); col((1, 0.3, 0.45)); ctx.fill()
@@ -1446,7 +1779,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "park", "park_icecream", "forest", "forest_night")
+INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "park", "park_icecream", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -1464,14 +1797,15 @@ for fi in frame_list:
     if not BG3D: draw_bg(sc, tt)
     if not BG3D: anchors = {}
     if not BG3D and not sc.startswith("globe_view"):
-        for who in sorted(CAST, key=lambda k: (CAST[k]["kind"] not in ("snowman", "object"), CAST[k]["kind"] == "dog", -CAST[k].get("look", {}).get("lift", 0))):
+        for who in sorted(CAST, key=lambda k: (CAST[k]["kind"] not in ("snowman", "object"), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
-            if ln["kind"] == "narr": big_caption(ln, tt) if BIGCAP else caption(ln, tt)
+            if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
+            elif ln["kind"] == "narr": big_caption(ln, tt) if BIGCAP else caption(ln, tt)
             elif ln["kind"] in ("rule", "choice"): pass
             elif anchors.get(ln["who"]):
                 ax, ay = anchors[ln["who"]]

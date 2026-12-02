@@ -15,5 +15,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   "Can the ball ESCAPE?" (885) — clear promise, 34–38 s.
 - Deliver files under ~60 MB (the owner's phone could not download a 210 MB file): for long videos also make a 720p copy (`crf 30`, `-tune animation`).
 
+- The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
+  + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
+
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.
