@@ -301,7 +301,8 @@ def set_frame(t, i):
         for name, objs in p["props"].items():
             for o in objs: o.hide_render = name != item
         if item == "trophy":
-            p["arms"][1].rotation_euler = (math.radians(-160), 0, 0)
+            p["arms"][1].rotation_euler = (math.radians(-80), math.radians(-12), 0)
+            p["arms"][-1].rotation_euler = (math.radians(-60), math.radians(20), 0)
     cheer = cheering(t)
     for (pp, arms, ph) in crowd:
         up = math.radians(150 + math.sin(t * 9 + ph) * 20) if cheer else math.radians(5)
