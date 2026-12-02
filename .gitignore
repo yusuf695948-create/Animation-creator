@@ -11,3 +11,4 @@ __pycache__/
 # 3D test renders
 leo_3d_test.png
 frames3d/
+*.mp4.*.png
