@@ -87,7 +87,7 @@ for kind, who, text, ex in SCRIPT:
         lines.append(dict(t0=t, t1=t + dur, who="rules", text=text, clip=clip, kind="rule", emo="normal", n=ex["n"]))
         t += dur + 1.6
     elif kind == "focus":
-        focus.append((t, ex["who"]))
+        focus.append((t + ex.get("delay", 0.0), ex["who"]))
     elif kind == "sfx":
         sfx.append((t + ex.get("offset", 0), ex["name"])); t += ex.get("dur", 0)
     elif kind == "timer":
@@ -118,8 +118,9 @@ for kind, who, text, ex in SCRIPT:
         moves[who].append((pt, pt, ex["x"], ex["x"]))
         if "emo" in ex: emos[who].append((pt, ex["emo"]))
     elif kind in ("enter", "exit"):
-        moves[who].append((t, t + ex["dur"], ex["from"], ex["to"]))
-        if ex.get("wait", True): t += ex["dur"] + 0.15
+        d0 = ex.get("delay", 0.0)
+        moves[who].append((t + d0, t + d0 + ex["dur"], ex["from"], ex["to"]))
+        if ex.get("wait", True): t += d0 + ex["dur"] + 0.15
     elif kind == "emo":
         emos[who].append((t, ex["emo"]))
         if "sfx" in ex: sfx.append((t, ex["sfx"]))
@@ -260,9 +261,10 @@ if "--export" in sys.argv:
     import json
     exp = dict(fps=FPS, dur=DUR,
                lines=[dict(t0=l["t0"], t1=l["t1"], who=l["who"], kind=l["kind"], emo=l["emo"], env=[float(v) for v in l["env"]]) for l in lines],
-               emos=emos, props=props, zooms=zooms, scenes=scenes, moves=moves, focus=focus, sfx=sfx,
+               emos={k: sorted(v, key=lambda e: e[0]) for k, v in emos.items()}, props=props, zooms=zooms, scenes=scenes,
+               moves=moves, focus=sorted(focus, key=lambda e: e[0]), sfx=sfx,
                cast={k: dict(x=v["x"], facing=v.get("facing", 1)) for k, v in CAST.items()},
-               cast3d=getattr(ep, "CAST3D", {}))
+               cast3d=getattr(ep, "CAST3D", {}), finish_x=getattr(ep, "FINISH_X", 3450))
     json.dump(exp, open(sys.argv[sys.argv.index("--export") + 1], "w"))
     print("exported timeline"); sys.exit(0)
 

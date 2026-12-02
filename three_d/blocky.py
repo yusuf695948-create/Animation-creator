@@ -137,7 +137,7 @@ def build_world():
     for y in (-1.55, -0.0 + 0.75, 2.25, 3.55):
         box(f"lane{y}", (10, y, 0.03), (90, 0.06, 0.02), (1, 1, 1), bevel=0)
     box("startline", (X3(330), 1.0, 0.03), (0.15, 5.2, 0.02), (1, 1, 1), bevel=0)
-    fx = X3(3450)
+    fx = X3(tl.get("finish_x", 3450))
     for i in range(14):
         for j in range(2):
             box(f"chk{i}{j}", (fx + j * 0.3 - 0.15, -1.5 + i * 0.37 + 0.18, 0.035), (0.3, 0.37, 0.02),
