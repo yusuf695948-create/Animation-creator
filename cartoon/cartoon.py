@@ -238,6 +238,27 @@ def draw_prop(item, x, y, tt):
             a_ = i_ / 12 * 2 * math.pi; r_ = 40 if i_ % 2 else 28
             ctx.line_to(math.cos(a_) * r_ * 1.4, math.sin(a_) * r_ * 0.45)
         ctx.close_path(); fill_stroke((1, 0.6, 0.7), lw=4)
+    elif item == "hamster":
+        bob = math.sin(tt * 14) * 2
+        ctx.new_path(); ctx.save(); ctx.translate(0, -30 + bob); ctx.scale(46, 32); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); t_fill((0.93, 0.66, 0.36), 4)
+        ctx.new_path(); ctx.save(); ctx.translate(-6, -22 + bob); ctx.scale(26, 16); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col((1, 0.95, 0.85)); ctx.fill()
+        for dx in (-26, -6): circle(dx, -60 + bob, 11, (0.93, 0.66, 0.36), TO, 3.5); circle(dx, -60 + bob, 5, (1, 0.6, 0.65))
+        circle(-30, -38 + bob, 4.5, TO); circle(-44, -30 + bob, 4, (1, 0.5, 0.55))
+        for dx in (-30, 18): line([(dx, -4), (dx, 2)], 5, (1, 0.7, 0.7))
+        line([(-44, -28 + bob), (-62, -32 + bob)], 1.5, TO); line([(-44, -26 + bob), (-62, -22 + bob)], 1.5, TO)
+    elif item == "pencil":
+        ctx.save(); ctx.rotate(-0.6)
+        ctx.new_path(); ctx.rectangle(-8, -95, 16, 70); t_fill((1, 0.8, 0.2), 3.5)
+        ctx.new_path(); ctx.rectangle(-8, -110, 16, 15); t_fill((1, 0.6, 0.7), 3.5)
+        ctx.new_path(); ctx.move_to(-8, -25); ctx.line_to(8, -25); ctx.line_to(0, -5); ctx.close_path(); t_fill((0.95, 0.85, 0.65), 3.5)
+        ctx.restore()
+    elif item == "poster_volcano":
+        ctx.new_path(); ctx.rectangle(-130, -200, 260, 190); t_fill((1, 1, 0.97), 5)
+        ctx.new_path(); ctx.move_to(-95, -35); ctx.line_to(-25, -150); ctx.line_to(25, -150); ctx.line_to(95, -35); ctx.close_path(); t_fill((0.55, 0.38, 0.25), 4)
+        for dx, h_ in ((-14, 30), (0, 45), (14, 28)):
+            ctx.new_path(); ctx.move_to(dx - 10, -150); ctx.line_to(dx, -150 - h_); ctx.line_to(dx + 10, -150); ctx.close_path(); t_fill((0.95, 0.35, 0.15), 3)
+        ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(26)
+        w_ = ctx.text_extents("VOLCANOES")[4]; ctx.move_to(-w_ / 2, -15); ctx.text_path("VOLCANOES"); col(TO); ctx.fill()
     elif item == "note":
         ctx.save(); ctx.rotate(-0.12)
         rrect(-30, -52, 60, 46, 4); fill_stroke((1, 1, 0.97), OUTL, 4)
@@ -1255,7 +1276,7 @@ TPOSE = {   # emo -> (arms, face)
     "smug": ("rest", "smug"), "nervous": ("rest", "nervous"), "shock": ("hands_up", "shock"), "sad": ("rest", "sad"),
     "annoyed": ("cross", "annoyed"), "facepalm": ("facepalm", "nervous"), "whisper": ("whisper", "nervous"),
     "blush": ("rest", "blush"), "point": ("point", "annoyed"), "hold": ("hold", "normal"), "hold_smug": ("hold", "smug"),
-    "read": ("hold", "smug"), "oops": ("hold", "nervous"), "pass": ("pass", "smug"), "reach": ("pass", "annoyed"),
+    "read": ("hold", "smug"), "oops": ("hold", "nervous"), "hold_shock": ("hold", "shock"), "pass": ("pass", "smug"), "reach": ("pass", "annoyed"),
     "write": ("write", "normal"), "write_nervous": ("write", "nervous"), "raise": ("raise", "happy"), "cross": ("cross", "annoyed"),
     "hands_hips": ("hands_hips", "annoyed"), "cheer": ("cheer", "joy"), "stare": ("rest", "shock"), "shy": ("rest", "blush"),
 }
@@ -1282,6 +1303,14 @@ def teen(who, tt):
         if ln["who"] == who and ln["emo"] in ("shock", "joy", "cheer") and 0 <= tt - ln["t0"] < 0.35:
             jump = -math.sin((tt - ln["t0"]) / 0.35 * math.pi) * 22
     desk_y = GROUND - 330
+    if lk.get("desk_only"):
+        dk = lk.get("desk_color", (0.86, 0.62, 0.37))
+        ctx.new_path(); ctx.rectangle(x - 150, desk_y - 150, 300, 150); t_fill((0.6, 0.45, 0.32))     # empty chair back
+        for s_ in (-1, 1): line([(x + s_ * 175, desk_y + 200), (x + s_ * 175, GROUND - 10)], 14, (0.42, 0.44, 0.5))
+        ctx.new_path(); ctx.rectangle(x - 200, desk_y + 18, 400, 190); t_fill(tuple(v * 0.88 for v in dk))
+        ctx.new_path(); ctx.move_to(x - 225, desk_y + 22); ctx.line_to(x - 205, desk_y - 22); ctx.line_to(x + 205, desk_y - 22); ctx.line_to(x + 225, desk_y + 22)
+        ctx.close_path(); t_fill(dk)
+        ctx.restore(); return None
     if seated:
         sh_y = desk_y - 175 + breath + jump; body_bot = desk_y + 60
     else:
@@ -1501,7 +1530,9 @@ def obj(who, tt):
     x, _ = char_x(who, tt)
     item = prop_at(who, tt)
     if item and -300 < x < W + 300:
-        ctx.save(); ctx.translate(x, GROUND - 5); draw_prop(item, 0, 0, tt); ctx.restore()
+        s_ = CAST[who].get("look", {}).get("scale", 1.0)
+        hop = abs(math.sin(tt * 18)) * -10 if char_x(who, tt)[1] else 0
+        ctx.save(); ctx.translate(x, GROUND - 5 + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_); draw_prop(item, 0, 0, tt); ctx.restore()
     return None
 
 def snowman(who, tt):
@@ -1804,7 +1835,7 @@ for fi in frame_list:
     if not BG3D: draw_bg(sc, tt)
     if not BG3D: anchors = {}
     if not BG3D and not sc.startswith("globe_view"):
-        for who in sorted(CAST, key=lambda k: (CAST[k]["kind"] not in ("snowman", "object"), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
+        for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             kd = CAST[who]["kind"]
             anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else kid(who, tt)
     if not BG3D: ctx.restore()
