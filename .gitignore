@@ -12,3 +12,4 @@ __pycache__/
 leo_3d_test.png
 frames3d/
 *.mp4.*.png
+!brand/*.png

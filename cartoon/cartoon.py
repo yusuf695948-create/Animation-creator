@@ -938,6 +938,13 @@ def draw_island(tt, sc):
     palm(80, 1420, 1.0, tt, 1); palm(1040, 1330, 0.75, tt, -1)
 
 def draw_bg(sc, tt):
+    if sc == "solid":       # plain colour + soft rays (avatars, thumbnails)
+        ctx.rectangle(-2000, -2000, W + 4000, H + 4000); col(getattr(ep, "SOLID", (1.0, 0.8, 0.2))); ctx.fill()
+        cx_, cy_ = getattr(ep, "RAYS_AT", (540, 900))
+        for i in range(16):
+            a_ = i / 16 * 2 * math.pi
+            ctx.new_path(); ctx.move_to(cx_, cy_); ctx.arc(cx_, cy_, 3000, a_, a_ + math.pi / 16); ctx.close_path(); col((1, 1, 1), 0.12); ctx.fill()
+        return
     if sc == "living_room": draw_room(tt); return
     if sc == "living_room_broken":
         draw_room(tt)
@@ -1779,7 +1786,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "park", "park_icecream", "forest", "forest_night")
+INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
