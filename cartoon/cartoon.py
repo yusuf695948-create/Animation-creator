@@ -267,6 +267,14 @@ def draw_prop(item, x, y, tt):
         ctx.new_path(); ctx.move_to(hx_, hy_ + 8); ctx.curve_to(hx_ - 14, hy_ - 2, hx_ - 8, hy_ - 14, hx_, hy_ - 6)
         ctx.curve_to(hx_ + 8, hy_ - 14, hx_ + 14, hy_ - 2, hx_, hy_ + 8); col((0.9, 0.2, 0.3)); ctx.fill()
         ctx.restore()
+    elif item == "lost_poster":
+        ctx.save(); ctx.rotate(-0.08)
+        rrect(-70, -170, 140, 160, 6); fill_stroke((1, 1, 0.96), lw=5)
+        txt("LOST DOG", 0, -150, 26, (0.85, 0.15, 0.2))
+        ellipse(8, -100, 34, 20, (0.93, 0.74, 0.45), OUTL, 3); circle(-30, -112, 17, (0.93, 0.74, 0.45), OUTL, 3); circle(-36, -114, 3, OUTL)
+        ellipse(-18, -122, 8, 12, (0.6, 0.38, 0.2), OUTL, 2)
+        txt("REWARD $100", 0, -55, 20, (0.15, 0.45, 0.2)); txt("Call Joe", 0, -30, 17, NAVY)
+        ctx.restore()
     elif item == "money":
         ctx.save(); ctx.rotate(-0.2); rrect(-36, -40, 72, 40, 4); fill_stroke((0.55, 0.85, 0.55), lw=4); txt("$", 0, -20, 28, (0.15, 0.45, 0.2)); ctx.restore()
     elif item in ("paper", "paper_soggy"):
