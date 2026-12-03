@@ -66,7 +66,7 @@ emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
-timers = []; clocks = []; stamps = []; focus = []
+timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []
 chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, getattr(ep, "MUSIC0", "normal"))]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
@@ -105,6 +105,10 @@ for kind, who, text, ex in SCRIPT:
         lines.append(dict(t0=t, t1=t + dur + ex.get("hold", 2.0), who="narr", text="", clip=clip, kind="choice",
                           emo="normal", a=ex["a"], b=ex["b"]))
         t += dur + ex.get("hold", 2.0) + 0.3
+    elif kind == "year":
+        years.append((t, text))
+    elif kind == "stat":
+        stats.append((t, ex.get("dur", 3.0), ex["value"], ex.get("label", ""), ex.get("suffix", "")))
     elif kind == "chapter":
         chapters.append((t, text))
     elif kind == "weather":
@@ -267,6 +271,43 @@ def draw_prop(item, x, y, tt):
         ctx.new_path(); ctx.move_to(hx_, hy_ + 8); ctx.curve_to(hx_ - 14, hy_ - 2, hx_ - 8, hy_ - 14, hx_, hy_ - 6)
         ctx.curve_to(hx_ + 8, hy_ - 14, hx_ + 14, hy_ - 2, hx_, hy_ + 8); col((0.9, 0.2, 0.3)); ctx.fill()
         ctx.restore()
+    elif item == "book":
+        ctx.save(); ctx.rotate(-0.1)
+        rrect(-46, -70, 92, 64, 6); fill_stroke((0.55, 0.2, 0.2), lw=4)
+        rrect(-40, -66, 80, 56, 4); fill_stroke((0.98, 0.95, 0.85), lw=3)
+        line([(0, -66), (0, -10)], 3)
+        for k_ in range(3): line([(-32, -54 + k_ * 12), (-8, -54 + k_ * 12)], 2, (0.6, 0.6, 0.6)); line([(8, -54 + k_ * 12), (32, -54 + k_ * 12)], 2, (0.6, 0.6, 0.6))
+        ctx.restore()
+    elif item == "newspaper":
+        ctx.save(); ctx.rotate(-0.12)
+        rrect(-50, -100, 100, 92, 3); fill_stroke((0.94, 0.92, 0.85), lw=4)
+        txt("NEWS", 0, -84, 22, NAVY)
+        line([(-40, -70), (40, -70)], 3)
+        for k_ in range(4): line([(-40, -58 + k_ * 12), (-4, -58 + k_ * 12)], 2, (0.55, 0.55, 0.55))
+        rrect(4, -62, 36, 34, 2); col((0.7, 0.7, 0.72)); ctx.fill()
+        ctx.restore()
+    elif item == "phonograph":
+        rrect(-90, -70, 180, 70, 8); fill_stroke((0.55, 0.32, 0.18), lw=5)
+        rrect(-70, -120, 120, 46, 20); fill_stroke((0.75, 0.6, 0.35), lw=4)
+        for k_ in range(5): line([(-58 + k_ * 22, -116), (-58 + k_ * 22, -78)], 2, (0.55, 0.42, 0.25))
+        line([(60, -100), (95, -130)], 8)
+        ctx.new_path(); ctx.move_to(90, -125); ctx.line_to(190, -260); ctx.curve_to(230, -230, 250, -170, 245, -140); ctx.line_to(100, -118); ctx.close_path()
+        fill_stroke((0.85, 0.7, 0.3), lw=5)
+        circle(-80, -95, 10, (0.4, 0.4, 0.45), OUTL, 3); line([(-80, -95), (-110, -115)], 5)
+    elif item in ("bulb_off", "bulb_on", "bulb_pop"):
+        on = item == "bulb_on"
+        if on:
+            fl = 1 + 0.04 * math.sin(tt * 30)
+            g = cairo.RadialGradient(0, -60, 5, 0, -60, 260 * fl)
+            g.add_color_stop_rgba(0, 1, 0.95, 0.6, 0.85); g.add_color_stop_rgba(0.35, 1, 0.85, 0.35, 0.35); g.add_color_stop_rgba(1, 1, 0.8, 0.3, 0)
+            ctx.set_source(g); ctx.arc(0, -60, 260 * fl, 0, 2 * math.pi); ctx.fill()
+        ctx.new_path(); ctx.arc(0, -66, 36, math.pi * 0.75, math.pi * 2.25); ctx.line_to(14, -20); ctx.line_to(-14, -20); ctx.close_path()
+        fill_stroke((1, 0.97, 0.75) if on else (0.85, 0.9, 0.95) if item == "bulb_off" else (0.6, 0.62, 0.65), lw=4)
+        ctx.new_path(); ctx.move_to(-8, -24); ctx.line_to(-8, -60); ctx.curve_to(-8, -78, 8, -78, 8, -60); ctx.line_to(8, -24)
+        col((1, 0.6, 0.1) if on else (0.35, 0.3, 0.3)); ctx.set_line_width(3); ctx.stroke()
+        for k_ in range(3): rrect(-16, -22 + k_ * 9, 32, 9, 3); fill_stroke((0.7, 0.7, 0.72), lw=2)
+        if item == "bulb_pop":
+            for a_ in range(5): circle(math.cos(a_ * 1.3 + tt) * 30, -110 - a_ * 8 - (tt * 30) % 20, 8 + a_ * 2, (0.6, 0.6, 0.62), a=0.5)
     elif item == "lost_poster":
         ctx.save(); ctx.rotate(-0.08)
         rrect(-70, -170, 140, 160, 6); fill_stroke((1, 1, 0.96), lw=5)
@@ -966,7 +1007,52 @@ def draw_island(tt, sc):
     ctx.restore()
     palm(80, 1420, 1.0, tt, 1); palm(1040, 1330, 0.75, tt, -1)
 
+def year_at(tt):
+    y_ = None
+    for (a_, v_) in years:
+        if tt >= a_: y_ = v_
+    return y_
+
+def draw_paper(tt):
+    g = cairo.RadialGradient(540, 1100, 200, 540, 1100, 1400)
+    g.add_color_stop_rgb(0, 0.99, 0.94, 0.82); g.add_color_stop_rgb(1, 0.86, 0.74, 0.55)
+    ctx.rectangle(-700, -700, W + 1400, H + 1400); ctx.set_source(g); ctx.fill()
+    rng_ = random.Random(3)
+    for _ in range(140):
+        circle(rng_.uniform(-300, W + 300), rng_.uniform(300, 1900), rng_.uniform(2, 6), (0.75, 0.6, 0.4), a=0.15)
+    yr = year_at(tt)
+    if yr:
+        ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(330)
+        w_ = ctx.text_extents(yr)[4]; ctx.move_to(540 - w_ / 2, 1020); ctx.text_path(yr); col((0.6, 0.42, 0.25), 0.16); ctx.fill()
+    for k_ in range(3):
+        ctx.new_path(); ctx.move_to(-700, 1400 + k_ * 6); ctx.line_to(W + 700, 1400 + k_ * 6); col((0.55, 0.4, 0.25), 0.25 - k_ * 0.07); ctx.set_line_width(4); ctx.stroke()
+    ctx.rectangle(-700, 1410, W + 1400, H + 1400); col((0.9, 0.8, 0.62)); ctx.fill()
+
+def draw_lab(tt, dark):
+    def c_(rgb): return tuple(v * 0.35 + (0.04 if i_ == 2 else 0) for i_, v in enumerate(rgb)) if dark else rgb
+    ctx.rectangle(-700, -700, W + 1400, H + 1400); col(c_((0.55, 0.38, 0.24))); ctx.fill()
+    for i in range(-700, W + 700, 90): line([(i, 0), (i, 1380)], 4, c_((0.45, 0.3, 0.18)))
+    rrect(700, 420, 300, 360, 10); fill_stroke(c_((0.15, 0.2, 0.4)), lw=8)
+    if dark:
+        for (sx, sy) in ((760, 480), (900, 560), (820, 700), (950, 460)): star(sx, sy, 6, (1, 1, 0.8))
+    line([(850, 420), (850, 780)], 7); line([(700, 600), (1000, 600)], 7)
+    for r_, y_ in enumerate((520, 700, 880)):
+        rrect(-60, y_, 540, 20, 4); fill_stroke(c_((0.45, 0.28, 0.15)), lw=4)
+        for k_ in range(6):
+            bc = [(0.3, 0.6, 0.9), (0.9, 0.35, 0.3), (0.4, 0.75, 0.4), (0.95, 0.75, 0.25), (0.7, 0.45, 0.85)][(k_ + r_) % 5]
+            bx = -30 + k_ * 82; bh = 60 + (k_ * 13 + r_ * 7) % 40
+            rrect(bx, y_ - bh, 40, bh, 8); fill_stroke(c_(bc), lw=3)
+            rrect(bx + 12, y_ - bh - 16, 16, 18, 3); fill_stroke(c_((0.85, 0.85, 0.85)), lw=2)
+    rrect(560, 1180, 520, 34, 6); fill_stroke(c_((0.5, 0.32, 0.18)), lw=5)
+    for lx in (600, 1040): line([(lx, 1214), (lx, 1420)], 14, c_((0.35, 0.22, 0.12)))
+    for k_ in range(4): line([(-700 + k_ * 3, 200 + k_ * 40), (W + 700, 260 + k_ * 30)], 2, c_((0.25, 0.2, 0.15)))
+    ctx.rectangle(-700, 1400, W + 1400, H + 1400); col(c_((0.42, 0.28, 0.17))); ctx.fill()
+    for i in range(-700, W + 700, 150): line([(i, 1400), (i - 90, H + 500)], 4, c_((0.34, 0.22, 0.13)))
+    line([(-700, 1400), (W + 700, 1400)], 8, c_((0.3, 0.2, 0.12)))
+
 def draw_bg(sc, tt):
+    if sc == "paper": draw_paper(tt); return
+    if sc in ("lab", "lab_dark"): draw_lab(tt, sc == "lab_dark"); return
     if sc == "solid":       # plain colour + soft rays (avatars, thumbnails)
         ctx.rectangle(-2000, -2000, W + 4000, H + 4000); col(getattr(ep, "SOLID", (1.0, 0.8, 0.2))); ctx.fill()
         cx_, cy_ = getattr(ep, "RAYS_AT", (540, 900))
@@ -1540,7 +1626,7 @@ def obj(who, tt):
     if item and -300 < x < W + 300:
         s_ = CAST[who].get("look", {}).get("scale", 1.0)
         hop = abs(math.sin(tt * 18)) * -10 if char_x(who, tt)[1] else 0
-        ctx.save(); ctx.translate(x, GROUND - 5 + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_); draw_prop(item, 0, 0, tt); ctx.restore()
+        ctx.save(); ctx.translate(x, CAST[who].get("look", {}).get("y", GROUND - 5) + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_); draw_prop(item, 0, 0, tt); ctx.restore()
     return None
 
 def snowman(who, tt):
@@ -1794,6 +1880,24 @@ def sub_caption(ln, tt):
                 txt(ww, cx_, y0 + ri * size * 1.15, size, (1, 0.8, 0.15) if w_.startswith("*") else base, 14, (0.08, 0.05, 0.05), alpha=a, anchor="l")
             cx_ += text_w(ww + " ", size); i += 1
 
+def year_badge(tt):
+    yr = year_at(tt)
+    if not yr: return
+    w_ = text_w(yr, 52) + 70
+    rrect(W / 2 - w_ / 2, 372, w_, 74, 37); col((0.45, 0.28, 0.15), 0.92); ctx.fill()
+    txt(yr, W / 2, 409, 52, (1, 0.93, 0.75))
+
+def stat_card(tt):
+    for (a_, d_, v_, lab_, suf_) in stats:
+        if not (a_ <= tt < a_ + d_): continue
+        k = min(1, (tt - a_) / 1.3); k = 1 - (1 - k) ** 3
+        al = min(1, (tt - a_) / 0.2, (a_ + d_ - tt) / 0.3)
+        num = f"{int(round(v_ * k)):,}" + suf_
+        ctx.set_source_rgba(0.08, 0.05, 0.03, 0.45 * al); ctx.paint()
+        p_ = 1 + 0.06 * math.sin(min(1, (tt - a_) / 1.3) * math.pi)
+        txt(num, W / 2, 900, 230 * p_, (1, 0.85, 0.25), 22, (0.25, 0.12, 0.05), alpha=al)
+        txt(lab_, W / 2, 1080, 84, (1, 1, 1), 16, (0.25, 0.12, 0.05), alpha=al)
+
 def title(tt):
     if getattr(ep, "TITLE_BAND", False):
         g = cairo.LinearGradient(0, 0, 0, 420); g.add_color_stop_rgba(0, 0.05, 0.03, 0.03, 0.6); g.add_color_stop_rgba(0.75, 0.05, 0.03, 0.03, 0.35)
@@ -1825,7 +1929,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "forest", "forest_night")
+INDOOR = ("paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -1860,6 +1964,8 @@ for fi in frame_list:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:
         if ln["kind"] == "choice" and ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3: choice_card(ln, tt)
+    stat_card(tt)
+    if years and not LANDSCAPE: year_badge(tt)
     if LANDSCAPE: chapter_label(tt)
     elif HUD: survival_hud(tt)
     else: title(tt)

@@ -100,3 +100,9 @@ Emotions: normal, happy, joy, laugh, smug, nervous (sweat + gritted teeth), shoc
 blush/shy, point, hold, hold_smug, read, oops, pass, write, write_nervous, raise, cross, hands_hips, cheer, stare.
 Add `_r` / `_l` to an emotion to turn the character right/left. Scene `class_flat`. Prop `note`.
 Episode options: `SUBS = True` (subtitles instead of speech bubbles), `MUSIC0 = "comedy"`, `TITLE_BAND = True`.
+
+## "Famous people in 60 seconds" (KIDS-CLUB)
+`episodes/bio_edison.py` — storybook timeline. Scenes `paper` (parchment with a big faded year) and `lab` / `lab_dark`.
+Steps: `("year", None, "1847", {})` (year badge + background year), `("stat", None, None, {"value": 1093, "label": "PATENTS"})`
+(count-up number). Props: `book`, `newspaper`, `phonograph`, `bulb_off`, `bulb_on`, `bulb_pop`. Objects accept `look={"y": ...}`.
+Keep every fact well documented; list the facts at the top of the episode file.
