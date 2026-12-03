@@ -106,3 +106,12 @@ Episode options: `SUBS = True` (subtitles instead of speech bubbles), `MUSIC0 = 
 Steps: `("year", None, "1847", {})` (year badge + background year), `("stat", None, None, {"value": 1093, "label": "PATENTS"})`
 (count-up number). Props: `book`, `newspaper`, `phonograph`, `bulb_off`, `bulb_on`, `bulb_pop`. Objects accept `look={"y": ...}`.
 Keep every fact well documented; list the facts at the top of the episode file.
+
+## Weird facts (simple toon explainer style) — kind="toon"
+`episodes/facts_neptune.py`, `episodes/facts_dancing.py`. Characters `kind="toon"`: round head, big eyes, nose circle, blush,
+bell-shaped body. Look keys: `skin, body, sleeve, pants, shoes, dress, apron, dots, tie, chain, hair (short|long|strands),
+hair_color, hat (top|bowler|cap|bonnet), hat_color, band, scale, no_shadow`. Emotions: normal, happy, joy, shock, worried,
+sad, confused, think, worried_think, point, shrug, dance, dance_shock, dance_worried.
+Scenes: `space` (big planet, `PLANET_COLOR`, `PLANET_AT`), `orbit` (Sun/Earth/Neptune + years counter), `town_old` (1500s square).
+Step `("track", None, None, {"name": "nep", "to": 1.0, "dur": 9})` animates values used by scenes (`spin`, `earth`, `nep`, `years`, `stage`).
+Use our own characters — not the reference channel's (e.g. no bald guy in a yellow dotted shirt). List the facts at the top of each episode.
