@@ -14,7 +14,8 @@ Run from the repo root:
 |---|---|
 | Cute cartoon stories (snowman, Emma, Leo) | `python3 cartoon/cartoon.py episodes/snowman_part1.py` |
 | Stick-figure stories (dog, robot teacher) | `python3 stickman/story.py episodes/dog_part2.py` |
-| "Can the ball escape?" satisfying video | `python3 ball/make_short.py <seed> <rings>` |
+| "Can the ball escape?" satisfying video | `python3 ball/make_short.py <seed> <rings>` (run inside `ball/`) |
+| Ball that plays music on every hit | `python3 ball/make_short.py <seed> <rings> --song` (original song in `ball/song.py`) |
 
 ## Series
 | Series | Style | Parts done |

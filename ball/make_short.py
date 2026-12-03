@@ -4,14 +4,15 @@ Renders a 1080x1920 60fps MP4 with synthesized sound.
 
 Usage:  python3 make_short.py [seed] [rings]
 """
-import math, random, subprocess, sys, wave
+import math, os, random, subprocess, sys, wave
 import numpy as np
 import cairo
 
 SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 N_RINGS = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 GROW = 0.45 if "--grow" in sys.argv else 0.0   # ball radius growth per bounce
-OUT = f"ball_{'grow' if GROW else 'escape'}_seed{SEED}_{N_RINGS}.mp4"
+SONG = "--song" in sys.argv      # each bounce plays the next slice of an original song; silence in between
+OUT = f"ball_{'grow' if GROW else 'escape'}{'_song' if SONG else ''}_seed{SEED}_{N_RINGS}.mp4"
 
 W, H, FPS = 1080, 1920, 60
 SUB = 10                      # physics substeps per frame
@@ -128,7 +129,22 @@ def add(sig, at):
 
 pattern = [0, 2, 4, 2, 5, 4, 2, 1, 0, 2, 4, 6, 5, 4, 3, 2]
 bi = 0
-for (et, kind, ri) in events:
+if SONG:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from song import make_song
+    song = make_song(SR, 32); sp = 0
+    bounce_ts = [e[0] for e in events if e[1] == "bounce"]
+    for i_, bt in enumerate(bounce_ts):
+        gap = (bounce_ts[i_ + 1] - bt) if i_ + 1 < len(bounce_ts) else 0.4
+        L = int(max(0.12, min(0.3, gap * 0.6)) * SR)      # sound on the hit, clear silence before the next one
+        seg = song[sp:sp + L].copy(); sp += L
+        fi_, fo_ = int(0.004 * SR), int(min(0.06, len(seg) / SR / 3) * SR)
+        seg[:fi_] *= np.linspace(0, 1, fi_); seg[-fo_:] *= np.linspace(1, 0, fo_)
+        add(seg * 1.15, bt)
+    if end_time:                                   # the ball is free: the song plays on
+        L = int(3.2 * SR); seg = song[sp:sp + L].copy(); seg[-int(1.2 * SR):] *= np.linspace(1, 0, int(1.2 * SR))
+        add(seg * 1.15, end_time)
+for (et, kind, ri) in ([] if SONG else events):
     if kind == "bounce":
         semis = scale[pattern[bi % len(pattern)] + min(ri // 3, 3)]
         add(tone(440 * 2 ** ((semis - 9) / 12), 0.5, 0.12, 0.22), et)
@@ -139,7 +155,7 @@ for (et, kind, ri) in events:
             add(tone(base * m, 0.8, 0.25, 0.12, (1, 0.3)), et + k * 0.045)
         nl = int(0.18 * SR)
         add(np.random.default_rng(ri).normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.04) * 0.10, et)
-if end_time:
+if end_time and not SONG:
     for k, semi in enumerate([0, 4, 7, 12, 16]):
         add(tone(261.63 * 2 ** (semi / 12), 2.2, 0.8, 0.13, (1, 0.4, 0.2)), end_time + 0.12 + k * 0.07)
 
