@@ -107,7 +107,7 @@ Steps: `("year", None, "1847", {})` (year badge + background year), `("stat", No
 (count-up number). Props: `book`, `newspaper`, `phonograph`, `bulb_off`, `bulb_on`, `bulb_pop`. Objects accept `look={"y": ...}`.
 Keep every fact well documented; list the facts at the top of the episode file.
 
-## Weird facts (simple toon explainer style) — kind="toon"
+## Weird facts — drawn with our old cartoon kids (kind="kid"); the kind="toon" renderer below is kept but NOT used
 `episodes/facts_neptune.py`, `episodes/facts_dancing.py`. Characters `kind="toon"`: round head, big eyes, nose circle, blush,
 bell-shaped body. Look keys: `skin, body, sleeve, pants, shoes, dress, apron, dots, tie, chain, hair (short|long|strands),
 hair_color, hat (top|bowler|cap|bonnet), hat_color, band, scale, no_shadow`. Emotions: normal, happy, joy, shock, worried,

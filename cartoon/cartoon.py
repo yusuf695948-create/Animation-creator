@@ -1286,7 +1286,8 @@ def kid(who, tt):
     if x < -300 or x > W + 300: return None
     emo, since = emo_at(who, tt); m = speaking(who, tt)
     facing = walking or cfg.get("facing", 1)
-    bounce = abs(math.sin(tt * 9)) * -14 if walking else 0
+    dance = emo.startswith("dance")
+    bounce = abs(math.sin(tt * 9)) * -14 if walking else (abs(math.sin(tt * 9)) * -30 if dance else 0)
     jump = 0
     for ln in lines:
         if ln["who"] == who and ln["emo"] in ("shock", "joy") and 0 <= tt - ln["t0"] < 0.4:
@@ -1296,12 +1297,14 @@ def kid(who, tt):
     hip = base - 105
     ctx.save()
     sc = lk.get("scale", 1.0); rowlift = lk.get("lift", 0)
-    ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc); ctx.translate(-x, -GROUND)
+    ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc)
+    if dance: ctx.rotate(math.sin(tt * 9) * 0.1)
+    ctx.translate(-x, -GROUND)
     # shadow
     ellipse(x, GROUND + 5, 95 * (1 + jump / 300), 18, (0.3, 0.35, 0.6), a=0.18)
     # legs + shoes
     for s in (-1, 1):
-        lift = max(0, math.sin(tt * 9 + (0 if s < 0 else math.pi))) * 18 if walking else 0
+        lift = max(0, math.sin(tt * 9 + (0 if s < 0 else math.pi))) * (18 if walking else 36) if (walking or dance) else 0
         limb([(x + s * 30, hip), (x + s * 32, base - 25 - lift)], 30, lk["pants"])
         ellipse(x + s * 34 + facing * 8, base - 14 - lift, 38, 19, lk.get("shoes", (0.3, 0.25, 0.35)), OUTL, 5)
     # body
@@ -1313,6 +1316,10 @@ def kid(who, tt):
         for i in range(3): line([(x - facing * 45 - 12 + i * 12, top + 92), (x - facing * 45 - 12 + i * 12, top + 120)], 2, OUTL)
     if lk.get("apron"):
         rrect(x - 62, top + 40, 124, hip - top - 10, 20); fill_stroke(lk["apron"], lw=4)
+    if lk.get("chain"):
+        for k_ in range(9):
+            a_ = math.pi * (0.15 + k_ * 0.0875); circle(x + math.cos(a_) * 62, top + 10 + math.sin(a_) * 95, 9, (1, 0.8, 0.2), OUTL, 3)
+        circle(x, top + 110, 20, (1, 0.8, 0.2), OUTL, 4)
     if lk.get("badge"):
         star(x + 40, top + 60, 18, (1, 0.85, 0.2)); circle(x + 40, top + 60, 18, None, OUTL, 3)
     if lk.get("tie"):
@@ -1322,7 +1329,8 @@ def kid(who, tt):
     # arms
     sh = top + 45
     wave_a = math.sin(tt * 10) * 0.35
-    if emo == "shock" and lk.get("desk"): arms = [(-2.2, 0.4), (2.2, -0.4)]
+    if dance: arms = [(-2.3 - math.sin(tt * 9) * 0.6, 0.3), (2.3 - math.sin(tt * 9) * 0.6, -0.3)]
+    elif emo == "shock" and lk.get("desk"): arms = [(-2.2, 0.4), (2.2, -0.4)]
     elif emo == "shock": arms = [(-2.5, 0), (2.5, 0)]
     elif emo == "joy": arms = [(-2.6 + wave_a, 0), (2.6 - wave_a, 0)]
     elif emo == "wave" or (emo == "happy" and m > 0.08): arms = [(-0.35, 0), (facing * (2.5 + wave_a), 0)]
@@ -1385,7 +1393,7 @@ def kid(who, tt):
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)

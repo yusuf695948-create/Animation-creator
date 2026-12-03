@@ -19,8 +19,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
   + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
 
-- The owner also likes the "weird facts" explainer style (simple round toon characters, space/history facts).
-  Use `kind="toon"` with our OWN characters and our own topics; only well-documented facts, listed at the top of the episode.
+- Weird-facts videos (space/history) are welcome, but drawn in OUR OLD cartoon style (`kind="kid"`, Leo & friends,
+  speech bubbles, caption box). The owner rejected the simple "toon" explainer look — do not use `kind="toon"`.
+  Only well-documented facts, listed at the top of the episode.
 
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.
