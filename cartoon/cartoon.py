@@ -47,11 +47,11 @@ os.makedirs("cache", exist_ok=True)
 from kokoro_onnx import Kokoro
 kok = Kokoro("models/kokoro-v1.0.onnx", "models/voices-v1.0.bin")
 
-def tts(who, text):
+def tts(who, text, lang=None):
     voice, speed = VOICES[who]
-    fn = f"cache/{abs(hash((voice, speed, text))) % 10**12}.wav"
+    fn = f"cache/{abs(hash((voice, speed, text, lang))) % 10**12}.wav"
     if not os.path.exists(fn):
-        lang = "en-gb" if voice[0] == "b" else "en-us"
+        lang = lang or ("en-gb" if voice[0] == "b" else "es" if voice[0] == "e" else "en-us")
         s, sr = kok.create(text.replace("*", ""), voice=voice, speed=speed, lang=lang)
         idx = np.where(np.abs(s) > 0.01)[0]
         s = s[max(0, idx[0] - 600): idx[-1] + 1200]
@@ -73,7 +73,7 @@ for kind, who, text, ex in SCRIPT:
         zooms.append((t, *ex["zoom"]))
         if ex.get("cut"): CUTS.add(t)
     if kind in ("say", "narr"):
-        clip = tts(who, ex.get("tts", text))
+        clip = tts(who, ex.get("tts", text), ex.get("lang"))
         dur = len(clip) / SR
         if "emo" in ex: emos[who].append((t - 0.15, ex["emo"]))
         if "sfx" in ex: sfx.append((t - 0.4, ex["sfx"]))
@@ -165,6 +165,22 @@ def wallet(x, y, tt):
     txt("$", 15, -24, 24, (0.2, 0.5, 0.25))
     rrect(-38, -22, 76, 50, 10); fill_stroke((0.2, 0.62, 0.35), lw=5)
     line([(-38, -4), (38, -4)], 4, (0.12, 0.4, 0.22))
+    ctx.restore()
+
+def kite_shape(cx, cy, s, rot, tt, stuck=False):
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot + (0 if stuck else math.sin(tt * 3) * 0.08)); ctx.scale(s, s)
+    for (pts, c_) in (([(0, -70), (48, 0), (0, 0)], (0.95, 0.3, 0.35)), ([(0, -70), (-48, 0), (0, 0)], (1, 0.82, 0.2)),
+                      ([(0, 80), (48, 0), (0, 0)], (0.3, 0.6, 0.95)), ([(0, 80), (-48, 0), (0, 0)], (0.35, 0.75, 0.4))):
+        ctx.new_path(); ctx.move_to(*pts[0]); ctx.line_to(*pts[1]); ctx.line_to(*pts[2]); ctx.close_path(); col(c_); ctx.fill()
+    ctx.new_path(); ctx.move_to(0, -70); ctx.line_to(48, 0); ctx.line_to(0, 80); ctx.line_to(-48, 0); ctx.close_path()
+    col(OUTL); ctx.set_line_width(5); ctx.stroke(); line([(0, -70), (0, 80)], 3); line([(-48, 0), (48, 0)], 3)
+    ctx.new_path(); ctx.move_to(0, 80)
+    for k_ in range(1, 7): ctx.line_to(math.sin(k_ * 1.3 + (0 if stuck else tt * 4)) * 14, 80 + k_ * 22)
+    col(OUTL); ctx.set_line_width(3); ctx.stroke()
+    for k_ in (2, 4, 6):
+        bx_, by_ = math.sin(k_ * 1.3 + (0 if stuck else tt * 4)) * 14, 80 + k_ * 22
+        ctx.new_path(); ctx.move_to(bx_ - 12, by_ - 7); ctx.line_to(bx_ + 12, by_ + 7); ctx.line_to(bx_ + 12, by_ - 7); ctx.line_to(bx_ - 12, by_ + 7); ctx.close_path()
+        col((0.95, 0.3, 0.35)); ctx.fill()
     ctx.restore()
 
 def draw_prop(item, x, y, tt):
@@ -344,6 +360,16 @@ def draw_prop(item, x, y, tt):
         ctx.new_path(); ctx.rectangle(-16, -52, 32, 42); col((1, 0.88, 0.25)); ctx.fill()
         line([(6, -50), (16, -100)], 6, (1, 0.35, 0.45))
         ctx.new_path(); ctx.arc(-14, -70, 14, math.pi * 0.5, math.pi * 1.5); fill_stroke((1, 0.95, 0.4), (0.85, 0.7, 0.1), 3)
+    elif item == "kite":
+        kite_shape(-10, -75, 0.9, -0.15, tt)
+    elif item in ("tree_kite", "tree"):
+        round_tree(0, 0, 1.8, (0.32, 0.66, 0.32))
+        if item == "tree_kite": kite_shape(70, -600, 1.0, 0.5, tt, stuck=True)
+    elif item == "translate_phone":
+        ctx.save(); ctx.rotate(-0.1)
+        rrect(-34, -120, 68, 118, 10); fill_stroke((0.15, 0.15, 0.2), lw=4); rrect(-28, -112, 56, 96, 6); col((1, 1, 1)); ctx.fill()
+        txt("AMIGO", 0, -88, 17, (0.2, 0.45, 0.9)); line([(-16, -72), (16, -72)], 2, (0.6, 0.6, 0.6)); txt("FRIEND", 0, -54, 15, NAVY)
+        ctx.restore()
     elif item == "lost_poster":
         ctx.save(); ctx.rotate(-0.08)
         rrect(-70, -170, 140, 160, 6); fill_stroke((1, 1, 0.96), lw=5)
@@ -1319,8 +1345,8 @@ def kid(who, tt):
     if x < -300 or x > W + 300: return None
     emo, since = emo_at(who, tt); m = speaking(who, tt)
     facing = walking or cfg.get("facing", 1)
-    dance = emo.startswith("dance")
-    bounce = abs(math.sin(tt * 9)) * -14 if walking else (abs(math.sin(tt * 9)) * -30 if dance else 0)
+    dance = emo.startswith("dance"); reach = emo == "reach"
+    bounce = abs(math.sin(tt * 9)) * -14 if walking else (abs(math.sin(tt * 9)) * -30 if dance else abs(math.sin(tt * 7)) * -45 if reach else 0)
     jump = 0
     for ln in lines:
         if ln["who"] == who and ln["emo"] in ("shock", "joy") and 0 <= tt - ln["t0"] < 0.4:
@@ -1363,6 +1389,7 @@ def kid(who, tt):
     sh = top + 45
     wave_a = math.sin(tt * 10) * 0.35
     if dance: arms = [(-2.3 - math.sin(tt * 9) * 0.6, 0.3), (2.3 - math.sin(tt * 9) * 0.6, -0.3)]
+    elif reach: arms = [(-2.95, 0.05), (2.95, -0.05)]
     elif emo == "shock" and lk.get("desk"): arms = [(-2.2, 0.4), (2.2, -0.4)]
     elif emo == "shock": arms = [(-2.5, 0), (2.5, 0)]
     elif emo == "joy": arms = [(-2.6 + wave_a, 0), (2.6 - wave_a, 0)]
@@ -1389,7 +1416,8 @@ def kid(who, tt):
         circle(hx, hy, 22, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
         hands.append((hx, hy))
     item = prop_at(who, tt)
-    if item: draw_prop(item, hands[1][0], hands[1][1], tt)
+    OVER_HEAD = ("kite",)            # props held high are drawn after the head so the head doesn't hide them
+    if item and item not in OVER_HEAD: draw_prop(item, hands[1][0], hands[1][1], tt)
     # head
     tilt = math.sin(tt * 1.7 + len(who)) * 0.04 + (m * 0.05 * math.sin(tt * 12))
     hyc = top - 92 + breath
@@ -1426,7 +1454,7 @@ def kid(who, tt):
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
@@ -1457,6 +1485,7 @@ def kid(who, tt):
             k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
             ellipse(x + s_ * 40 + fx, ey + 28 + k * 60, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
     ctx.restore()
+    if item in OVER_HEAD: draw_prop(item, hands[1][0], hands[1][1], tt)
     if lk.get("desk"):   # school desk in front of the kid (hides the legs, looks like sitting)
         dt = hip - 6
         rrect(x - 150, dt, 300, 30, 8); fill_stroke((0.85, 0.6, 0.32), lw=5)
