@@ -311,6 +311,39 @@ def draw_prop(item, x, y, tt):
         for k_ in range(3): rrect(-16, -22 + k_ * 9, 32, 9, 3); fill_stroke((0.7, 0.7, 0.72), lw=2)
         if item == "bulb_pop":
             for a_ in range(5): circle(math.cos(a_ * 1.3 + tt) * 30, -110 - a_ * 8 - (tt * 30) % 20, 8 + a_ * 2, (0.6, 0.6, 0.62), a=0.5)
+    elif item in ("lemon_stand", "lemon_stand_sold"):
+        ctx.save(); ctx.translate(0, -70)
+        for px in (-185, 185): line([(px, -170), (px, -540)], 12, (0.55, 0.35, 0.2))
+        ctx.new_path(); ctx.move_to(-215, -560); ctx.line_to(215, -560); ctx.line_to(215, -500)
+        for k_ in range(8): ctx.arc(215 - 26.9 - k_ * 53.75, -500, 26.9, 0, math.pi)
+        ctx.close_path(); col((1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        ctx.save(); ctx.new_path(); ctx.rectangle(-215, -560, 430, 90); ctx.clip()
+        for k_ in range(8):
+            if k_ % 2 == 0:
+                ctx.new_path(); ctx.rectangle(-215 + k_ * 53.75, -560, 53.75, 60); ctx.arc(-215 + k_ * 53.75 + 26.9, -500, 26.9, 0, math.pi); col((1, 0.82, 0.2)); ctx.fill()
+        ctx.restore()
+        ctx.new_path(); ctx.move_to(-215, -560); ctx.line_to(215, -560); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        ctx.restore()
+        rrect(-180, -235, 360, 235, 8); fill_stroke((0.95, 0.8, 0.5), lw=6)
+        for k_ in range(1, 4): line([(-180, -235 + k_ * 58), (180, -235 + k_ * 58)], 3, (0.8, 0.62, 0.35))
+        rrect(-205, -262, 410, 32, 8); fill_stroke((0.75, 0.5, 0.28), lw=5)
+        rrect(-135, -200, 270, 110, 12); fill_stroke((1, 1, 0.96), lw=5)
+        txt("LEMONADE", 0, -168, 44, (1, 0.72, 0.1), 6, OUTL); txt("50¢", 0, -118, 38, (0.85, 0.25, 0.2))
+        ctx.new_path(); ctx.move_to(100, -262); ctx.line_to(96, -340); ctx.curve_to(110, -352, 150, -352, 164, -340); ctx.line_to(160, -262); ctx.close_path()
+        fill_stroke((0.85, 0.95, 1.0), lw=4)
+        ctx.new_path(); ctx.rectangle(101, -320, 57, 56); col((1, 0.9, 0.3), 0.9); ctx.fill()
+        circle(130, -298, 12, (1, 0.95, 0.5), (0.9, 0.75, 0.1), 3)
+        for k_, cx_ in enumerate((-150, -110)):
+            rrect(cx_, -300, 30, 38, 5); fill_stroke((0.9, 0.97, 1.0), lw=3)
+        if item == "lemon_stand_sold":
+            ctx.save(); ctx.translate(0, -150); ctx.rotate(-0.12)
+            rrect(-170, -40, 340, 80, 12); fill_stroke((0.9, 0.2, 0.25), (1, 1, 1), 6)
+            txt("SOLD OUT!", 0, 0, 52, (1, 1, 1)); ctx.restore()
+    elif item == "lemonade":
+        rrect(-20, -72, 40, 64, 6); fill_stroke((0.88, 0.96, 1.0), lw=4)
+        ctx.new_path(); ctx.rectangle(-16, -52, 32, 42); col((1, 0.88, 0.25)); ctx.fill()
+        line([(6, -50), (16, -100)], 6, (1, 0.35, 0.45))
+        ctx.new_path(); ctx.arc(-14, -70, 14, math.pi * 0.5, math.pi * 1.5); fill_stroke((1, 0.95, 0.4), (0.85, 0.7, 0.1), 3)
     elif item == "lost_poster":
         ctx.save(); ctx.rotate(-0.08)
         rrect(-70, -170, 140, 160, 6); fill_stroke((1, 1, 0.96), lw=5)
