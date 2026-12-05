@@ -360,6 +360,27 @@ def draw_prop(item, x, y, tt):
         ctx.new_path(); ctx.rectangle(-16, -52, 32, 42); col((1, 0.88, 0.25)); ctx.fill()
         line([(6, -50), (16, -100)], 6, (1, 0.35, 0.45))
         ctx.new_path(); ctx.arc(-14, -70, 14, math.pi * 0.5, math.pi * 1.5); fill_stroke((1, 0.95, 0.4), (0.85, 0.7, 0.1), 3)
+    elif item == "umbrella":
+        line([(0, 0), (0, -270)], 7, (0.35, 0.25, 0.2))
+        arc_line(-16, 0, 16, 0, math.pi, 7, (0.35, 0.25, 0.2))
+        ctx.new_path(); ctx.arc(0, -270, 155, math.pi, 2 * math.pi)
+        ctx.line_to(155, -270)
+        for k_ in range(5):
+            cx_ = 155 - 31 - k_ * 62; ctx.arc_negative(cx_, -270, 31, 0, math.pi)
+        ctx.close_path(); fill_stroke((0.95, 0.35, 0.5), lw=6)
+        for k_ in (-93, -31, 31, 93):
+            ctx.new_path(); ctx.move_to(0, -425); ctx.curve_to(k_ * 0.5, -400, k_ * 0.9, -330, k_, -270); col(OUTL); ctx.set_line_width(3); ctx.stroke()
+        circle(0, -428, 9, (0.35, 0.25, 0.2), OUTL, 3)
+    elif item == "umbrella_closed":
+        ctx.save(); ctx.rotate(0.35)
+        line([(0, 10), (0, -190)], 6, (0.35, 0.25, 0.2))
+        ctx.new_path(); ctx.move_to(0, -200); ctx.line_to(26, -60); ctx.line_to(-26, -60); ctx.close_path(); fill_stroke((0.95, 0.35, 0.5), lw=5)
+        arc_line(-14, 10, 14, 0, math.pi, 6, (0.35, 0.25, 0.2))
+        ctx.restore()
+    elif item == "bus_stop":
+        line([(0, 0), (0, -560)], 14, (0.5, 0.52, 0.58))
+        rrect(-90, -640, 180, 110, 16); fill_stroke((0.2, 0.5, 0.9), lw=6)
+        txt("BUS", 0, -606, 46, (1, 1, 1)); txt("STOP", 0, -556, 34, (1, 1, 1))
     elif item == "kite":
         kite_shape(-10, -75, 0.9, -0.15, tt)
     elif item in ("tree_kite", "tree"):
@@ -499,6 +520,15 @@ while tm < stop:
         if k % 8 == 6: add(bell(880 * 2 ** ([0, 3, 6][(k // 8) % 3] / 12), 1.0, 0.5, 0.018), tm)
     k += 1; tm += beat
 for i_, (a_, md) in enumerate(weathers):
+    if md == "rain":
+        b_ = weathers[i_ + 1][0] if i_ + 1 < len(weathers) else stop
+        nl = int((b_ - a_) * SR)
+        rn = np.diff(rng.normal(0, 1, nl), prepend=0) * 0.5 + np.convolve(rng.normal(0, 1, nl), np.ones(6) / 6, "same")
+        rn *= np.minimum(1, np.arange(nl) / SR / 0.8) * np.minimum(1, (nl - np.arange(nl)) / SR / 0.8)
+        add(rn, a_, 0.06)
+        for _ in range(int((b_ - a_) * 6)):
+            st_ = a_ + rng.uniform(0, b_ - a_); dl = int(0.02 * SR)
+            add(rng.normal(0, 1, dl) * np.exp(-np.arange(dl) / SR / 0.004), st_, 0.08)
     if md != "blizzard": continue
     b_ = weathers[i_ + 1][0] if i_ + 1 < len(weathers) else stop
     nl = int((b_ - a_) * SR)
@@ -944,14 +974,21 @@ def round_tree(x, y, s, c=(0.3, 0.68, 0.32)):
     for dx, dy, r in ((0, -230, 95), (-70, -180, 70), (70, -175, 72), (0, -150, 80)):
         circle(x + dx * s, y + dy * s, r * s - 3, c)
 
-def draw_park(tt, cart=False):
-    g = cairo.LinearGradient(0, 300, 0, 1250); g.add_color_stop_rgb(0, 0.4, 0.72, 1.0); g.add_color_stop_rgb(1, 0.82, 0.94, 1.0)
+def draw_park(tt, cart=False, rain=False):
+    g = cairo.LinearGradient(0, 300, 0, 1250)
+    if rain: g.add_color_stop_rgb(0, 0.45, 0.5, 0.6); g.add_color_stop_rgb(1, 0.68, 0.72, 0.8)
+    else: g.add_color_stop_rgb(0, 0.4, 0.72, 1.0); g.add_color_stop_rgb(1, 0.82, 0.94, 1.0)
     ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
-    ctx.save(); ctx.translate(880, 640); ctx.rotate(tt * 0.3)
-    for i in range(12):
-        ctx.rotate(math.pi / 6); line([(95, 0), (130, 0)], 10, (1, 0.85, 0.3))
-    ctx.restore(); circle(880, 640, 70, (1, 0.88, 0.3), (1, 0.7, 0.2), 6)
-    for (cx_, cy_, s_) in CLOUDS: cloud((cx_ + tt * 12 * s_) % (W + 300) - 200, cy_ + 60, s_)
+    if not rain:
+        ctx.save(); ctx.translate(880, 640); ctx.rotate(tt * 0.3)
+        for i in range(12):
+            ctx.rotate(math.pi / 6); line([(95, 0), (130, 0)], 10, (1, 0.85, 0.3))
+        ctx.restore(); circle(880, 640, 70, (1, 0.88, 0.3), (1, 0.7, 0.2), 6)
+        for (cx_, cy_, s_) in CLOUDS: cloud((cx_ + tt * 12 * s_) % (W + 300) - 200, cy_ + 60, s_)
+    else:
+        for (cx_, cy_, s_) in ((-60, 560, 1.4), (300, 620, 1.2), (650, 540, 1.5), (980, 620, 1.3), (180, 760, 1.0), (820, 760, 1.1)):
+            for dx, dy, r in ((0, 0, 60), (55, -25, 55), (110, 0, 58), (50, 20, 55)):
+                circle(cx_ + dx * s_ + math.sin(tt * 0.2) * 10, cy_ + dy * s_, r * s_, (0.55, 0.58, 0.65))
     for i, x in enumerate(range(-560, W + 600, 170)):
         circle(x, 1170 + (i % 2) * 20, 120, (0.35, 0.62, 0.35))
     ctx.rectangle(-600, 1180, W + 1200, H + 1200); col((0.45, 0.78, 0.38)); ctx.fill()
@@ -1244,7 +1281,7 @@ def draw_bg(sc, tt):
     if sc.startswith("island"): draw_island(tt, sc); return
     if sc == "class_flat": draw_class_flat(tt); return
     if sc.startswith("classroom"): draw_classroom_c(tt, sc.endswith("open")); return
-    if sc.startswith("park"): draw_park(tt, cart=sc == "park_icecream"); return
+    if sc.startswith("park"): draw_park(tt, cart=sc == "park_icecream", rain=sc == "park_rain"); return
     if sc.startswith("forest"): draw_forest(tt, night=sc.endswith("night")); return
     if sc == "bedroom": draw_bedroom(tt); return
     if sc.startswith("globe_view"): draw_globe_view(tt, sc.endswith("leo")); return
@@ -1281,6 +1318,18 @@ def draw_bg(sc, tt):
     ctx.line_to(W + 500, 4000); ctx.line_to(-500, 4000); ctx.close_path(); col(snow); ctx.fill()
     for (sx, sy) in ((150, 1700), (700, 1640), (950, 1800), (400, 1850)):
         ellipse(sx, sy, 120, 20, (0.85, 0.9, 1.0) if not night else (0.6, 0.66, 0.88))
+
+def draw_rain(tt):
+    ctx.set_source_rgba(0.22, 0.27, 0.38, 0.3); ctx.paint()
+    for i in range(140):
+        sp = 1500 + (i % 5) * 120
+        x_ = (i * 97.3 + tt * 60) % (W + 80) - 40; y_ = (i * 211.7 + tt * sp) % (H + 120) - 60
+        line([(x_, y_), (x_ - 10, y_ + 46)], 3, (0.85, 0.9, 1.0), 0.55)
+    for i in range(10):
+        k_ = (tt * 2.2 + i * 0.37) % 1
+        cx_ = (i * 173) % W; cy_ = 1640 + (i * 59) % 260
+        ctx.new_path(); ctx.save(); ctx.translate(cx_, cy_); ctx.scale(10 + k_ * 40, 3 + k_ * 10); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+        col((0.9, 0.95, 1.0), 0.6 * (1 - k_)); ctx.set_line_width(3); ctx.stroke()
 
 def draw_flakes(tt, night, mode="normal"):
     if mode == "none": return
@@ -2260,7 +2309,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "forest", "forest_night")
+INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -2283,6 +2332,7 @@ for fi in frame_list:
             anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
+    if mode_at(weathers, tt) == "rain": draw_rain(tt)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
