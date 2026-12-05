@@ -360,6 +360,34 @@ def draw_prop(item, x, y, tt):
         ctx.new_path(); ctx.rectangle(-16, -52, 32, 42); col((1, 0.88, 0.25)); ctx.fill()
         line([(6, -50), (16, -100)], 6, (1, 0.35, 0.45))
         ctx.new_path(); ctx.arc(-14, -70, 14, math.pi * 0.5, math.pi * 1.5); fill_stroke((1, 0.95, 0.4), (0.85, 0.7, 0.1), 3)
+    elif item in ("smartphone", "phone_call"):
+        ctx.save(); ctx.rotate(-0.12)
+        rrect(-30, -112, 60, 108, 10); fill_stroke((0.15, 0.15, 0.2), lw=4)
+        rrect(-24, -104, 48, 90, 6); col((0.55, 0.8, 1.0) if item == "smartphone" else (0.95, 0.9, 0.8)); ctx.fill()
+        if item == "phone_call":
+            circle(0, -66, 18, (1, 0.84, 0.72), OUTL, 2.5)
+            ctx.new_path(); ctx.arc(0, -70, 19, math.pi * 1.05, math.pi * 1.95); col((0.85, 0.85, 0.88)); ctx.set_line_width(6); ctx.stroke()
+            circle(-6, -68, 2.5, OUTL); circle(6, -68, 2.5, OUTL); arc_line(0, -62, 6, 0.3, math.pi - 0.3, 2, OUTL)
+            ctx.new_path(); ctx.rectangle(-16, -46, 32, 22); col((0.3, 0.45, 0.7)); ctx.fill()
+            circle(14, -26, 5, (0.9, 0.25, 0.25))
+        else:
+            for k_ in range(3):
+                for j_ in range(3): rrect(-18 + j_ * 13, -96 + k_ * 16, 10, 10, 3); col((1, 1, 1), 0.85); ctx.fill()
+        ctx.restore()
+    elif item in ("ball", "soccer_ball"):
+        rot_ = tt * 8
+        circle(0, -30, 30, (1, 1, 1), OUTL, 4)
+        ctx.save(); ctx.translate(0, -30); ctx.rotate(rot_)
+        ctx.new_path()
+        for k_ in range(5): ctx.line_to(math.cos(k_ * 1.2566) * 11, math.sin(k_ * 1.2566) * 11)
+        ctx.close_path(); col(OUTL); ctx.fill()
+        for k_ in range(5):
+            a_ = k_ * 1.2566; ctx.new_path(); ctx.arc(math.cos(a_) * 27, math.sin(a_) * 27, 7, 0, 2 * math.pi); col(OUTL); ctx.fill()
+        ctx.restore()
+    elif item == "soccer_goal":
+        for k_ in range(9): line([(-150 + k_ * 37.5, -300), (-120 + k_ * 34, -20)], 2, (0.85, 0.85, 0.85))
+        for k_ in range(7): line([(-150, -300 + k_ * 45), (150, -300 + k_ * 45)], 2, (0.85, 0.85, 0.85))
+        line([(-150, 0), (-150, -300), (150, -300), (150, 0)], 14, OUTL); line([(-150, 0), (-150, -300), (150, -300), (150, 0)], 8, (1, 1, 1))
     elif item == "umbrella":
         line([(0, 0), (0, -270)], 7, (0.35, 0.25, 0.2))
         arc_line(-16, 0, 16, 0, math.pi, 7, (0.35, 0.25, 0.2))
@@ -974,6 +1002,23 @@ def round_tree(x, y, s, c=(0.3, 0.68, 0.32)):
     for dx, dy, r in ((0, -230, 95), (-70, -180, 70), (70, -175, 72), (0, -150, 80)):
         circle(x + dx * s, y + dy * s, r * s - 3, c)
 
+def draw_field(tt):
+    g = cairo.LinearGradient(0, 300, 0, 1200); g.add_color_stop_rgb(0, 0.4, 0.72, 1.0); g.add_color_stop_rgb(1, 0.82, 0.94, 1.0)
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
+    ctx.save(); ctx.translate(180, 620); ctx.rotate(tt * 0.3)
+    for i in range(12):
+        ctx.rotate(math.pi / 6); line([(85, 0), (118, 0)], 9, (1, 0.85, 0.3))
+    ctx.restore(); circle(180, 620, 62, (1, 0.88, 0.3), (1, 0.7, 0.2), 6)
+    for (cx_, cy_, s_) in CLOUDS: cloud((cx_ + tt * 12 * s_) % (W + 300) - 200, cy_ + 40, s_ * 0.9)
+    for i, x in enumerate(range(-560, W + 600, 150)): circle(x, 1150 + (i % 2) * 18, 105, (0.35, 0.62, 0.35))
+    ctx.rectangle(-600, 1110, W + 1200, 70); col((0.75, 0.75, 0.8)); ctx.fill()
+    for i in range(-600, W + 600, 60): line([(i, 1110), (i, 1180)], 4, (0.6, 0.6, 0.65))
+    line([(-600, 1110), (W + 600, 1110)], 5, (0.6, 0.6, 0.65))
+    ctx.rectangle(-600, 1180, W + 1200, H + 1200); col((0.4, 0.75, 0.35)); ctx.fill()
+    for i in range(-600, W + 600, 180): ctx.rectangle(i, 1180, 90, H + 1200); col((0.45, 0.8, 0.4)); ctx.fill()
+    line([(-600, 1300), (W + 600, 1300)], 8, (1, 1, 1), 0.85)
+    ctx.new_path(); ctx.save(); ctx.translate(400, 1720); ctx.scale(260, 90); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col((1, 1, 1), 0.85); ctx.set_line_width(8); ctx.stroke()
+
 def draw_park(tt, cart=False, rain=False):
     g = cairo.LinearGradient(0, 300, 0, 1250)
     if rain: g.add_color_stop_rgb(0, 0.45, 0.5, 0.6); g.add_color_stop_rgb(1, 0.68, 0.72, 0.8)
@@ -1281,6 +1326,7 @@ def draw_bg(sc, tt):
     if sc.startswith("island"): draw_island(tt, sc); return
     if sc == "class_flat": draw_class_flat(tt); return
     if sc.startswith("classroom"): draw_classroom_c(tt, sc.endswith("open")); return
+    if sc == "field": draw_field(tt); return
     if sc.startswith("park"): draw_park(tt, cart=sc == "park_icecream", rain=sc == "park_rain"); return
     if sc.startswith("forest"): draw_forest(tt, night=sc.endswith("night")); return
     if sc == "bedroom": draw_bedroom(tt); return
@@ -1413,8 +1459,11 @@ def kid(who, tt):
     # legs + shoes
     for s in (-1, 1):
         lift = max(0, math.sin(tt * 9 + (0 if s < 0 else math.pi))) * (18 if walking else 36) if (walking or dance) else 0
-        limb([(x + s * 30, hip), (x + s * 32, base - 25 - lift)], 30, lk["pants"])
-        ellipse(x + s * 34 + facing * 8, base - 14 - lift, 38, 19, lk.get("shoes", (0.3, 0.25, 0.35)), OUTL, 5)
+        kx = 0
+        if emo == "kick" and s == facing:
+            kp = max(0.0, 1 - abs((tt - since) - 0.22) / 0.22); kx = facing * 75 * kp; lift += 50 * kp
+        limb([(x + s * 30, hip), (x + s * 32 + kx, base - 25 - lift)], 30, lk["pants"])
+        ellipse(x + s * 34 + facing * 8 + kx, base - 14 - lift, 38, 19, lk.get("shoes", (0.3, 0.25, 0.35)), OUTL, 5)
     # body
     top = hip - 175 + breath
     rrect(x - 82, top, 164, hip - top + 18, 55); fill_stroke(lk["jacket"])
@@ -1503,7 +1552,7 @@ def kid(who, tt):
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
     for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
@@ -2309,7 +2358,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "forest", "forest_night")
+INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -2341,6 +2390,8 @@ for fi in frame_list:
             elif anchors.get(ln["who"]):
                 ax, ay = anchors[ln["who"]]
                 bubble(ln, tt, ((ax - zx) * zs + CX, (ay - zy) * zs + CY))
+            elif ln["kind"] == "say" and CAST.get(ln["who"], {}).get("offscreen"):   # voice on the phone etc.
+                caption(ln, tt)
     for ln in lines:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:
