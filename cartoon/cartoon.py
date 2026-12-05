@@ -388,6 +388,48 @@ def draw_prop(item, x, y, tt):
         for k_ in range(9): line([(-150 + k_ * 37.5, -300), (-120 + k_ * 34, -20)], 2, (0.85, 0.85, 0.85))
         for k_ in range(7): line([(-150, -300 + k_ * 45), (150, -300 + k_ * 45)], 2, (0.85, 0.85, 0.85))
         line([(-150, 0), (-150, -300), (150, -300), (150, 0)], 14, OUTL); line([(-150, 0), (-150, -300), (150, -300), (150, 0)], 8, (1, 1, 1))
+    elif item in ("sandcastle", "sandcastle_big", "sandcastle_broken"):
+        sand, dk = (0.93, 0.78, 0.5), (0.78, 0.6, 0.35)
+        if item == "sandcastle_broken":
+            for (dx, dy, rx, ry) in ((-90, -20, 80, 30), (20, -28, 90, 40), (110, -18, 60, 26), (-20, -60, 50, 30), (60, -70, 30, 22)):
+                ellipse(dx, dy, rx, ry, sand, OUTL, 4)
+            for (dx, dy) in ((-60, -30), (40, -50), (100, -20)): circle(dx, dy, 5, dk)
+            ctx.save(); ctx.translate(150, -40); ctx.rotate(1.2); line([(0, 0), (0, -70)], 4, (0.4, 0.3, 0.2))
+            ctx.new_path(); ctx.move_to(0, -70); ctx.line_to(36, -58); ctx.line_to(0, -46); ctx.close_path(); col((0.95, 0.3, 0.35)); ctx.fill(); ctx.restore()
+        else:
+            big = item == "sandcastle_big"; sc_ = 1.35 if big else 1.0
+            ctx.save(); ctx.scale(sc_, sc_)
+            rrect(-150, -90, 300, 90, 6); fill_stroke(sand, lw=4)
+            for k_ in range(6): ctx.rectangle(-150 + k_ * 56, -110, 30, 22); fill_stroke(sand, lw=3)
+            for tx_, th_ in ((-110, 150), (110, 150), (0, 210)):
+                rrect(tx_ - 38, -th_, 76, th_ - 80, 6); fill_stroke(sand, lw=4)
+                for k_ in range(3): ctx.rectangle(tx_ - 38 + k_ * 28, -th_ - 18, 18, 20); fill_stroke(sand, lw=3)
+                rrect(tx_ - 12, -th_ + 30, 24, 34, 12); col(dk); ctx.fill()
+            rrect(-28, -64, 56, 64, 28); col(dk); ctx.fill()
+            line([(0, -228), (0, -300)], 4, (0.4, 0.3, 0.2))
+            ctx.new_path(); ctx.move_to(0, -300); ctx.line_to(46, -286); ctx.line_to(0, -272); ctx.close_path(); col((0.95, 0.3, 0.35)); ctx.fill()
+            if big:
+                for (sx_, sy_, c_) in ((-120, -40, (1, 0.6, 0.65)), (-60, -30, (1, 1, 1)), (60, -30, (1, 0.8, 0.5)), (120, -40, (0.7, 0.85, 1)), (0, -150, (1, 0.6, 0.65))):
+                    ctx.new_path(); ctx.arc(sx_, sy_, 12, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(c_, lw=3)
+                line([(110, -150), (110, -200)], 3, (0.4, 0.3, 0.2))
+                ctx.new_path(); ctx.move_to(110, -200); ctx.line_to(140, -192); ctx.line_to(110, -184); ctx.close_path(); col((0.3, 0.6, 0.95)); ctx.fill()
+            ctx.restore()
+    elif item == "beach_ball":
+        rot_ = tt * 10
+        ctx.save(); ctx.translate(0, -40); ctx.rotate(rot_)
+        for k_, c_ in enumerate(((0.95, 0.3, 0.35), (1, 1, 1), (0.3, 0.6, 0.95), (1, 1, 1), (1, 0.85, 0.2), (1, 1, 1))):
+            ctx.new_path(); ctx.move_to(0, 0); ctx.arc(0, 0, 40, k_ * math.pi / 3, (k_ + 1) * math.pi / 3); ctx.close_path(); col(c_); ctx.fill()
+        circle(0, 0, 40, None, OUTL, 4); circle(0, 0, 8, (1, 1, 1), OUTL, 3)
+        ctx.restore()
+    elif item == "ribbon":
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(s_ * 8, -40); ctx.line_to(s_ * 26, 10); ctx.line_to(s_ * 14, 0); ctx.line_to(s_ * 4, 14); ctx.close_path(); fill_stroke((0.25, 0.45, 0.9), lw=3)
+        ctx.new_path()
+        for k_ in range(16):
+            a_ = k_ / 16 * 2 * math.pi; r_ = 40 if k_ % 2 else 32
+            ctx.line_to(math.cos(a_) * r_, -60 + math.sin(a_) * r_)
+        ctx.close_path(); fill_stroke((0.3, 0.55, 0.95), lw=3)
+        circle(0, -60, 22, (1, 0.85, 0.25), OUTL, 3); txt("1", 0, -60, 26, OUTL)
     elif item == "umbrella":
         line([(0, 0), (0, -270)], 7, (0.35, 0.25, 0.2))
         arc_line(-16, 0, 16, 0, math.pi, 7, (0.35, 0.25, 0.2))
@@ -1140,6 +1182,18 @@ def draw_island(tt, sc):
         ellipse(sx, sy, 60, 10, (0.92, 0.78, 0.52))
     for (sx, sy, c) in ((260, 1760, (1, 0.6, 0.65)), (830, 1640, (1, 0.9, 0.95))):
         ctx.new_path(); ctx.arc(sx, sy, 16, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(c, lw=3)
+    if sc == "beach":                      # summer beach: umbrella + towel instead of the wreck
+        line([(930, 1470), (980, 1150)], 10, (0.45, 0.3, 0.2))
+        ctx.new_path(); ctx.move_to(800, 1190); ctx.curve_to(860, 1060, 1100, 1060, 1160, 1150); ctx.close_path(); fill_stroke((1, 1, 1), lw=5)
+        for k_, c_ in enumerate(((0.95, 0.3, 0.35), (0.3, 0.6, 0.95), (0.95, 0.3, 0.35))):
+            ctx.save(); ctx.new_path(); ctx.move_to(800, 1190); ctx.curve_to(860, 1060, 1100, 1060, 1160, 1150); ctx.close_path(); ctx.clip()
+            ctx.new_path(); ctx.move_to(980, 1060); ctx.line_to(820 + k_ * 130, 1200); ctx.line_to(880 + k_ * 130, 1200); ctx.close_path(); col(c_); ctx.fill(); ctx.restore()
+        ctx.save(); ctx.translate(140, 1500); ctx.rotate(-0.08)
+        rrect(-110, -26, 220, 52, 8); fill_stroke((1, 0.85, 0.3), lw=4)
+        for k_ in range(4): ctx.rectangle(-110 + k_ * 55 + 10, -26, 22, 52); col((0.95, 0.45, 0.3)); ctx.fill()
+        ctx.restore()
+        palm(80, 1420, 1.0, tt, 1)
+        return
     # wrecked boat
     ctx.save(); ctx.translate(990, 1450); ctx.rotate(0.18)
     ctx.new_path(); ctx.move_to(-170, -40); ctx.line_to(170, -40); ctx.line_to(120, 40); ctx.line_to(-120, 40); ctx.close_path()
@@ -1323,7 +1377,7 @@ def draw_bg(sc, tt):
         line([(690, 1480), (720, 1430)], 5, (0.3, 0.6, 0.3)); circle(722, 1425, 12, (0.95, 0.4, 0.5))
         return
     if sc == "shop": draw_shop(tt); return
-    if sc.startswith("island"): draw_island(tt, sc); return
+    if sc.startswith("island") or sc == "beach": draw_island(tt, sc); return
     if sc == "class_flat": draw_class_flat(tt); return
     if sc.startswith("classroom"): draw_classroom_c(tt, sc.endswith("open")); return
     if sc == "field": draw_field(tt); return
@@ -2358,7 +2412,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "forest", "forest_night")
+INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
