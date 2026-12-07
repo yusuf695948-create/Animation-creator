@@ -59,7 +59,7 @@ def tts(who, text, lang=None):
     return sf.read(fn)[0]
 
 # ------------------------------------------------------------------ timeline
-t = 0.5
+t = getattr(ep, "START_T", 0.5)
 lines, moves = [], {k: [] for k in CAST}
 props = {k: [] for k in CAST}
 emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
@@ -355,6 +355,24 @@ def draw_prop(item, x, y, tt):
             ctx.save(); ctx.translate(0, -150); ctx.rotate(-0.12)
             rrect(-170, -40, 340, 80, 12); fill_stroke((0.9, 0.2, 0.25), (1, 1, 1), 6)
             txt("SOLD OUT!", 0, 0, 52, (1, 1, 1)); ctx.restore()
+    elif item in ("sandwich", "sandwich_half"):
+        ctx.save(); ctx.rotate(-0.15)
+        wd = 84 if item == "sandwich" else 46; x0 = -wd / 2
+        rrect(x0, -40, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
+        ctx.new_path(); ctx.move_to(x0 - 4, -26)
+        for k_ in range(6): ctx.line_to(x0 + k_ * wd / 5, -20 + (5 if k_ % 2 else -3))
+        col((0.35, 0.75, 0.3)); ctx.set_line_width(6); ctx.stroke()
+        rrect(x0 + 2, -26, wd - 4, 8, 3); col((0.95, 0.35, 0.3)); ctx.fill()
+        rrect(x0, -18, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
+        ctx.restore()
+    elif item == "big_check":
+        ctx.save(); ctx.rotate(-0.05)
+        rrect(-150, -20, 300, 150, 8); fill_stroke((0.94, 0.98, 0.92), (0.15, 0.4, 0.2), 6)
+        rrect(-140, -10, 280, 130, 4); col((0.15, 0.4, 0.2)); ctx.set_line_width(2); ctx.stroke()
+        txt("PAY TO: SUNNY HILLS SCHOOL", 0, 14, 17, (0.15, 0.4, 0.2))
+        txt("$100,000", 0, 58, 50, (0.1, 0.3, 0.15))
+        txt("FOR: A NEW PLAYGROUND", 0, 100, 16, (0.15, 0.4, 0.2))
+        ctx.restore()
     elif item == "lemonade":
         rrect(-20, -72, 40, 64, 6); fill_stroke((0.88, 0.96, 1.0), lw=4)
         ctx.new_path(); ctx.rectangle(-16, -52, 32, 42); col((1, 0.88, 0.25)); ctx.fill()
@@ -609,6 +627,15 @@ for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "boom":
+        tt_ = np.arange(int(1.2 * SR)) / SR
+        add(np.sin(2 * np.pi * (40 + 80 * np.exp(-tt_ / 0.08)) * tt_) * np.exp(-tt_ / 0.35) * 0.7, st)
+        add(rng.normal(0, 1, len(tt_)) * np.exp(-tt_ / 0.05) * 0.2, st)
+    if kind == "rewind":
+        tt_ = np.arange(int(0.9 * SR)) / SR
+        f_ = 1400 * np.exp(-tt_ * 2.2) + 200
+        add(np.sin(2 * np.pi * np.cumsum(f_) / SR) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 18 * tt_))) * 0.1, st)
+        add(np.convolve(rng.normal(0, 1, len(tt_)), np.ones(12) / 12, "same") * np.sin(np.pi * tt_ / 0.9) * 0.25, st)
     if kind == "applause":
         nl = int(3.2 * SR); clap = np.zeros(nl)
         for _ in range(900):

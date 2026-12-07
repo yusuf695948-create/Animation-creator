@@ -23,5 +23,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   speech bubbles, caption box). The owner rejected the simple "toon" explainer look — do not use `kind="toon"`.
   Only well-documented facts, listed at the top of the episode.
 
+- **Retention recipe for KIDS-CLUB (owner says views are low):** cold open — the first frame already shows the payoff
+  (`START_T = 0.0`, props/emotions set at t=0), narrator hook line in the first second, then `SFX("rewind")` +
+  `("year", None, "1 DAY EARLIER", {})`; a twist (stranger is a millionaire, etc.); fast cuts on every line (`CUT`),
+  `GAP_SAY = 0.15`, `BIGCAP = True`, reveal sounds (`boom`, `magic`), a funny comeback line at the end; 30–35 s.
+  Example: `episodes/kc_millionaire.py`. Ask the owner for "Viewed vs swiped away" stats to judge what works.
+
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.
