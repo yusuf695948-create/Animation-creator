@@ -382,6 +382,24 @@ def draw_prop(item, x, y, tt):
         rrect(x0 + 2, -26, wd - 4, 8, 3); col((0.95, 0.35, 0.3)); ctx.fill()
         rrect(x0, -18, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
         ctx.restore()
+    elif item == "banana_peel":
+        for k_, a_ in enumerate((-0.9, -0.1, 0.7)):
+            ctx.save(); ctx.translate(0, -8); ctx.rotate(a_)
+            ctx.new_path(); ctx.move_to(-10, 0); ctx.curve_to(-14, 30, 0, 52, 8, 56); ctx.curve_to(12, 40, 12, 20, 10, 0); ctx.close_path()
+            fill_stroke((1, 0.88, 0.25), lw=3); ctx.restore()
+        ellipse(0, -10, 16, 12, (1, 0.92, 0.4), OUTL, 3); line([(0, -20), (4, -34)], 5, (0.45, 0.35, 0.2))
+    elif item == "water_splash":
+        ctx.new_path()
+        for k_ in range(14):
+            a_ = k_ / 14 * 2 * math.pi; r_ = 95 if k_ % 2 else 60
+            ctx.line_to(math.cos(a_) * r_, math.sin(a_) * r_ * 0.8)
+        ctx.close_path(); col((0.45, 0.75, 1.0), 0.85); ctx.fill_preserve(); col((0.2, 0.45, 0.85)); ctx.set_line_width(4); ctx.stroke()
+        for k_ in range(8):
+            a_ = k_ * 0.8 + 0.3; d_ = 120 + (tt * 200) % 60
+            ellipse(math.cos(a_) * d_, math.sin(a_) * d_ * 0.8 + 20, 9, 14, (0.45, 0.75, 1.0), a=0.9)
+    elif item == "water_balloon":
+        ctx.new_path(); ctx.arc(0, -40, 26, 0, 2 * math.pi); fill_stroke((0.35, 0.65, 1.0), lw=3)
+        circle(-8, -50, 6, (1, 1, 1), a=0.7); line([(0, -14), (0, -6)], 4, (0.3, 0.55, 0.9))
     elif item == "garlic_bread":
         ctx.save(); ctx.rotate(-0.25)
         rrect(-70, -46, 140, 40, 20); fill_stroke((0.88, 0.62, 0.3), lw=4)
@@ -1663,7 +1681,15 @@ def kid(who, tt):
         ellipse(x + s * 34 + facing * 8 + kx, base - 14 - lift, 38, 19, lk.get("shoes", (0.3, 0.25, 0.35)), OUTL, 5)
     # body
     top = hip - 175 + breath
+    if lk.get("back_cape"):
+        sw_ = math.sin(tt * 3) * 12
+        ctx.new_path(); ctx.move_to(x - 70, top + 20); ctx.line_to(x + 70, top + 20)
+        ctx.curve_to(x + 120, top + 120, x + 150 + sw_, hip + 40, x + 135 + sw_, base - 40)
+        ctx.line_to(x - 135 + sw_, base - 40); ctx.curve_to(x - 150 + sw_, hip + 40, x - 120, top + 120, x - 70, top + 20); ctx.close_path()
+        fill_stroke(lk["back_cape"], lw=6)
     rrect(x - 82, top, 164, hip - top + 18, 55); fill_stroke(lk["jacket"])
+    if lk.get("emblem"):
+        circle(x + facing * 6, top + 75, 34, (0.1, 0.1, 0.12), OUTL, 4); star(x + facing * 6, top + 75, 26, lk["emblem"], 1.0, -math.pi / 2)
     line([(x + facing * 6, top + 30), (x + facing * 6, hip + 5)], 4, tuple(v * 0.7 for v in lk["jacket"]))
     if lk.get("patch"):
         rrect(x - facing * 45 - 18, top + 90, 36, 32, 6); fill_stroke(lk["patch"], lw=4)
@@ -1728,7 +1754,13 @@ def kid(who, tt):
             ctx.new_path(); ctx.move_to(x + s_ * 30, top + 30); ctx.line_to(x + s_ * 175, hyc - 70); ctx.line_to(x + s_ * 120, top + 70); ctx.close_path()
             fill_stroke(lk["cape"], lw=5)
             ctx.new_path(); ctx.move_to(x + s_ * 45, top + 30); ctx.line_to(x + s_ * 150, hyc - 40); ctx.line_to(x + s_ * 110, top + 50); ctx.close_path()
-            col((0.75, 0.08, 0.15)); ctx.fill()
+            col(lk.get("cape_in", (0.75, 0.08, 0.15))); ctx.fill()
+    if lk.get("ruff"):
+        ctx.new_path()
+        for k_ in range(17):
+            a_ = math.pi * (k_ / 16); r_ = 120 if k_ % 2 == 0 else 85
+            ctx.line_to(x - math.cos(a_) * r_ * 1.25, top + 18 + math.sin(a_) * r_ * 0.45)
+        ctx.close_path(); fill_stroke(lk["ruff"], lw=4)
     if lk.get("wolf"):
         for s_ in (-1, 1):
             ctx.new_path(); ctx.move_to(x + s_ * 30, hyc - 95); ctx.line_to(x + s_ * 100, hyc - 200); ctx.line_to(x + s_ * 108, hyc - 50); ctx.close_path(); fill_stroke(lk["wolf"], lw=5)
@@ -1790,10 +1822,41 @@ def kid(who, tt):
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
     femo = {"kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
-    brows(x, ey, femo, facing)
-    for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
+    if lk.get("clown"):
+        for s_ in (-1, 1):
+            ex_ = x + s_ * 40 + fx
+            ctx.new_path(); ctx.move_to(ex_, ey - 58); ctx.line_to(ex_ + 26, ey); ctx.line_to(ex_, ey + 58); ctx.line_to(ex_ - 26, ey); ctx.close_path()
+            col(lk["clown"]); ctx.fill()
+        arc_line(x + fx * 1.2, hyc + 30, 52, math.pi * 0.12, math.pi * 0.88, 16, (0.85, 0.1, 0.15))
+    if lk.get("domino"):
+        rrect(x + fx - 100, ey - 34, 200, 62, 28); fill_stroke(lk["domino"], lw=4)
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(x + fx + s_ * 98, ey - 20); ctx.line_to(x + fx + s_ * 125, ey - 40); ctx.line_to(x + fx + s_ * 100, ey + 6); ctx.close_path(); col(lk["domino"]); ctx.fill()
+    if not lk.get("hollow_eyes"): brows(x, ey, femo, facing)
+    if lk.get("hollow_eyes"):
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 40 + fx, ey + 2); ctx.rotate(s_ * 0.25); ctx.scale(24, 30); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+            col((0.06, 0.05, 0.06)); ctx.fill()
+    else:
+        for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
+    if lk.get("cyborg"):
+        sd = -facing
+        ctx.save(); ctx.new_path(); ctx.arc(x, hyc, 107, 0, 2 * math.pi); ctx.clip()
+        ctx.new_path(); ctx.move_to(x + fx, hyc - 120); ctx.line_to(x + fx + sd * 15, hyc + 120); ctx.line_to(x + sd * 130, hyc + 120); ctx.line_to(x + sd * 130, hyc - 120); ctx.close_path()
+        col((0.68, 0.7, 0.75)); ctx.fill()
+        for k_ in range(4): circle(x + sd * (35 + (k_ % 2) * 40), hyc - 60 + k_ * 40, 5, (0.45, 0.47, 0.52))
+        ctx.restore(); circle(x, hyc, 110, None, OUTL, 6)
+        line([(x + fx, hyc - 110), (x + fx + sd * 15, hyc + 108)], 4)
+        rrect(x + fx - 95, ey - 24, 190, 46, 16); fill_stroke((0.08, 0.08, 0.1), lw=4)
+        line([(x + fx - 10, ey - 8), (x + fx + 10, ey - 8)], 5)
+        gl = 0.7 + 0.3 * math.sin(tt * 8)
+        circle(x + sd * 40 + fx, ey - 1, 16, (1, 0.15, 0.1), a=0.4 * gl); circle(x + sd * 40 + fx, ey - 1, 8, (1, 0.2 + 0.5 * gl, 0.2))
+    if lk.get("doll"):
+        line([(x - 40 + fx, ey + 28), (x - 52 + fx, ey + 50), (x - 40 + fx, ey + 66), (x - 54 + fx, ey + 86)], 4)
     if not lk.get("ninja") and not lk.get("no_blush"):
         for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
+    if lk.get("doll"):
+        for s in (-1, 1): circle(x + s * 72 + fx, hyc + 46, 17, (0.95, 0.35, 0.4), a=0.85)
     arc_line(x + fx * 1.3, hyc + 34, 8, 0.2, math.pi - 0.2, 4)
     if lk.get("beard"):
         ctx.new_path(); ctx.arc(x, hyc + 5, 112, 0.1 * math.pi, 0.9 * math.pi)
@@ -1807,7 +1870,24 @@ def kid(who, tt):
         ctx.new_path(); ctx.move_to(x + fx - 40, hyc + 52); ctx.curve_to(x + fx - 30, hyc + 30, x + fx - 5, hyc + 34, x + fx, hyc + 42)
         ctx.curve_to(x + fx + 5, hyc + 34, x + fx + 30, hyc + 30, x + fx + 40, hyc + 52)
         ctx.curve_to(x + fx + 20, hyc + 50, x + fx, hyc + 52, x + fx - 40, hyc + 52); fill_stroke(lk["mustache"], lw=3)
-    if not lk.get("ninja"): mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
+    if lk.get("hollow_eyes"):
+        if m > 0.08: ellipse(x + fx * 1.2, hyc + 64, 14, 4 + m * 10, (0.15, 0.1, 0.1))
+        else: line([(x + fx * 1.2 - 20, hyc + 66), (x + fx * 1.2 + 20, hyc + 64)], 4)
+    elif lk.get("doll") and m < 0.08:
+        line([(x + fx - 24, hyc + 64), (x + fx + 24, hyc + 64)], 4)
+        for k_ in range(5): line([(x + fx - 20 + k_ * 10, hyc + 56), (x + fx - 20 + k_ * 10, hyc + 72)], 3)
+    elif not lk.get("ninja"): mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
+    if lk.get("clown"):
+        circle(x + fx * 1.3, hyc + 32, 19, (0.9, 0.1, 0.15), OUTL, 4); circle(x + fx * 1.3 - 6, hyc + 26, 5, (1, 0.6, 0.6))
+    if lk.get("ghost_hair"):
+        hc = lk["ghost_hair"]
+        ex_open = x + facing * 40 + fx
+        ctx.new_path(); ctx.move_to(x - 118, hyc - 10); ctx.curve_to(x - 118, hyc - 150, x + 118, hyc - 150, x + 118, hyc - 10)
+        ctx.line_to(x + 122, hyc + 190); ctx.line_to(x + 85, hyc + 190); ctx.line_to(x + 80, hyc + 20)
+        ctx.line_to(ex_open + facing * 34, hyc - 30); ctx.line_to(ex_open - facing * 34, hyc - 30)
+        ctx.line_to(ex_open - facing * 30, hyc + 50); ctx.line_to(x - facing * 10, hyc + 175); ctx.line_to(x - 122, hyc + 190); ctx.close_path()
+        col(hc); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        for k_ in range(6): line([(x - 100 + k_ * 22, hyc - 60), (x - 104 + k_ * 22, hyc + 150)], 2, (0.2, 0.2, 0.25))
     if lk.get("fangs"):
         mx_, my_ = x + fx * 1.2, hyc + 60
         for s_ in (-1, 1):

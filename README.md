@@ -121,4 +121,7 @@ Use our own characters — not the reference channel's (e.g. no bald guy in a ye
 Card characters are normal kids with `card=True, x=0` (drawn only inside the reels). Steps:
 `("spin", None, None, {"row": "top", "to": idx, "dur": 3.3, "start": 2.0})`, `("spinwait", None, None, {"row": "top"})`.
 Ticks and a landing hit are added automatically. Monster looks for kids: `cape`, `fangs`, `wolf`, `mummy`, `snakes`,
-`stitches`, `ninja` (+`band`), `no_blush`. Use folklore monsters and our own characters only — never film/TV characters.
+`stitches`, `ninja` (+`band`), `no_blush`. Archetype looks (round 2, `episodes/kc_slots_clown.py`): `clown` (+`ruff`),
+`hollow_eyes` (white-mask man), `ghost_hair`, `doll`, `domino` + `back_cape` + `emblem` (night hero), `cyborg`.
+Props: `banana_peel`, `water_balloon`, `water_splash`, `garlic_bread`.
+Use folklore monsters, generic archetypes and our own characters only — never film/TV characters.
