@@ -115,3 +115,10 @@ sad, confused, think, worried_think, point, shrug, dance, dance_shock, dance_wor
 Scenes: `space` (big planet, `PLANET_COLOR`, `PLANET_AT`), `orbit` (Sun/Earth/Neptune + years counter), `town_old` (1500s square).
 Step `("track", None, None, {"name": "nep", "to": 1.0, "dur": 9})` animates values used by scenes (`spin`, `earth`, `nep`, `years`, `stage`).
 Use our own characters — not the reference channel's (e.g. no bald guy in a yellow dotted shirt). List the facts at the top of each episode.
+
+## Slot machine "Who's after you / who's your bodyguard" (KIDS-CLUB)
+`episodes/kc_slots_vampire.py`. Scene `slots`; episode defines `SLOT_ROWS` (name, label, color, y, cards, names).
+Card characters are normal kids with `card=True, x=0` (drawn only inside the reels). Steps:
+`("spin", None, None, {"row": "top", "to": idx, "dur": 3.3, "start": 2.0})`, `("spinwait", None, None, {"row": "top"})`.
+Ticks and a landing hit are added automatically. Monster looks for kids: `cape`, `fangs`, `wolf`, `mummy`, `snakes`,
+`stitches`, `ninja` (+`band`), `no_blush`. Use folklore monsters and our own characters only — never film/TV characters.

@@ -29,5 +29,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   `GAP_SAY = 0.15`, `BIGCAP = True`, reveal sounds (`boom`, `magic`), a funny comeback line at the end; 30–35 s.
   Example: `episodes/kc_millionaire.py`. Ask the owner for "Viewed vs swiped away" stats to judge what works.
 
+- "Who's after you / bodyguard" slot format (`episodes/kc_slots_vampire.py`): only public-domain folklore monsters
+  (vampire, werewolf, mummy, zombie, Medusa, ghost…) and our own characters — never Michael Myers, Pennywise, Kevin, Batman etc.
+
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.

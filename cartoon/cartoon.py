@@ -66,7 +66,20 @@ emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
-timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}
+timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}
+SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
+SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
+def spin_params(row):
+    t0_, d_, to_, p0_ = spins[row]; n_ = SLOT_N[row]
+    pend = to_ + n_ * math.ceil((p0_ + 3 * n_ - to_) / n_)
+    return t0_, d_, p0_, pend
+def spin_pos(row, tt):
+    if row not in spins: return 0.0
+    t0_, d_, p0_, pend = spin_params(row)
+    if tt <= t0_: return p0_
+    if tt >= t0_ + d_: return pend
+    k_ = (tt - t0_) / d_
+    return p0_ + (pend - p0_) * (1 - (1 - k_) ** 3)
 chapters = []; weathers = [(0, getattr(ep, "WEATHER", "normal"))]; musics = [(0, getattr(ep, "MUSIC0", "normal"))]
 for kind, who, text, ex in SCRIPT:
     if "zoom" in ex:
@@ -86,6 +99,10 @@ for kind, who, text, ex in SCRIPT:
         sfx.append((t - 0.3, "magic"))
         lines.append(dict(t0=t, t1=t + dur, who="rules", text=text, clip=clip, kind="rule", emo="normal", n=ex["n"]))
         t += dur + 1.6
+    elif kind == "spin":
+        spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
+    elif kind == "spinwait":
+        t0_, d_, _, _ = spins[ex["row"]]; t = max(t, t0_ + d_ + ex.get("after", 0.15))
     elif kind == "focus":
         focus.append((t + ex.get("delay", 0.0), ex["who"]))
     elif kind == "sfx":
@@ -365,6 +382,14 @@ def draw_prop(item, x, y, tt):
         rrect(x0 + 2, -26, wd - 4, 8, 3); col((0.95, 0.35, 0.3)); ctx.fill()
         rrect(x0, -18, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
         ctx.restore()
+    elif item == "garlic_bread":
+        ctx.save(); ctx.rotate(-0.25)
+        rrect(-70, -46, 140, 40, 20); fill_stroke((0.88, 0.62, 0.3), lw=4)
+        rrect(-62, -42, 124, 18, 9); col((1, 0.88, 0.5)); ctx.fill()
+        for (dx, dy) in ((-40, -34), (-10, -30), (20, -36), (45, -31)): circle(dx, dy, 4, (0.3, 0.6, 0.25))
+        ctx.restore()
+        circle(48, -64, 18, (0.98, 0.96, 0.9), OUTL, 3); line([(48, -82), (52, -94)], 3, (0.4, 0.6, 0.3))
+        for k_ in (-8, 8): line([(48 + k_, -78), (48 + k_ * 0.6, -50)], 2, (0.8, 0.78, 0.7))
     elif item == "lunchbox":
         rrect(-48, -70, 96, 64, 12); fill_stroke((1, 0.6, 0.75), lw=4)
         arc_line(0, -70, 24, math.pi, 2 * math.pi, 6, OUTL)
@@ -713,6 +738,19 @@ for (a, b, x0, x1) in [m for mv in moves.values() for m in mv]:
 if hope_t:
     for i, semi in enumerate([0, 4, 7, 12]):
         add(bell(261.63 * 2 ** (semi / 12), 2.5, 0.9, 0.08), hope_t + i * 0.09)
+for row_ in spins:
+    t0_, d_, p0_, pend = spin_params(row_)
+    last = math.floor(p0_ + 0.5)
+    for k_ in range(1, int(d_ * 500) + 1):
+        tt_ = t0_ + k_ / 500
+        cur = math.floor(spin_pos(row_, tt_) + 0.5)
+        if cur != last:
+            nl = int(0.025 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.004), tt_, 0.18)
+            add(bell(2400, 0.05, 0.01, 0.05), tt_); last = cur
+    te_ = t0_ + d_
+    tt_ = np.arange(int(1.0 * SR)) / SR
+    add(np.sin(2 * np.pi * (45 + 90 * np.exp(-tt_ / 0.06)) * tt_) * np.exp(-tt_ / 0.3) * 0.6, te_)
+    for i_, f_ in enumerate((784, 988, 1175)): add(bell(f_, 1.0, 0.35, 0.07), te_ + i_ * 0.05)
 audio = np.tanh(audio * 1.1) * 0.9
 with wave.open(OUT + ".wav", "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR)
@@ -1359,6 +1397,55 @@ def draw_town_old(tt):
             col([(0.9, 0.3, 0.3), (1, 0.85, 0.3), (0.3, 0.6, 0.9)][k_ % 3]); ctx.fill()
         line([(580, 1100), (1100, 1100)], 4, TOUT)
 
+def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
+    cw, ch = 330 * sc_, 410 * sc_
+    x0, y0 = cx - cw / 2, cy - ch / 2 - 20 * sc_
+    rrect(x0 + 8, y0 + 10, cw, ch, 30 * sc_); col((0, 0, 0), 0.35); ctx.fill()
+    rrect(x0, y0, cw, ch, 30 * sc_); col((0.13, 0.12, 0.2)); ctx.fill()
+    ctx.save(); rrect(x0, y0, cw, ch, 30 * sc_); ctx.clip()
+    g = cairo.RadialGradient(cx, cy - 20 * sc_, 10, cx, cy - 20 * sc_, 200 * sc_)
+    g.add_color_stop_rgba(0, *rc, 0.55 if center else 0.25); g.add_color_stop_rgba(1, *rc, 0); ctx.set_source(g); ctx.paint()
+    ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(0.95 * sc_, 0.95 * sc_); ctx.translate(0, -(GROUND - 372))
+    kid(who, tt); ctx.restore()
+    ctx.restore()
+    pulse = 1 + (0.08 * math.sin(tt * 10) if landed else 0)
+    rrect(x0, y0, cw, ch, 30 * sc_); col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width((9 if center else 4) * pulse); ctx.stroke()
+    lw_ = cw - 24 * sc_
+    rrect(cx - lw_ / 2, y0 + ch - 64 * sc_, lw_, 52 * sc_, 12 * sc_); col((0.05, 0.05, 0.09), 0.92); ctx.fill_preserve()
+    col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width(3); ctx.stroke()
+    fs_ = min(36 * sc_, 36 * sc_ * (lw_ - 16) / max(1, text_w(name, 36 * sc_)))
+    txt(name, cx, y0 + ch - 38 * sc_, fs_, rc if center else (0.7, 0.7, 0.78))
+    if not center:
+        rrect(x0, y0, cw, ch, 30 * sc_); col((0.02, 0.02, 0.06), 0.45); ctx.fill()
+
+def draw_slots(tt):
+    g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, 0.05, 0.04, 0.1); g.add_color_stop_rgb(1, 0.09, 0.05, 0.14)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    for row in SLOT_ROWS:
+        rc = row["color"]; cy = row["y"]; name = row["name"]
+        ctx.rectangle(-800, cy - 250, W + 1600, 495); col(tuple(v * 0.16 for v in rc)); ctx.fill()
+        for yy in (cy - 250, cy + 245): line([(-800, yy), (W + 800, yy)], 6, rc)
+        for k_ in range(12):
+            on = (int(tt * 6) + k_) % 2 == 0
+            circle(40 + k_ * 91, cy - 228, 6, rc if on else tuple(v * 0.4 for v in rc))
+        ctx.new_path(); ctx.move_to(540 - 50, cy - 250); ctx.line_to(540 + 50, cy - 250); ctx.line_to(540 + 190, cy + 200); ctx.line_to(540 - 190, cy + 200); ctx.close_path()
+        col(rc, 0.18); ctx.fill()
+        w_ = text_w(row["label"], 58) + 90
+        rrect(540 - w_ / 2, cy - 300, w_, 88, 14); col((0.04, 0.04, 0.08)); ctx.fill_preserve(); col(rc); ctx.set_line_width(6); ctx.stroke()
+        txt(row["label"], 540, cy - 256, 58, rc)
+        pos = spin_pos(name, tt); n_ = len(row["cards"])
+        landed = name in spins and tt >= spins[name][0] + spins[name][1]
+        base = int(math.floor(pos))
+        order = sorted(range(base - 2, base + 4), key=lambda i: -abs(i - pos))
+        for i in order:
+            d = i - pos
+            if abs(d) > 1.75: continue
+            sc_ = 1.0 - 0.2 * min(1, abs(d))
+            slot_card(540 + d * 375, cy + 10, sc_, row["cards"][i % n_], row["names"][i % n_], rc, abs(d) < 0.5, landed and abs(d) < 0.5, tt)
+        if landed and tt - (spins[name][0] + spins[name][1]) < 0.5:
+            k_ = (tt - (spins[name][0] + spins[name][1])) / 0.5
+            ctx.rectangle(-800, cy - 250, W + 1600, 495); col((1, 1, 1), 0.35 * (1 - k_)); ctx.fill()
+
 def year_at(tt):
     y_ = None
     for (a_, v_) in years:
@@ -1403,6 +1490,7 @@ def draw_lab(tt, dark):
     line([(-700, 1400), (W + 700, 1400)], 8, c_((0.3, 0.2, 0.12)))
 
 def draw_bg(sc, tt):
+    if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
     if sc == "town_old": draw_town_old(tt); return
@@ -1635,6 +1723,28 @@ def kid(who, tt):
             circle(x + s * 118, hyc + 25, 40, hair, OUTL, 5)
             circle(x + s * 95, hyc + 10, 12, lk.get("bow", (1, 0.4, 0.6)), OUTL, 4)
     if lk.get("hair_style") == "bun": circle(x + 10, hyc - 120, 44, hair, OUTL, 5)
+    if lk.get("cape"):
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(x + s_ * 30, top + 30); ctx.line_to(x + s_ * 175, hyc - 70); ctx.line_to(x + s_ * 120, top + 70); ctx.close_path()
+            fill_stroke(lk["cape"], lw=5)
+            ctx.new_path(); ctx.move_to(x + s_ * 45, top + 30); ctx.line_to(x + s_ * 150, hyc - 40); ctx.line_to(x + s_ * 110, top + 50); ctx.close_path()
+            col((0.75, 0.08, 0.15)); ctx.fill()
+    if lk.get("wolf"):
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(x + s_ * 30, hyc - 95); ctx.line_to(x + s_ * 100, hyc - 200); ctx.line_to(x + s_ * 108, hyc - 50); ctx.close_path(); fill_stroke(lk["wolf"], lw=5)
+            ctx.new_path(); ctx.move_to(x + s_ * 55, hyc - 90); ctx.line_to(x + s_ * 95, hyc - 165); ctx.line_to(x + s_ * 98, hyc - 75); ctx.close_path(); col((0.9, 0.65, 0.65)); ctx.fill()
+            ctx.new_path(); ctx.move_to(x + s_ * 98, hyc - 5); ctx.line_to(x + s_ * 140, hyc + 18); ctx.line_to(x + s_ * 108, hyc + 35); ctx.line_to(x + s_ * 138, hyc + 58)
+            ctx.line_to(x + s_ * 92, hyc + 72); ctx.close_path(); fill_stroke(lk["wolf"], lw=4)
+    if lk.get("snakes"):
+        for k_ in range(7):
+            a_ = math.pi * (1.02 + k_ * 0.16)
+            bx_, by_ = x + math.cos(a_) * 90, hyc + math.sin(a_) * 90
+            ex_, ey_ = x + math.cos(a_) * 168, hyc + math.sin(a_) * 168 + math.sin(tt * 4 + k_) * 9
+            mid = ((bx_ + ex_) / 2 + math.sin(k_ * 1.7) * 26, (by_ + ey_) / 2 + math.cos(k_ * 1.3) * 18)
+            line([(bx_, by_), mid, (ex_, ey_)], 30, OUTL); line([(bx_, by_), mid, (ex_, ey_)], 19, lk["snakes"])
+            circle(ex_, ey_, 20, lk["snakes"], OUTL, 4)
+            circle(ex_ - 7, ey_ - 4, 4, (1, 0.85, 0.2)); circle(ex_ + 7, ey_ - 4, 4, (1, 0.85, 0.2))
+            if int(tt * 3 + k_) % 3 == 0: line([(ex_, ey_ + 16), (ex_, ey_ + 30)], 3, (0.9, 0.2, 0.3))
     circle(x, hyc, 110, lk["skin"], OUTL, 6)
     for s in (-1, 1): ellipse(x + s * 112, hyc + 10, 16, 22, lk["skin"], OUTL, 5)
     if hair and lk.get("hair_style") in ("pigtails", "short", "bun"):
@@ -1659,12 +1769,31 @@ def kid(who, tt):
         ctx.new_path(); ctx.arc(x, hyc - 30, 112, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(lk["beanie"])
         rrect(x - 118, hyc - 52, 236, 42, 20); fill_stroke(tuple(min(1, v * 1.3) for v in lk["beanie"]))
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
+    if lk.get("mummy"):
+        ctx.save(); ctx.new_path(); ctx.arc(x, hyc, 107, 0, 2 * math.pi); ctx.clip()
+        for k_ in range(8):
+            yy = hyc - 118 + k_ * 32
+            if abs(yy - (hyc + 6)) < 30: continue
+            ctx.save(); ctx.translate(x, yy); ctx.rotate(0.13 * (-1) ** k_); ctx.rectangle(-140, -15, 280, 30); ctx.restore()
+            col((0.93, 0.89, 0.78)); ctx.fill_preserve(); col((0.68, 0.62, 0.52)); ctx.set_line_width(3); ctx.stroke()
+        ctx.restore(); circle(x, hyc, 110, None, OUTL, 6)
+    if lk.get("stitches"):
+        line([(x - 70, hyc - 60), (x + 10, hyc - 72)], 4)
+        for k_ in range(5): line([(x - 62 + k_ * 17, hyc - 74), (x - 58 + k_ * 17, hyc - 56)], 3)
+    if lk.get("ninja"):
+        ctx.save(); ctx.new_path(); ctx.arc(x, hyc, 107, 0, 2 * math.pi); ctx.clip()
+        ctx.rectangle(x - 120, hyc - 130, 240, 260); col(lk["ninja"]); ctx.fill()
+        rrect(x - 115, hyc - 32, 230, 76, 34); col(lk["skin"]); ctx.fill()
+        ctx.restore(); circle(x, hyc, 110, None, OUTL, 6)
+        rrect(x - 116, hyc - 60, 232, 26, 8); fill_stroke(lk.get("band", (0.85, 0.15, 0.2)), lw=4)
+        for k_ in (-1, 1): line([(x - facing * 110, hyc - 48), (x - facing * 165, hyc - 48 + k_ * 30 + math.sin(tt * 6 + k_) * 8)], 12, lk.get("band", (0.85, 0.15, 0.2)))
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
     femo = {"kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     brows(x, ey, femo, facing)
     for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
-    for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
+    if not lk.get("ninja") and not lk.get("no_blush"):
+        for s in (-1, 1): ellipse(x + s * 70 + fx, hyc + 48, 20, 12, (1, 0.45, 0.5), a=0.45)
     arc_line(x + fx * 1.3, hyc + 34, 8, 0.2, math.pi - 0.2, 4)
     if lk.get("beard"):
         ctx.new_path(); ctx.arc(x, hyc + 5, 112, 0.1 * math.pi, 0.9 * math.pi)
@@ -1678,7 +1807,12 @@ def kid(who, tt):
         ctx.new_path(); ctx.move_to(x + fx - 40, hyc + 52); ctx.curve_to(x + fx - 30, hyc + 30, x + fx - 5, hyc + 34, x + fx, hyc + 42)
         ctx.curve_to(x + fx + 5, hyc + 34, x + fx + 30, hyc + 30, x + fx + 40, hyc + 52)
         ctx.curve_to(x + fx + 20, hyc + 50, x + fx, hyc + 52, x + fx - 40, hyc + 52); fill_stroke(lk["mustache"], lw=3)
-    mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
+    if not lk.get("ninja"): mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
+    if lk.get("fangs"):
+        mx_, my_ = x + fx * 1.2, hyc + 60
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(mx_ + s_ * 13 - 7, my_); ctx.line_to(mx_ + s_ * 13 + 7, my_); ctx.line_to(mx_ + s_ * 13, my_ + 17); ctx.close_path()
+            fill_stroke((1, 1, 1), lw=2.5)
     if emo == "nervous":   # sweat drop
         k = (tt * 0.8) % 1; sx_, sy_ = x - facing * 95, hyc - 40 + k * 30
         ctx.new_path(); ctx.move_to(sx_, sy_ - 26); ctx.curve_to(sx_ + 18, sy_, sx_ + 15, sy_ + 18, sx_, sy_ + 18)
@@ -2467,7 +2601,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
+INDOOR = ("slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -2486,6 +2620,7 @@ for fi in frame_list:
     if not BG3D: anchors = {}
     if not BG3D and not sc.startswith("globe_view"):
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
+            if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
             anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
