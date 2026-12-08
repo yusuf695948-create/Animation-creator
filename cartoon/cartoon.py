@@ -365,6 +365,20 @@ def draw_prop(item, x, y, tt):
         rrect(x0 + 2, -26, wd - 4, 8, 3); col((0.95, 0.35, 0.3)); ctx.fill()
         rrect(x0, -18, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
         ctx.restore()
+    elif item == "lunchbox":
+        rrect(-48, -70, 96, 64, 12); fill_stroke((1, 0.6, 0.75), lw=4)
+        arc_line(0, -70, 24, math.pi, 2 * math.pi, 6, OUTL)
+        for (hx_, hy_) in ((-22, -42), (6, -28), (26, -50)):
+            ctx.new_path(); ctx.move_to(hx_, hy_ + 7); ctx.curve_to(hx_ - 10, hy_, hx_ - 6, hy_ - 9, hx_, hy_ - 4)
+            ctx.curve_to(hx_ + 6, hy_ - 9, hx_ + 10, hy_, hx_, hy_ + 7); col((0.95, 0.2, 0.35)); ctx.fill()
+    elif item == "teddy":
+        tb = (0.72, 0.5, 0.3)
+        for s_ in (-1, 1): circle(s_ * 26, -108, 14, tb, OUTL, 3)
+        ellipse(0, -40, 32, 38, tb, OUTL, 4); circle(0, -92, 30, tb, OUTL, 4)
+        ellipse(0, -84, 13, 10, (0.92, 0.8, 0.62)); circle(0, -88, 4, OUTL)
+        circle(-10, -98, 3.5, OUTL); circle(10, -98, 3.5, OUTL)
+        ctx.new_path(); ctx.move_to(-14, -66); ctx.line_to(0, -58); ctx.line_to(14, -66); ctx.line_to(14, -54); ctx.line_to(0, -60); ctx.line_to(-14, -54); ctx.close_path()
+        col((0.3, 0.55, 0.95)); ctx.fill()
     elif item == "big_check":
         ctx.save(); ctx.rotate(-0.05)
         rrect(-150, -20, 300, 150, 8); fill_stroke((0.94, 0.98, 0.92), (0.15, 0.4, 0.2), 6)
@@ -627,6 +641,12 @@ for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "quack":
+        for q_ in range(3):
+            tt_ = np.arange(int(0.22 * SR)) / SR
+            f_ = 620 - 260 * tt_ / 0.22
+            sw = np.sign(np.sin(2 * np.pi * np.cumsum(f_) / SR)) * (0.6 + 0.4 * np.sin(2 * np.pi * 1300 * tt_))
+            add(sw * np.minimum(1, tt_ / 0.01) * np.exp(-tt_ / 0.12) * 0.16, st + q_ * 0.32)
     if kind == "boom":
         tt_ = np.arange(int(1.2 * SR)) / SR
         add(np.sin(2 * np.pi * (40 + 80 * np.exp(-tt_ / 0.08)) * tt_) * np.exp(-tt_ / 0.35) * 0.7, st)
@@ -1445,6 +1465,14 @@ def draw_bg(sc, tt):
     ctx.line_to(W + 500, 4000); ctx.line_to(-500, 4000); ctx.close_path(); col(snow); ctx.fill()
     for (sx, sy) in ((150, 1700), (700, 1640), (950, 1800), (400, 1850)):
         ellipse(sx, sy, 120, 20, (0.85, 0.9, 1.0) if not night else (0.6, 0.66, 0.88))
+
+def draw_confetti(tt):
+    cols_ = [(0.95, 0.3, 0.35), (1, 0.82, 0.2), (0.3, 0.6, 0.95), (0.4, 0.8, 0.4), (0.85, 0.45, 0.9), (1, 0.55, 0.2)]
+    for i in range(90):
+        sp = 260 + (i % 7) * 40
+        x_ = (i * 131.7 + math.sin(tt * 2 + i) * 40) % W; y_ = (i * 223.3 + tt * sp) % (H + 100) - 50
+        ctx.save(); ctx.translate(x_, y_); ctx.rotate(tt * (2 + i % 4) + i)
+        ctx.rectangle(-9, -5, 18, 10); col(cols_[i % 6]); ctx.fill(); ctx.restore()
 
 def draw_rain(tt):
     ctx.set_source_rgba(0.22, 0.27, 0.38, 0.3); ctx.paint()
@@ -2463,6 +2491,7 @@ for fi in frame_list:
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
+    if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
