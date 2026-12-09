@@ -66,7 +66,7 @@ emos = {k: [(0, v.get("emo", "normal"))] for k, v in CAST.items()}
 zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
-timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}
+timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -101,6 +101,8 @@ for kind, who, text, ex in SCRIPT:
         t += dur + 1.6
     elif kind == "spin":
         spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
+    elif kind == "flash":
+        flashes.append(t); sfx.append((t, "thunder"))
     elif kind == "spinwait":
         t0_, d_, _, _ = spins[ex["row"]]; t = max(t, t0_ + d_ + ex.get("after", 0.15))
     elif kind == "focus":
@@ -381,6 +383,32 @@ def draw_prop(item, x, y, tt):
         col((0.35, 0.75, 0.3)); ctx.set_line_width(6); ctx.stroke()
         rrect(x0 + 2, -26, wd - 4, 8, 3); col((0.95, 0.35, 0.3)); ctx.fill()
         rrect(x0, -18, wd, 16, 6); fill_stroke((0.95, 0.82, 0.55), lw=4)
+        ctx.restore()
+    elif item == "hammer":
+        ctx.save(); ctx.rotate(-0.15)
+        line([(0, 40), (0, -120)], 16, OUTL); line([(0, 40), (0, -120)], 9, (0.55, 0.35, 0.2))
+        for k_ in range(3): line([(-8, 20 - k_ * 22), (8, 12 - k_ * 22)], 4, (0.35, 0.22, 0.12))
+        rrect(-62, -175, 124, 70, 10); fill_stroke((0.68, 0.7, 0.75), lw=5)
+        rrect(-62, -150, 124, 18, 4); col((0.55, 0.57, 0.62)); ctx.fill()
+        if (tt * 4) % 2 < 1:
+            for (a_, b_) in (((-70, -190), (-95, -230)), ((70, -190), (95, -230)), ((0, -185), (5, -240))):
+                line([a_, ((a_[0] + b_[0]) / 2 + 10, (a_[1] + b_[1]) / 2), b_], 4, (0.7, 0.85, 1.0))
+        ctx.restore()
+    elif item == "club":
+        ctx.save(); ctx.rotate(-0.3)
+        ctx.new_path(); ctx.move_to(-8, 30); ctx.line_to(8, 30); ctx.line_to(26, -140); ctx.curve_to(26, -175, -26, -175, -26, -140); ctx.close_path()
+        fill_stroke((0.6, 0.4, 0.22), lw=4)
+        for (dx, dy) in ((-10, -120), (10, -90), (-4, -60)): circle(dx, dy, 5, (0.45, 0.28, 0.15))
+        ctx.restore()
+    elif item == "bow":
+        ctx.new_path(); ctx.arc(-30, -40, 90, -1.1, 1.1); col((0.55, 0.35, 0.2)); ctx.set_line_width(8); ctx.stroke()
+        line([(-30 + 90 * math.cos(-1.1), -40 + 90 * math.sin(-1.1)), (-30 + 90 * math.cos(1.1), -40 + 90 * math.sin(1.1))], 2, (0.9, 0.9, 0.9))
+    elif item == "candy":
+        ctx.save(); ctx.rotate(0.3)
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(s_ * 22, -40); ctx.line_to(s_ * 44, -54); ctx.line_to(s_ * 44, -26); ctx.close_path(); fill_stroke((1, 0.5, 0.65), lw=3)
+        circle(0, -40, 24, (1, 0.5, 0.65), OUTL, 3)
+        for k_ in range(3): arc_line(0, -40, 8 + k_ * 6, 0.3, 2.4, 3, (1, 1, 1))
         ctx.restore()
     elif item == "banana_peel":
         for k_, a_ in enumerate((-0.9, -0.1, 0.7)):
@@ -684,6 +712,11 @@ for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind == "thunder":
+        nl = int(2.2 * SR); tt_ = np.arange(nl) / SR
+        rum = np.convolve(rng.normal(0, 1, nl), np.ones(120) / 120, "same") * 9
+        add(rum * np.exp(-tt_ / 0.8) * np.minimum(1, tt_ / 0.03) * 0.35, st)
+        cl = int(0.12 * SR); add(rng.normal(0, 1, cl) * np.exp(-np.arange(cl) / SR / 0.03) * 0.5, st)
     if kind == "quack":
         for q_ in range(3):
             tt_ = np.arange(int(0.22 * SR)) / SR
@@ -1689,7 +1722,15 @@ def kid(who, tt):
         fill_stroke(lk["back_cape"], lw=6)
     rrect(x - 82, top, 164, hip - top + 18, 55); fill_stroke(lk["jacket"])
     if lk.get("emblem"):
-        circle(x + facing * 6, top + 75, 34, (0.1, 0.1, 0.12), OUTL, 4); star(x + facing * 6, top + 75, 26, lk["emblem"], 1.0, -math.pi / 2)
+        ex0, ey0 = x + facing * 6, top + 75
+        circle(ex0, ey0, 34, lk.get("emblem_bg", (0.1, 0.1, 0.12)), OUTL, 4)
+        if lk.get("emblem_kind") == "bolt":
+            ctx.new_path(); ctx.move_to(ex0 + 6, ey0 - 26); ctx.line_to(ex0 - 14, ey0 + 4); ctx.line_to(ex0, ey0 + 4); ctx.line_to(ex0 - 6, ey0 + 26)
+            ctx.line_to(ex0 + 14, ey0 - 4); ctx.line_to(ex0, ey0 - 4); ctx.close_path(); col(lk["emblem"]); ctx.fill()
+        elif lk.get("emblem_kind") == "letter":
+            txt(lk.get("emblem_text", "M"), ex0, ey0, 40, lk["emblem"])
+        else:
+            star(ex0, ey0, 26, lk["emblem"], 1.0, -math.pi / 2)
     line([(x + facing * 6, top + 30), (x + facing * 6, hip + 5)], 4, tuple(v * 0.7 for v in lk["jacket"]))
     if lk.get("patch"):
         rrect(x - facing * 45 - 18, top + 90, 36, 32, 6); fill_stroke(lk["patch"], lw=4)
@@ -1755,6 +1796,8 @@ def kid(who, tt):
             fill_stroke(lk["cape"], lw=5)
             ctx.new_path(); ctx.move_to(x + s_ * 45, top + 30); ctx.line_to(x + s_ * 150, hyc - 40); ctx.line_to(x + s_ * 110, top + 50); ctx.close_path()
             col(lk.get("cape_in", (0.75, 0.08, 0.15))); ctx.fill()
+    if lk.get("hair_style") == "long" and hair:
+        rrect(x - 120, hyc - 60, 240, 210, 60); fill_stroke(hair, lw=5)
     if lk.get("ruff"):
         ctx.new_path()
         for k_ in range(17):
@@ -1779,7 +1822,7 @@ def kid(who, tt):
             if int(tt * 3 + k_) % 3 == 0: line([(ex_, ey_ + 16), (ex_, ey_ + 30)], 3, (0.9, 0.2, 0.3))
     circle(x, hyc, 110, lk["skin"], OUTL, 6)
     for s in (-1, 1): ellipse(x + s * 112, hyc + 10, 16, 22, lk["skin"], OUTL, 5)
-    if hair and lk.get("hair_style") in ("pigtails", "short", "bun"):
+    if hair and lk.get("hair_style") in ("pigtails", "short", "bun", "long"):
         ctx.new_path(); ctx.arc(x, hyc, 116, math.pi + 0.35, 2 * math.pi - 0.35)
         ctx.curve_to(x + 80, hyc - 40, x + 40, hyc - 70, x + 10, hyc - 40)
         ctx.curve_to(x - 20, hyc - 70, x - 60, hyc - 50, x - 92, hyc - 25)
@@ -1801,6 +1844,37 @@ def kid(who, tt):
         ctx.new_path(); ctx.arc(x, hyc - 30, 112, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(lk["beanie"])
         rrect(x - 118, hyc - 52, 236, 42, 20); fill_stroke(tuple(min(1, v * 1.3) for v in lk["beanie"]))
         circle(x, hyc - 150, 26, (1, 1, 1), OUTL, 5)
+    if lk.get("helmet_wings"):
+        hc_ = lk["helmet_wings"]
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(x + s_ * 100, hyc - 60)
+            ctx.curve_to(x + s_ * 150, hyc - 110, x + s_ * 175, hyc - 160, x + s_ * 160, hyc - 200)
+            ctx.curve_to(x + s_ * 150, hyc - 160, x + s_ * 135, hyc - 140, x + s_ * 115, hyc - 120)
+            ctx.curve_to(x + s_ * 140, hyc - 140, x + s_ * 150, hyc - 120, x + s_ * 104, hyc - 80); ctx.close_path(); fill_stroke((0.97, 0.97, 0.97), lw=4)
+        ctx.new_path(); ctx.arc(x, hyc - 25, 113, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(hc_)
+        rrect(x - 118, hyc - 45, 236, 30, 12); fill_stroke(tuple(v * 0.85 for v in hc_))
+        for k_ in range(5): circle(x - 90 + k_ * 45, hyc - 30, 5, (0.95, 0.8, 0.3))
+    if lk.get("laurel"):
+        for s_ in (-1, 1):
+            for k_ in range(6):
+                a_ = math.pi * (1.5 + s_ * (0.12 + k_ * 0.1))
+                lx_, ly_ = x + math.cos(a_) * 112, hyc - 20 + math.sin(a_) * 104
+                ctx.save(); ctx.translate(lx_, ly_); ctx.rotate(a_ + s_ * 0.6); ctx.scale(20, 9); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+                fill_stroke(lk["laurel"], lw=3)
+    if lk.get("feather_cap"):
+        fc_ = lk["feather_cap"]
+        ctx.new_path(); ctx.move_to(x - 120, hyc - 45); ctx.curve_to(x - 80, hyc - 150, x + 40, hyc - 160, x + facing * 170, hyc - 95)
+        ctx.line_to(x + 115, hyc - 45); ctx.close_path(); fill_stroke(fc_)
+        rrect(x - 120, hyc - 58, 240, 24, 10); fill_stroke(tuple(v * 0.8 for v in fc_))
+        ctx.new_path(); ctx.move_to(x - facing * 60, hyc - 70); ctx.curve_to(x - facing * 90, hyc - 160, x - facing * 140, hyc - 190, x - facing * 170, hyc - 200)
+        ctx.curve_to(x - facing * 130, hyc - 150, x - facing * 100, hyc - 110, x - facing * 60, hyc - 70); fill_stroke((0.9, 0.2, 0.2), lw=3)
+    if lk.get("tricorn"):
+        tc_ = lk["tricorn"]
+        ctx.new_path(); ctx.move_to(x - 160, hyc - 60); ctx.curve_to(x - 100, hyc - 40, x + 100, hyc - 40, x + 160, hyc - 60)
+        ctx.curve_to(x + 120, hyc - 150, x + 60, hyc - 190, x, hyc - 170); ctx.curve_to(x - 60, hyc - 190, x - 120, hyc - 150, x - 160, hyc - 60)
+        ctx.close_path(); fill_stroke(tc_)
+        ctx.new_path(); ctx.move_to(x - 150, hyc - 62); ctx.curve_to(x - 100, hyc - 44, x + 100, hyc - 44, x + 150, hyc - 62); col((0.95, 0.8, 0.3)); ctx.set_line_width(6); ctx.stroke()
+        circle(x, hyc - 110, 20, (1, 1, 1), OUTL, 3); line([(x - 10, hyc - 100), (x + 10, hyc - 120)], 3); line([(x - 10, hyc - 120), (x + 10, hyc - 100)], 3)
     if lk.get("mummy"):
         ctx.save(); ctx.new_path(); ctx.arc(x, hyc, 107, 0, 2 * math.pi); ctx.clip()
         for k_ in range(8):
@@ -2721,6 +2795,9 @@ for fi in frame_list:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:
         if ln["kind"] == "choice" and ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3: choice_card(ln, tt)
+    for f0_ in flashes:
+        if 0 <= tt - f0_ < 0.6:
+            ctx.set_source_rgba(1, 1, 0.92, 0.85 * (1 - (tt - f0_) / 0.6)); ctx.paint()
     stat_card(tt)
     if years and not LANDSCAPE: year_badge(tt)
     if LANDSCAPE: chapter_label(tt)

@@ -124,4 +124,8 @@ Ticks and a landing hit are added automatically. Monster looks for kids: `cape`,
 `stitches`, `ninja` (+`band`), `no_blush`. Archetype looks (round 2, `episodes/kc_slots_clown.py`): `clown` (+`ruff`),
 `hollow_eyes` (white-mask man), `ghost_hair`, `doll`, `domino` + `back_cape` + `emblem` (night hero), `cyborg`.
 Props: `banana_peel`, `water_balloon`, `water_splash`, `garlic_bread`.
+Round 3 (`episodes/kc_slots_thor.py`): legendary bodyguards — public-domain figures (Thor from Norse myth with a red beard,
+Hercules, Robin Hood, Blackbeard) + our own superheroes (Captain Mighty, Lightning Girl). Looks: `hair_style="long"`,
+`helmet_wings`, `laurel`, `feather_cap`, `tricorn`, `emblem_kind` (`star|bolt|letter`, `emblem_text`, `emblem_bg`).
+Props: `hammer`, `club`, `bow`, `candy`. Step `("flash", None, None, {})` = lightning flash + thunder.
 Use folklore monsters, generic archetypes and our own characters only — never film/TV characters.

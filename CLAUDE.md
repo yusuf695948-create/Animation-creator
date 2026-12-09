@@ -31,6 +31,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 
 - "Who's after you / bodyguard" slot format (`episodes/kc_slots_vampire.py`): only public-domain folklore monsters
   (vampire, werewolf, mummy, zombie, Medusa, ghost…) and our own characters — never Michael Myers, Pennywise, Kevin, Batman etc.
+  When the owner asks for "famous superheroes/villains", use public-domain legends (Thor/Hercules from myth, Robin Hood,
+  King Arthur, Blackbeard, Sherlock Holmes, Dracula) and our own superheroes — never Marvel/DC characters.
 
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.
