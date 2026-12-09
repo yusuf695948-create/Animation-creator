@@ -137,3 +137,10 @@ Episode `FIGHT = dict(left=, right=, names=(..), colors=(..))`. Steps: `("fighth
 `("banner", None, "FIGHT!", {"dur": 0.8, "color": (1, .3, .2)})`, `("flash", None, None, {})` (lightning).
 Kid fight poses: `punch`, `swing` (weapon down), `hit` (recoil), `guard`, `roar` (arms up, angry), `ko` (lying, X eyes);
 faces `angry`, `hurt`. Music mode `battle`. Keep it cartoon action — no blood or gore.
+
+## 60-second rescue story — `episodes/kc_rescue_thor.py`
+Both reels spin together (top stops first). Scene `street_night` (houses with lit windows, street lamps with light cones,
+wet sidewalk, puddles) + `("weather", None, None, {"mode": "rain"})` + `("vignette", None, None, {})`.
+Steps/poses: `land` (hero drops from the sky) + `("dust", None, None, {"who": "thor"})`, `scared` (boy), thrown hammer =
+object with `look={"spin": True, "y": ...}` moved with `enter`. Sounds: `snap`. Music `silence` for the quiet ending.
+Rain makes files big: re-encode with `-crf 26 -tune animation`.

@@ -35,6 +35,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   King Arthur, Blackbeard, Sherlock Holmes, Dracula) and our own superheroes — never Marvel/DC characters.
   The owner found the joke ending "too childish": after the spin, show a REAL fight (fight mode: health bars, ROUND 1 /
   FIGHT! / K.O., impacts, battle music, angry faces, no jokes in the fight) — `episodes/kc_fight_thor.py`. No gore.
+  Owner's preferred version (~55–60 s, `episodes/kc_rescue_thor.py`): both reels spin at the same time; then a story —
+  a boy alone at night, the villain appears first, the hero arrives and saves the boy, real fight, K.O., short ending.
 
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.

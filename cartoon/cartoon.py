@@ -67,7 +67,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
-impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]
+impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -102,6 +102,10 @@ for kind, who, text, ex in SCRIPT:
         t += dur + 1.6
     elif kind == "spin":
         spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
+    elif kind == "vignette":
+        vign_on.append(t)
+    elif kind == "dust":
+        dusts.append((t, ex["who"])); sfx.append((t, "punch_big"))
     elif kind == "impact":
         impacts.append((t, ex["who"], ex.get("text", "POW!"), ex.get("big", False)))
         sfx.append((t, "punch_big" if ex.get("big") else "punch")); t += ex.get("dur", 0.0)
@@ -742,6 +746,9 @@ for (st, kind) in sfx:
         tt_ = np.arange(int(0.35 * SR)) / SR
         add(np.sin(2 * np.pi * (60 + 120 * np.exp(-tt_ / 0.02)) * tt_) * np.exp(-tt_ / (0.12 if big_ else 0.07)), st, 0.9 if big_ else 0.7)
         cl = int(0.05 * SR); add(rng.normal(0, 1, cl) * np.exp(-np.arange(cl) / SR / 0.008), st, 0.45)
+    if kind == "snap":
+        for q_ in range(2):
+            cl = int(0.03 * SR); add(np.diff(rng.normal(0, 1, cl), prepend=0) * np.exp(-np.arange(cl) / SR / 0.006), st + q_ * 0.05, 0.5)
     if kind == "thunder":
         nl = int(2.2 * SR); tt_ = np.arange(nl) / SR
         rum = np.convolve(rng.normal(0, 1, nl), np.ones(120) / 120, "same") * 9
@@ -813,7 +820,7 @@ for f0 in fades:
     add(x * np.sin(np.linspace(0, np.pi, nl)) * 0.3, f0)
 for ln in lines:
     if ln["kind"] == "say": add(bell(1400, 0.15, 0.03, 0.05), ln["t0"] - 0.05)
-for (a, b, x0, x1) in [m for mv in moves.values() for m in mv]:
+for (a, b, x0, x1) in [m for w_, mv in moves.items() if CAST.get(w_, {}).get("kind") != "object" for m in mv]:
     for st in np.arange(a, b, 0.27):
         nl = int(0.08 * SR); add(np.convolve(rng.normal(0, 1, nl), np.ones(8) / 8, "same") * np.exp(-np.arange(nl) / SR / 0.025), st, 0.15)
 if hope_t:
@@ -1478,6 +1485,50 @@ def draw_town_old(tt):
             col([(0.9, 0.3, 0.3), (1, 0.85, 0.3), (0.3, 0.6, 0.9)][k_ % 3]); ctx.fill()
         line([(580, 1100), (1100, 1100)], 4, TOUT)
 
+def draw_street_night(tt):
+    g = cairo.LinearGradient(0, 200, 0, 1250); g.add_color_stop_rgb(0, 0.03, 0.04, 0.1); g.add_color_stop_rgb(1, 0.1, 0.12, 0.22)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    for (sx, sy, r, ph) in STARS[:30]: circle(sx, sy - 100, r * 0.8, (0.9, 0.9, 1.0), a=0.5)
+    circle(860, 560, 55, (0.95, 0.95, 0.85), a=0.9)
+    g2 = cairo.RadialGradient(860, 560, 50, 860, 560, 200); g2.add_color_stop_rgba(0, 0.9, 0.9, 0.8, 0.25); g2.add_color_stop_rgba(1, 0.9, 0.9, 0.8, 0)
+    ctx.set_source(g2); ctx.arc(860, 560, 200, 0, 2 * math.pi); ctx.fill()
+    # houses (silhouettes with lit windows)
+    rnd = random.Random(4)
+    for i, hx in enumerate(range(-700, W + 700, 330)):
+        hw = 290; hh = 330 + (i * 53) % 120; top = 1260 - hh
+        ctx.rectangle(hx, top, hw, hh); col((0.08, 0.09, 0.15)); ctx.fill()
+        ctx.new_path(); ctx.move_to(hx - 20, top); ctx.line_to(hx + hw / 2, top - 120); ctx.line_to(hx + hw + 20, top); ctx.close_path(); col((0.06, 0.07, 0.12)); ctx.fill()
+        for wy in range(top + 50, 1220, 110):
+            for wx in (hx + 40, hx + 170):
+                on = rnd.random() < 0.45
+                ctx.rectangle(wx, wy, 70, 60); col((1, 0.8, 0.4) if on else (0.13, 0.14, 0.22), 0.9 if on else 1); ctx.fill()
+                if on:
+                    g3 = cairo.RadialGradient(wx + 35, wy + 30, 5, wx + 35, wy + 30, 90); g3.add_color_stop_rgba(0, 1, 0.8, 0.4, 0.18); g3.add_color_stop_rgba(1, 1, 0.8, 0.4, 0)
+                    ctx.set_source(g3); ctx.arc(wx + 35, wy + 30, 90, 0, 2 * math.pi); ctx.fill()
+    # fence
+    for fx_ in range(-700, W + 700, 46): ctx.rectangle(fx_, 1185, 22, 80); col((0.14, 0.13, 0.17)); ctx.fill()
+    ctx.rectangle(-700, 1205, W + 1400, 12); col((0.14, 0.13, 0.17)); ctx.fill()
+    # sidewalk, curb, road
+    ctx.rectangle(-700, 1260, W + 1400, 360); col((0.2, 0.21, 0.27)); ctx.fill()
+    for k_ in range(-700, W + 700, 160): line([(k_, 1260), (k_ - 40, 1620)], 3, (0.16, 0.17, 0.22))
+    ctx.rectangle(-700, 1620, W + 1400, 26); col((0.3, 0.31, 0.37)); ctx.fill()
+    ctx.rectangle(-700, 1646, W + 1400, 1200); col((0.1, 0.1, 0.13)); ctx.fill()
+    for k_ in range(-700, W + 700, 220): ctx.rectangle(k_, 1820, 120, 14); col((0.85, 0.8, 0.5), 0.7); ctx.fill()
+    for (px_, py_, rx_) in ((360, 1540, 90), (760, 1580, 120), (1000, 1720, 140), (160, 1760, 110)):
+        ellipse(px_, py_, rx_, rx_ * 0.18, (0.25, 0.3, 0.45), a=0.7)
+        ellipse(px_ - rx_ * 0.3, py_ - 3, rx_ * 0.3, 3, (0.8, 0.85, 1.0), a=0.35)
+    # street lamps with light cones
+    for lx_ in (180, 940):
+        ctx.new_path(); ctx.move_to(lx_ - 30, 870); ctx.line_to(lx_ + 30, 870); ctx.line_to(lx_ + 230, 1620); ctx.line_to(lx_ - 230, 1620); ctx.close_path()
+        g4 = cairo.LinearGradient(0, 870, 0, 1620); g4.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.28); g4.add_color_stop_rgba(1, 1, 0.85, 0.5, 0.05)
+        ctx.set_source(g4); ctx.fill()
+        ellipse(lx_, 1600, 230, 34, (1, 0.85, 0.5), a=0.12)
+        line([(lx_, 1600), (lx_, 860)], 14, (0.08, 0.08, 0.1))
+        rrect(lx_ - 38, 830, 76, 44, 10); col((0.08, 0.08, 0.1)); ctx.fill()
+        circle(lx_, 868, 22, (1, 0.92, 0.65))
+        g5 = cairo.RadialGradient(lx_, 868, 10, lx_, 868, 150); g5.add_color_stop_rgba(0, 1, 0.9, 0.6, 0.5); g5.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
+        ctx.set_source(g5); ctx.arc(lx_, 868, 150, 0, 2 * math.pi); ctx.fill()
+
 def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
     cw, ch = 330 * sc_, 410 * sc_
     x0, y0 = cx - cw / 2, cy - ch / 2 - 20 * sc_
@@ -1571,6 +1622,7 @@ def draw_lab(tt, dark):
     line([(-700, 1400), (W + 700, 1400)], 8, c_((0.3, 0.2, 0.12)))
 
 def draw_bg(sc, tt):
+    if sc == "street_night": draw_street_night(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -1681,9 +1733,9 @@ def eye(x, y, emo, blink, facing, size=1.0):
         arc_line(x, y + 6, 18 * size, math.pi * 1.15, math.pi * 1.85, 7); return
     if blink:
         arc_line(x, y - 4, 18 * size, math.pi * 0.2, math.pi * 0.8, 6); return
-    big = 1.25 if emo == "shock" else 1.0
+    big = 1.25 if emo in ("shock", "scared") else 1.0
     ellipse(x, y, 22 * size * big, 27 * size * big, (1, 1, 1), OUTL, 4)
-    ir = (10 if emo == "shock" else 15) * size
+    ir = (10 if emo in ("shock", "scared") else 15) * size
     dy = 5 if emo == "sad" else 2
     circle(x + facing * 5, y + dy, ir, (0.25, 0.15, 0.1)); circle(x + facing * 5 - 5, y + dy - 7, 5 * size, (1, 1, 1))
 
@@ -1692,6 +1744,7 @@ def brows(x, y, emo, facing):
         bx = x + s * 38 + facing * 10
         if emo == "sad": line([(bx - 14, y - 40 - s * 6), (bx + 14, y - 40 + s * 6)], 6)
         elif emo == "angry": line([(bx - 18, y - 44 + s * 11), (bx + 18, y - 44 - s * 11)], 10)
+        elif emo == "scared": line([(bx - 14, y - 50 - s * 9), (bx + 14, y - 50 + s * 9)], 6)
         elif emo == "hurt": line([(bx - 14, y - 40 - s * 8), (bx + 14, y - 40 + s * 8)], 7)
         elif emo in ("determined", "mean"): line([(bx - 14, y - 44 + s * 7), (bx + 14, y - 44 - s * 7)], 7)
         elif emo == "shock": line([(bx - 14, y - 56), (bx + 14, y - 56)], 6)
@@ -1705,6 +1758,7 @@ def mouth_draw(x, y, emo, m, w=1.0):
         fill_stroke((0.55, 0.12, 0.18), lw=4)
         ellipse(0, h_ * 0.55, 12, h_ * 0.25, (1, 0.5, 0.55)); ctx.restore()
     elif emo == "shock": ellipse(x, y + 6, 12, 15, (0.55, 0.12, 0.18), OUTL, 4)
+    elif emo == "scared": ellipse(x, y + 8, 16, 11, (0.55, 0.12, 0.18), OUTL, 4)
     elif emo in ("angry", "hurt"):
         rrect(x - 26, y - 6, 52, 22, 8); fill_stroke((1, 1, 1), lw=4)
         line([(x - 24, y + 5), (x + 24, y + 5)], 3)
@@ -1738,6 +1792,9 @@ def kid(who, tt):
     for ln in lines:
         if ln["who"] == who and ln["emo"] in ("shock", "joy") and 0 <= tt - ln["t0"] < 0.4:
             jump = -math.sin((tt - ln["t0"]) / 0.4 * math.pi) * 55
+    if emo == "land":
+        k_ = min(1.0, (tt - since) / 0.35); jump = -1400 * (1 - k_) ** 2
+        if k_ >= 1: jump = math.sin(min(1, (tt - since - 0.35) / 0.25) * math.pi) * 25     # knees bend on impact
     breath = math.sin(tt * 2.5 + len(who)) * 3
     base = GROUND + bounce + jump
     hip = base - 105
@@ -1746,7 +1803,7 @@ def kid(who, tt):
     ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc)
     if dance: ctx.rotate(math.sin(tt * 9) * 0.1)
     if emo == "ko":
-        ctx.translate(facing * 420, -70); ctx.rotate(-facing * 1.5708)
+        ctx.translate(facing * 300, -70); ctx.rotate(-facing * 1.5708)
     elif emo in ("punch", "swing", "hit"):
         k_ = min(1.0, (tt - since) / 0.18)
         ctx.rotate({"punch": facing * 0.14, "swing": facing * 0.1, "hit": -facing * 0.25}[emo] * k_)
@@ -1812,6 +1869,11 @@ def kid(who, tt):
         arms = [(facing * 1.9, facing * 1.6), (facing * 2.1, facing * 1.4)]
     elif emo == "roar":
         arms = [(-2.7, 0.2), (2.7, -0.2)]
+    elif emo == "scared":
+        tr_ = math.sin(tt * 40) * 0.06
+        arms = [(facing * 2.2 + tr_, facing * 1.5), (facing * 2.0 - tr_, facing * 1.7)]
+    elif emo == "land":
+        arms = [(-2.4, 0.4), (facing * 2.6, -facing * 0.2)] if (tt - since) < 0.35 else [(-1.0, 0.6), (facing * 1.3, -facing * 0.5)]
     elif emo == "ko":
         arms = [(-1.4, 0), (1.4, 0)]
     elif dance: arms = [(-2.3 - math.sin(tt * 9) * 0.6, 0.3), (2.3 - math.sin(tt * 9) * 0.6, -0.3)]
@@ -1959,7 +2021,7 @@ def kid(who, tt):
         for k_ in (-1, 1): line([(x - facing * 110, hyc - 48), (x - facing * 165, hyc - 48 + k_ * 30 + math.sin(tt * 6 + k_) * 8)], 12, lk.get("band", (0.85, 0.15, 0.2)))
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"roar": "angry", "punch": "angry", "swing": "angry", "guard": "angry", "hit": "hurt", "ko": "ko", "kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"scared": "scared", "land": "angry", "roar": "angry", "punch": "angry", "swing": "angry", "guard": "angry", "hit": "hurt", "ko": "ko", "kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     if lk.get("clown"):
         for s_ in (-1, 1):
             ex_ = x + s_ * 40 + fx
@@ -2031,7 +2093,7 @@ def kid(who, tt):
         for s_ in (-1, 1):
             ctx.new_path(); ctx.move_to(mx_ + s_ * 13 - 7, my_); ctx.line_to(mx_ + s_ * 13 + 7, my_); ctx.line_to(mx_ + s_ * 13, my_ + 17); ctx.close_path()
             fill_stroke((1, 1, 1), lw=2.5)
-    if emo == "nervous":   # sweat drop
+    if emo in ("nervous", "scared"):   # sweat drop
         k = (tt * 0.8) % 1; sx_, sy_ = x - facing * 95, hyc - 40 + k * 30
         ctx.new_path(); ctx.move_to(sx_, sy_ - 26); ctx.curve_to(sx_ + 18, sy_, sx_ + 15, sy_ + 18, sx_, sy_ + 18)
         ctx.curve_to(sx_ - 15, sy_ + 18, sx_ - 18, sy_, sx_, sy_ - 26); fill_stroke((0.55, 0.8, 1.0), (0.3, 0.5, 0.8), 3)
@@ -2516,7 +2578,9 @@ def obj(who, tt):
     if item and -300 < x < W + 300:
         s_ = CAST[who].get("look", {}).get("scale", 1.0)
         hop = abs(math.sin(tt * 18)) * -10 if char_x(who, tt)[1] else 0
-        ctx.save(); ctx.translate(x, CAST[who].get("look", {}).get("y", GROUND - 5) + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_); draw_prop(item, 0, 0, tt); ctx.restore()
+        ctx.save(); ctx.translate(x, CAST[who].get("look", {}).get("y", GROUND - 5) + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_)
+        if CAST[who].get("look", {}).get("spin") and char_x(who, tt)[1]: ctx.translate(0, -80); ctx.rotate(tt * 22); ctx.translate(0, 80)
+        draw_prop(item, 0, 0, tt); ctx.restore()
     return None
 
 def snowman(who, tt):
@@ -2857,7 +2921,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
+INDOOR = ("street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -2915,6 +2979,15 @@ for fi in frame_list:
             txt(itx_, 0, 0, 58, (0.9, 0.12, 0.1), 8, (1, 1, 1), alpha=al_)
             ctx.restore()
             if k_ < 0.15: ctx.set_source_rgba(1, 1, 1, 0.35 * (1 - k_ / 0.15)); ctx.paint()
+    for (dt_, dw_) in dusts:
+        if 0 <= tt - dt_ < 0.8:
+            k_ = (tt - dt_) / 0.8; fx_ = (char_x(dw_, tt)[0] - zx) * zs + CX; fy_ = (GROUND - zy) * zs + CY
+            for q_ in range(8):
+                a_ = q_ / 8 * math.pi; d_ = 60 + k_ * 260
+                circle(fx_ + math.cos(a_) * d_ * (1 if q_ % 2 else -1) * 1.2, fy_ - 20 - math.sin(a_) * 40 * k_, (40 + 50 * k_) * zs, (0.65, 0.65, 0.7), a=0.6 * (1 - k_))
+    if getattr(ep, "VIGNETTE", False) or any(tt >= v_ for v_ in vign_on):
+        g_ = cairo.RadialGradient(W / 2, H * 0.55, 380, W / 2, H * 0.55, 1150)
+        g_.add_color_stop_rgba(0, 0, 0, 0, 0); g_.add_color_stop_rgba(1, 0, 0, 0.02, 0.6); ctx.set_source(g_); ctx.paint()
     fight_hud(tt)
     for f0_ in flashes:
         if 0 <= tt - f0_ < 0.6:
