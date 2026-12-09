@@ -129,3 +129,11 @@ Hercules, Robin Hood, Blackbeard) + our own superheroes (Captain Mighty, Lightni
 `helmet_wings`, `laurel`, `feather_cap`, `tricorn`, `emblem_kind` (`star|bolt|letter`, `emblem_text`, `emblem_bg`).
 Props: `hammer`, `club`, `bow`, `candy`. Step `("flash", None, None, {})` = lightning flash + thunder.
 Use folklore monsters, generic archetypes and our own characters only — never film/TV characters.
+
+## Fight mode (fighting-game style) — `episodes/kc_fight_thor.py`
+Episode `FIGHT = dict(left=, right=, names=(..), colors=(..))`. Steps: `("fighthud", None, None, {"on": True})`
+(health bars at the top, title hidden), `("hp", None, None, {"who": "thor", "to": 0.5})`,
+`("impact", None, None, {"who": "mask", "text": "CRASH!", "big": True})` (POW burst, screen shake, punch sound),
+`("banner", None, "FIGHT!", {"dur": 0.8, "color": (1, .3, .2)})`, `("flash", None, None, {})` (lightning).
+Kid fight poses: `punch`, `swing` (weapon down), `hit` (recoil), `guard`, `roar` (arms up, angry), `ko` (lying, X eyes);
+faces `angry`, `hurt`. Music mode `battle`. Keep it cartoon action — no blood or gore.

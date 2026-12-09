@@ -67,6 +67,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
+impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -101,6 +102,16 @@ for kind, who, text, ex in SCRIPT:
         t += dur + 1.6
     elif kind == "spin":
         spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
+    elif kind == "impact":
+        impacts.append((t, ex["who"], ex.get("text", "POW!"), ex.get("big", False)))
+        sfx.append((t, "punch_big" if ex.get("big") else "punch")); t += ex.get("dur", 0.0)
+    elif kind == "hp":
+        hp_ev.setdefault(ex["who"], []).append((t, ex["to"]))
+    elif kind == "banner":
+        banners.append((t, text, ex.get("dur", 1.0), ex.get("color", (1, 0.85, 0.2))))
+        sfx.append((t, "boom")); t += ex.get("dur", 1.0) if ex.get("wait", True) else 0.0
+    elif kind == "fighthud":
+        fight_on.append((t, ex.get("on", True)))
     elif kind == "flash":
         flashes.append(t); sfx.append((t, "thunder"))
     elif kind == "spinwait":
@@ -681,6 +692,18 @@ while tm < stop:
         cm = [0, 4, 7, 4, 9, 7, 4, 2, 0, 2, 4, 7, 12, 9, 7, 4]
         if k % 2 == 0 and (k // 2) % 8 not in (3, 7): add(pluck_(root * 4 * 2 ** (cm[(k // 2) % 16] / 12), 0.2, 0.05, 0.03), tm)
         nl = int(0.03 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.006), tm, 0.02)
+    elif md == "battle":
+        if k % 2 == 0:
+            tt_ = np.arange(int(0.3 * SR)) / SR
+            add(np.sin(2 * np.pi * (45 + 90 * np.exp(-tt_ / 0.03)) * tt_) * np.exp(-tt_ / 0.12) * 0.45, tm)
+        if k % 4 == 2:
+            nl = int(0.18 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.05) * 0.18, tm)
+        if k % 8 in (5, 7):
+            tt_ = np.arange(int(0.25 * SR)) / SR; add(np.sin(2 * np.pi * 110 * tt_) * np.exp(-tt_ / 0.08) * 0.2, tm)
+        bl = [41.2, 41.2, 49.0, 36.7][(k // 8) % 4]
+        if k % 2 == 0:
+            tt_ = np.arange(int(0.28 * SR)) / SR; add(np.tanh(np.sin(2 * np.pi * bl * tt_) * 3) * np.exp(-tt_ / 0.2) * 0.12, tm)
+        if k % 16 == 0: add(bell(bl * 4, 4.0, 1.5, 0.04), tm); add(bell(bl * 6, 4.0, 1.5, 0.025), tm)
     elif md == "tense":
         nl = int(0.03 * SR); tick = rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.004)
         add(tick, tm, 0.10 if k % 2 == 0 else 0.05)
@@ -712,6 +735,13 @@ for (st, kind) in sfx:
     if kind == "crash":
         nl = int(0.5 * SR); add(rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.08) * 0.35, st)
         for i, f in enumerate((2637, 3136, 2349, 3520, 2794)): add(bell(f, 0.5, 0.15, 0.05), st + 0.05 + i * 0.06)
+    if kind in ("punch", "punch_big"):
+        big_ = kind == "punch_big"
+        nl = int(0.12 * SR); wh = np.convolve(rng.normal(0, 1, nl), np.ones(10) / 10, "same") * np.sin(np.linspace(0, np.pi, nl))
+        add(wh, st - 0.1, 0.35)
+        tt_ = np.arange(int(0.35 * SR)) / SR
+        add(np.sin(2 * np.pi * (60 + 120 * np.exp(-tt_ / 0.02)) * tt_) * np.exp(-tt_ / (0.12 if big_ else 0.07)), st, 0.9 if big_ else 0.7)
+        cl = int(0.05 * SR); add(rng.normal(0, 1, cl) * np.exp(-np.arange(cl) / SR / 0.008), st, 0.45)
     if kind == "thunder":
         nl = int(2.2 * SR); tt_ = np.arange(nl) / SR
         rum = np.convolve(rng.normal(0, 1, nl), np.ones(120) / 120, "same") * 9
@@ -851,7 +881,7 @@ def star(x, y, r, c, a=1.0, rot=0):
 def txt(s, cx_, cy_, size, rgb=(1, 1, 1), stroke=0, scol=NAVY, alpha=1.0, anchor="c"):
     ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(size)
     xb, yb, tw, th, _, _ = ctx.text_extents(s)
-    x0 = cx_ - tw / 2 - xb if anchor == "c" else cx_ - xb
+    x0 = cx_ - tw / 2 - xb if anchor == "c" else cx_ - tw - xb if anchor == "r" else cx_ - xb
     ctx.new_path(); ctx.move_to(x0, cy_ - th / 2 - yb); ctx.text_path(s)
     if stroke: col(scol, alpha); ctx.set_line_width(stroke); ctx.set_line_join(cairo.LINE_JOIN_ROUND); ctx.stroke_preserve()
     col(rgb, alpha); ctx.fill()
@@ -1643,6 +1673,10 @@ def draw_flakes(tt, night, mode="normal"):
 
 # ------------------------------------------------------------------ characters
 def eye(x, y, emo, blink, facing, size=1.0):
+    if emo == "ko":
+        line([(x - 14, y - 14), (x + 14, y + 14)], 6); line([(x + 14, y - 14), (x - 14, y + 14)], 6); return
+    if emo == "hurt":
+        line([(x - 16, y - 10), (x + 10, y), (x - 16, y + 10)] if facing > 0 else [(x + 16, y - 10), (x - 10, y), (x + 16, y + 10)], 6); return
     if emo in ("joy",):
         arc_line(x, y + 6, 18 * size, math.pi * 1.15, math.pi * 1.85, 7); return
     if blink:
@@ -1657,6 +1691,8 @@ def brows(x, y, emo, facing):
     for s in (-1, 1):
         bx = x + s * 38 + facing * 10
         if emo == "sad": line([(bx - 14, y - 40 - s * 6), (bx + 14, y - 40 + s * 6)], 6)
+        elif emo == "angry": line([(bx - 18, y - 44 + s * 11), (bx + 18, y - 44 - s * 11)], 10)
+        elif emo == "hurt": line([(bx - 14, y - 40 - s * 8), (bx + 14, y - 40 + s * 8)], 7)
         elif emo in ("determined", "mean"): line([(bx - 14, y - 44 + s * 7), (bx + 14, y - 44 - s * 7)], 7)
         elif emo == "shock": line([(bx - 14, y - 56), (bx + 14, y - 56)], 6)
         else: arc_line(bx, y - 30, 16, math.pi * 1.25, math.pi * 1.75, 6)
@@ -1669,6 +1705,14 @@ def mouth_draw(x, y, emo, m, w=1.0):
         fill_stroke((0.55, 0.12, 0.18), lw=4)
         ellipse(0, h_ * 0.55, 12, h_ * 0.25, (1, 0.5, 0.55)); ctx.restore()
     elif emo == "shock": ellipse(x, y + 6, 12, 15, (0.55, 0.12, 0.18), OUTL, 4)
+    elif emo in ("angry", "hurt"):
+        rrect(x - 26, y - 6, 52, 22, 8); fill_stroke((1, 1, 1), lw=4)
+        line([(x - 24, y + 5), (x + 24, y + 5)], 3)
+        for k_ in (-12, 0, 12): line([(x + k_, y - 4), (x + k_, y + 14)], 2.5)
+    elif emo == "ko":
+        ctx.new_path(); ctx.move_to(x - 22, y + 6)
+        for k_ in range(1, 6): ctx.line_to(x - 22 + k_ * 9, y + 6 + (6 if k_ % 2 else -4))
+        col(OUTL); ctx.set_line_width(5); ctx.stroke()
     elif emo == "nervous":
         ctx.new_path(); ctx.move_to(x - 26, y + 4)
         for k_ in range(1, 7): ctx.line_to(x - 26 + k_ * 9, y + 4 + (5 if k_ % 2 else -3))
@@ -1701,6 +1745,11 @@ def kid(who, tt):
     sc = lk.get("scale", 1.0); rowlift = lk.get("lift", 0)
     ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc)
     if dance: ctx.rotate(math.sin(tt * 9) * 0.1)
+    if emo == "ko":
+        ctx.translate(facing * 420, -70); ctx.rotate(-facing * 1.5708)
+    elif emo in ("punch", "swing", "hit"):
+        k_ = min(1.0, (tt - since) / 0.18)
+        ctx.rotate({"punch": facing * 0.14, "swing": facing * 0.1, "hit": -facing * 0.25}[emo] * k_)
     ctx.translate(-x, -GROUND)
     # shadow
     ellipse(x, GROUND + 5, 95 * (1 + jump / 300), 18, (0.3, 0.35, 0.6), a=0.18)
@@ -1750,7 +1799,22 @@ def kid(who, tt):
     # arms
     sh = top + 45
     wave_a = math.sin(tt * 10) * 0.35
-    if dance: arms = [(-2.3 - math.sin(tt * 9) * 0.6, 0.3), (2.3 - math.sin(tt * 9) * 0.6, -0.3)]
+    if emo == "punch":
+        k_ = min(1.0, (tt - since) / 0.12)
+        arms = [(-0.7, 1.3), (facing * (0.6 + 1.0 * k_), -facing * 0.6 * (1 - k_))]
+        if facing < 0: arms = [(facing * (0.6 + 1.0 * k_), -facing * 0.6 * (1 - k_)), (0.7, -1.3)]
+    elif emo == "swing":
+        k_ = min(1.0, (tt - since) / 0.22)
+        arms = [(-0.5, 0.8), (facing * (2.9 - 1.6 * k_), 0)]
+    elif emo == "hit":
+        arms = [(-2.0 + math.sin(tt * 30) * 0.2, 0.6), (2.0 - math.sin(tt * 30) * 0.2, -0.6)]
+    elif emo == "guard":
+        arms = [(facing * 1.9, facing * 1.6), (facing * 2.1, facing * 1.4)]
+    elif emo == "roar":
+        arms = [(-2.7, 0.2), (2.7, -0.2)]
+    elif emo == "ko":
+        arms = [(-1.4, 0), (1.4, 0)]
+    elif dance: arms = [(-2.3 - math.sin(tt * 9) * 0.6, 0.3), (2.3 - math.sin(tt * 9) * 0.6, -0.3)]
     elif reach: arms = [(-2.95, 0.05), (2.95, -0.05)]
     elif emo == "shock" and lk.get("desk"): arms = [(-2.2, 0.4), (2.2, -0.4)]
     elif emo == "shock": arms = [(-2.5, 0), (2.5, 0)]
@@ -1895,7 +1959,7 @@ def kid(who, tt):
         for k_ in (-1, 1): line([(x - facing * 110, hyc - 48), (x - facing * 165, hyc - 48 + k_ * 30 + math.sin(tt * 6 + k_) * 8)], 12, lk.get("band", (0.85, 0.15, 0.2)))
     fx = facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
-    femo = {"kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
+    femo = {"roar": "angry", "punch": "angry", "swing": "angry", "guard": "angry", "hit": "hurt", "ko": "ko", "kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     if lk.get("clown"):
         for s_ in (-1, 1):
             ex_ = x + s_ * 40 + fx
@@ -2724,7 +2788,45 @@ def stat_card(tt):
         txt(num, W / 2, 900, 230 * p_, (1, 0.85, 0.25), 22, (0.25, 0.12, 0.05), alpha=al)
         txt(lab_, W / 2, 1080, 84, (1, 1, 1), 16, (0.25, 0.12, 0.05), alpha=al)
 
+def hp_at(who, tt):
+    v_, last_t, prev = 1.0, -9, 1.0
+    for (a_, to_) in hp_ev.get(who, []):
+        if tt >= a_: prev, v_, last_t = v_, to_, a_
+    k_ = min(1, (tt - last_t) / 0.25)
+    return prev + (v_ - prev) * k_, prev, tt - last_t
+
+def fight_hud(tt):
+    on = False
+    for (a_, v_) in fight_on:
+        if tt >= a_: on = v_
+    F = getattr(ep, "FIGHT", None)
+    if on and F:
+        for side, who, name, c_ in ((-1, F["left"], F["names"][0], F["colors"][0]), (1, F["right"], F["names"][1], F["colors"][1])):
+            v_, prev, age_ = hp_at(who, tt)
+            bw, bh, by = 430, 46, 190
+            bx = 40 if side < 0 else W - 40 - bw
+            rrect(bx - 6, by - 6, bw + 12, bh + 12, 10); col((0.05, 0.05, 0.08), 0.9); ctx.fill()
+            rrect(bx, by, bw, bh, 6); col((0.3, 0.08, 0.08)); ctx.fill()
+            trail = prev if age_ < 0.7 else v_
+            for val, cc in ((trail, (1, 1, 1)), (v_, (0.35, 0.9, 0.35) if v_ > 0.5 else (1, 0.8, 0.2) if v_ > 0.25 else (1, 0.25, 0.2))):
+                w_ = bw * max(0, val)
+                if w_ > 1:
+                    rrect(bx if side < 0 else bx + bw - w_, by, w_, bh, 6); col(cc); ctx.fill()
+            txt(name, bx if side < 0 else bx + bw, by - 38, 48, c_, 9, (0.05, 0.05, 0.08), anchor="l" if side < 0 else "r")
+        txt("VS", W / 2, by + 22, 54, (1, 1, 1), 9, (0.05, 0.05, 0.08))
+    for (a_, text_, d_, c_) in banners:
+        if a_ <= tt < a_ + d_:
+            k_ = (tt - a_) / d_
+            sc_ = 1.6 - 0.6 * min(1, k_ * 5); al_ = min(1, (1 - k_) * 5)
+            ctx.save(); ctx.translate(W / 2, 700); ctx.scale(sc_, sc_)
+            txt(text_, 0, 0, 150, c_, 22, (0.05, 0.03, 0.03), alpha=al_)
+            ctx.restore()
+
 def title(tt):
+    for (a_, v_) in fight_on[::-1]:
+        if tt >= a_:
+            if v_: return
+            break
     if getattr(ep, "TITLE_BAND", False):
         g = cairo.LinearGradient(0, 0, 0, 420); g.add_color_stop_rgba(0, 0.05, 0.03, 0.03, 0.6); g.add_color_stop_rgba(0.75, 0.05, 0.03, 0.03, 0.35)
         g.add_color_stop_rgba(1, 0.05, 0.03, 0.03, 0); ctx.rectangle(0, 0, W, 420); ctx.set_source(g); ctx.fill()
@@ -2769,7 +2871,11 @@ for fi in frame_list:
         if isinstance(an, list): an = {"leo": an}
         anchors = {k_: (v_[0] * W, v_[1] * H) for k_, v_ in (an or {}).items()}
         zs, zx, zy = 1.0, CX, CY
-    if not BG3D: ctx.save(); ctx.translate(CX, CY); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
+    shx = shy = 0.0
+    for (it_, iw_, itx_, ib_) in impacts:
+        if 0 <= tt - it_ < 0.3:
+            amp_ = (30 if ib_ else 16) * (1 - (tt - it_) / 0.3); shx += random.uniform(-amp_, amp_); shy += random.uniform(-amp_, amp_)
+    if not BG3D: ctx.save(); ctx.translate(CX + shx, CY + shy); ctx.scale(zs, zs); ctx.translate(-zx, -zy)
     if not BG3D: draw_bg(sc, tt)
     if not BG3D: anchors = {}
     if not BG3D and not sc.startswith("globe_view"):
@@ -2795,6 +2901,21 @@ for fi in frame_list:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:
         if ln["kind"] == "choice" and ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3: choice_card(ln, tt)
+    for (it_, iw_, itx_, ib_) in impacts:
+        if 0 <= tt - it_ < 0.45 and anchors.get(iw_):
+            ax_, ay_ = anchors[iw_]; px_, py_ = (ax_ - zx) * zs + CX, (ay_ - zy) * zs + CY + 170 * zs
+            k_ = (tt - it_) / 0.45; sz_ = (1.4 if ib_ else 1.0) * (0.6 + 0.5 * min(1, k_ * 4))
+            al_ = 1 - max(0, k_ - 0.6) / 0.4
+            ctx.save(); ctx.translate(px_, py_); ctx.scale(sz_, sz_); ctx.rotate(-0.15)
+            ctx.new_path()
+            for q_ in range(20):
+                a_ = q_ / 20 * 2 * math.pi; r_ = 120 if q_ % 2 == 0 else 70
+                ctx.line_to(math.cos(a_) * r_, math.sin(a_) * r_ * 0.8)
+            ctx.close_path(); col((1, 0.85, 0.15), al_); ctx.fill_preserve(); col((0.9, 0.15, 0.1), al_); ctx.set_line_width(6); ctx.stroke()
+            txt(itx_, 0, 0, 58, (0.9, 0.12, 0.1), 8, (1, 1, 1), alpha=al_)
+            ctx.restore()
+            if k_ < 0.15: ctx.set_source_rgba(1, 1, 1, 0.35 * (1 - k_ / 0.15)); ctx.paint()
+    fight_hud(tt)
     for f0_ in flashes:
         if 0 <= tt - f0_ < 0.6:
             ctx.set_source_rgba(1, 1, 0.92, 0.85 * (1 - (tt - f0_) / 0.6)); ctx.paint()

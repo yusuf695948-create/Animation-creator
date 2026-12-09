@@ -33,6 +33,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   (vampire, werewolf, mummy, zombie, Medusa, ghost…) and our own characters — never Michael Myers, Pennywise, Kevin, Batman etc.
   When the owner asks for "famous superheroes/villains", use public-domain legends (Thor/Hercules from myth, Robin Hood,
   King Arthur, Blackbeard, Sherlock Holmes, Dracula) and our own superheroes — never Marvel/DC characters.
+  The owner found the joke ending "too childish": after the spin, show a REAL fight (fight mode: health bars, ROUND 1 /
+  FIGHT! / K.O., impacts, battle music, angry faces, no jokes in the fight) — `episodes/kc_fight_thor.py`. No gore.
 
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.
