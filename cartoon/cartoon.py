@@ -425,6 +425,28 @@ def draw_prop(item, x, y, tt):
         circle(0, -40, 24, (1, 0.5, 0.65), OUTL, 3)
         for k_ in range(3): arc_line(0, -40, 8 + k_ * 6, 0.3, 2.4, 3, (1, 1, 1))
         ctx.restore()
+    elif item == "xmas_bow":
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(0, 0); ctx.curve_to(s_ * 30, -34, s_ * 62, -18, s_ * 50, 10); ctx.curve_to(s_ * 40, 22, s_ * 18, 12, 0, 0)
+            fill_stroke((0.9, 0.12, 0.18), lw=4)
+            ctx.new_path(); ctx.move_to(s_ * 6, 6); ctx.line_to(s_ * 22, 44); ctx.line_to(s_ * 30, 36); ctx.close_path(); fill_stroke((0.9, 0.12, 0.18), lw=3)
+        circle(0, 4, 12, (0.75, 0.08, 0.12), OUTL, 3)
+    elif item == "kennel_bars":
+        rrect(-200, -330, 400, 330, 8); col(OUTL); ctx.set_line_width(12); ctx.stroke()
+        for k_ in range(9): line([(-170 + k_ * 42.5, -326), (-170 + k_ * 42.5, -4)], 7, (0.55, 0.57, 0.62))
+        line([(-198, -170), (198, -170)], 7, (0.55, 0.57, 0.62))
+        ctx.save(); ctx.translate(120, -250); ctx.rotate(0.08)
+        rrect(-70, -34, 140, 68, 8); fill_stroke((1, 0.97, 0.85), lw=4)
+        txt("PEPPER", 0, -12, 26, (0.85, 0.2, 0.25)); txt("AGE: 12", 0, 16, 20, NAVY)
+        ctx.restore()
+    elif item == "cookie_plate":
+        ellipse(0, -10, 70, 16, (1, 1, 1), OUTL, 4)
+        for dx in (-30, 0, 28): circle(dx, -22, 18, (0.85, 0.6, 0.3), (0.5, 0.3, 0.15), 3)
+        rrect(50, -80, 34, 70, 6); fill_stroke((1, 1, 1), lw=3)
+    elif item == "cookie_plate_empty":
+        ellipse(0, -10, 70, 16, (1, 1, 1), OUTL, 4)
+        for (dx, dy) in ((-20, -16), (10, -14), (24, -18)): circle(dx, dy, 4, (0.85, 0.6, 0.3))
+        rrect(50, -80, 34, 70, 6); fill_stroke((1, 1, 1), lw=3)
     elif item == "banana_peel":
         for k_, a_ in enumerate((-0.9, -0.1, 0.7)):
             ctx.save(); ctx.translate(0, -8); ctx.rotate(a_)
@@ -949,10 +971,15 @@ def draw_room(tt):
     # window with falling snow
     wx, wy, ww, wh = 380, 600, 320, 330
     ctx.save(); rrect(wx, wy, ww, wh, 12); ctx.clip()
-    ctx.rectangle(wx, wy, ww, wh); col((0.12, 0.16, 0.38)); ctx.fill()
-    for (fx_, fy_, sp, r, ph) in FLAKES[:30]:
-        circle(wx + fx_ * ww / W, wy + (fy_ + sp * tt) % wh, r * 0.7, (1, 1, 1))
-    ctx.rectangle(wx, wy + wh - 50, ww, 50); col((0.85, 0.9, 1)); ctx.fill()
+    if getattr(ep, "ROOM_SNOW", True):
+        ctx.rectangle(wx, wy, ww, wh); col((0.12, 0.16, 0.38)); ctx.fill()
+        for (fx_, fy_, sp, r, ph) in FLAKES[:30]:
+            circle(wx + fx_ * ww / W, wy + (fy_ + sp * tt) % wh, r * 0.7, (1, 1, 1))
+        ctx.rectangle(wx, wy + wh - 50, ww, 50); col((0.85, 0.9, 1)); ctx.fill()
+    else:                                     # sunny morning outside, no snow
+        ctx.rectangle(wx, wy, ww, wh); col((0.62, 0.84, 1.0)); ctx.fill()
+        circle(wx + ww * 0.75, wy + wh * 0.3, 40, (1, 0.9, 0.4)); cloud(wx + 40, wy + 90, 0.5)
+        ctx.rectangle(wx, wy + wh - 70, ww, 70); col((0.45, 0.75, 0.4)); ctx.fill()
     ctx.restore()
     rrect(wx, wy, ww, wh, 12); col(OUTL); ctx.set_line_width(12); ctx.stroke()
     line([(wx + ww / 2, wy), (wx + ww / 2, wy + wh)], 8); line([(wx, wy + wh / 2), (wx + ww, wy + wh / 2)], 8)
@@ -1485,6 +1512,36 @@ def draw_town_old(tt):
             col([(0.9, 0.3, 0.3), (1, 0.85, 0.3), (0.3, 0.6, 0.9)][k_ % 3]); ctx.fill()
         line([(580, 1100), (1100, 1100)], 4, TOUT)
 
+def mini_pup(x, y, c, tt, ph, sleep=False):
+    ellipse(x, y - 30, 48, 30, c, OUTL, 4)
+    circle(x - 40, y - 58, 30, c, OUTL, 4)
+    ellipse(x - 30, y - 82, 12, 20, tuple(v * 0.7 for v in c), OUTL, 3)
+    if sleep:
+        arc_line(x - 48, y - 60, 7, 0.2, math.pi - 0.2, 3); txt("z", x - 10, y - 110 - (tt * 20 + ph) % 30, 26, (0.5, 0.55, 0.7))
+    else:
+        circle(x - 50, y - 62, 5, OUTL); circle(x - 34, y - 62, 5, OUTL); circle(x - 66, y - 52, 6, OUTL)
+        line([(x + 46, y - 40), (x + 70, y - 70 + math.sin(tt * 14 + ph) * 12)], 8, OUTL)
+
+def draw_shelter(tt):
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); col((0.82, 0.88, 0.92)); ctx.fill()
+    ctx.rectangle(-800, 1080, W + 1600, 400); col((0.7, 0.8, 0.85)); ctx.fill()
+    rrect(260, 430, 560, 110, 18); fill_stroke((1, 0.97, 0.88), lw=6)
+    txt("HAPPY TAILS SHELTER", 540, 470, 44, (0.25, 0.45, 0.8)); txt("ADOPT, DON'T SHOP!", 540, 512, 28, (0.9, 0.3, 0.4))
+    for (hx_, hy_) in ((200, 490), (880, 490)):
+        ctx.new_path(); ctx.move_to(hx_, hy_ + 20); ctx.curve_to(hx_ - 34, hy_ - 8, hx_ - 20, hy_ - 36, hx_, hy_ - 14)
+        ctx.curve_to(hx_ + 20, hy_ - 36, hx_ + 34, hy_ - 8, hx_, hy_ + 20); col((0.95, 0.35, 0.45)); ctx.fill()
+    pups = [((0.95, 0.75, 0.45), False), ((0.4, 0.3, 0.25), True), ((1, 1, 1), False), ((0.85, 0.55, 0.3), False)]
+    for i, kx in enumerate((-340, 30, 400, 770)):
+        rrect(kx, 700, 300, 260, 8); fill_stroke((0.6, 0.66, 0.72), lw=6)
+        rrect(kx + 10, 710, 280, 240, 6); col((0.9, 0.85, 0.75)); ctx.fill()
+        if 0 <= i < len(pups): mini_pup(kx + 170, 945, pups[i][0], tt, i * 1.7, pups[i][1])
+        for k_ in range(7): line([(kx + 20 + k_ * 43, 704), (kx + 20 + k_ * 43, 956)], 5, (0.55, 0.57, 0.62))
+        rrect(kx + 90, 660, 120, 40, 8); fill_stroke((1, 1, 1), lw=3)
+        txt(["MILO", "BEAN", "SNOW", "TACO"][i], kx + 150, 680, 24, NAVY)
+    ctx.rectangle(-800, 1380, W + 1600, H + 1600); col((0.78, 0.74, 0.68)); ctx.fill()
+    for i in range(-800, W + 800, 120): line([(i, 1380), (i - 60, H + 600)], 3, (0.7, 0.66, 0.6))
+    line([(-800, 1380), (W + 800, 1380)], 6, (0.6, 0.56, 0.5))
+
 def draw_street_night(tt):
     g = cairo.LinearGradient(0, 200, 0, 1250); g.add_color_stop_rgb(0, 0.03, 0.04, 0.1); g.add_color_stop_rgb(1, 0.1, 0.12, 0.22)
     ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
@@ -1622,6 +1679,7 @@ def draw_lab(tt, dark):
     line([(-700, 1400), (W + 700, 1400)], 8, c_((0.3, 0.2, 0.12)))
 
 def draw_bg(sc, tt):
+    if sc == "shelter": draw_shelter(tt); return
     if sc == "street_night": draw_street_night(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
@@ -2120,28 +2178,38 @@ def cdog(who, tt):
     if x < -300 or x > W + 300: return None
     emo, since = emo_at(who, tt); m = speaking(who, tt)
     facing = walking or cfg.get("facing", -1)
-    c = cfg.get("color", (0.92, 0.72, 0.45)); dark = (0.6, 0.38, 0.2)
+    c = cfg.get("color", (0.92, 0.72, 0.45)); dark = cfg.get("ear", (0.6, 0.38, 0.2)); old = cfg.get("old", False)
     hop = abs(math.sin(tt * 12)) * -16 if walking else (abs(math.sin(tt * 8)) * -10 if emo == "joy" else 0)
     by = GROUND - 95 + hop
     ctx.save()
     if facing > 0: ctx.translate(2 * x, 0); ctx.scale(-1, 1)      # drawn facing left; mirror for right
     ellipse(x, GROUND + 4, 110, 16, (0.3, 0.35, 0.6), a=0.18)
-    wag = math.sin(tt * 16) * 0.5
+    wag = math.sin(tt * 16) * 0.5 if emo != "sad" else 1.6
+    if emo == "sad": hop = 0
     tx_, ty_ = x + 95, by - 10
     line([(tx_, ty_), (tx_ + math.cos(-1.0 + wag) * 70, ty_ + math.sin(-1.0 + wag) * 70)], 22, OUTL)
     line([(tx_, ty_), (tx_ + math.cos(-1.0 + wag) * 70, ty_ + math.sin(-1.0 + wag) * 70)], 12, c)
     for i, lx in enumerate((-60, -30, 45, 75)):
         sw = math.sin(tt * 14 + i * 1.6) * 14 if walking else 0
+        if emo == "paw" and i == 0:
+            limb([(x + lx, by + 10), (x + lx - 60, by - 40)], 22, c); ellipse(x + lx - 66, by - 44, 20, 14, c, OUTL, 4); continue
         limb([(x + lx, by + 10), (x + lx + sw, GROUND - 18)], 22, c)
         ellipse(x + lx + sw - 6, GROUND - 12, 20, 12, c, OUTL, 4)
     ellipse(x + 10, by, 115, 62, c, OUTL, 6)
     ellipse(x + 30, by + 10, 40, 30, (1, 0.92, 0.8))
-    hx, hy = x - 95, by - 70 + math.sin(tt * 3) * 3
+    hx, hy = x - 95, by - 70 + math.sin(tt * 3) * 3 + (18 if emo == "sad" else 0)
     circle(hx, hy, 66, c, OUTL, 6)
+    if old: ellipse(hx - 40, hy + 20, 52, 38, (0.85, 0.85, 0.85)); ellipse(hx - 12, hy - 22, 40, 22, (0.85, 0.85, 0.85), a=0.8)
     ellipse(hx - 58, hy + 22, 40, 28, (1, 0.92, 0.8), OUTL, 5)
     circle(hx - 92, hy + 10, 13, OUTL)
     for s_, ex_ in ((-1, hx - 30), (1, hx + 8)):
         ellipse(ex_, hy - 12, 13, 16, (1, 1, 1), OUTL, 3); circle(ex_ - 3, hy - 10, 7, OUTL); circle(ex_ - 6, hy - 14, 3, (1, 1, 1))
+        if emo == "sad" or (old and emo not in ("joy",)):
+            ctx.save(); ctx.new_path(); ctx.arc(ex_, hy - 12, 13, 0, 2 * math.pi); ctx.clip()
+            ctx.rectangle(ex_ - 15, hy - 30, 30, 15 if emo == "sad" else 11); col(c if not old else (0.85, 0.85, 0.85)); ctx.fill(); ctx.restore()
+            line([(ex_ - 13, hy - 15 + (3 if emo == "sad" else 0)), (ex_ + 13, hy - 17)], 3)
+        if emo == "sad" and s_ < 0:
+            k_ = (tt * 0.8) % 1; ellipse(ex_ - 4, hy + 6 + k_ * 40, 5, 8, (0.45, 0.75, 1.0), a=1 - k_)
     ctx.new_path(); ctx.move_to(hx + 20, hy - 50); ctx.curve_to(hx + 75, hy - 60, hx + 80, hy + 20, hx + 50, hy + 40)
     ctx.curve_to(hx + 30, hy + 10, hx + 15, hy - 20, hx + 20, hy - 50); fill_stroke(dark, lw=5)
     if m > 0.08 or emo == "joy":
@@ -2151,7 +2219,9 @@ def cdog(who, tt):
         arc_line(hx - 62, hy + 36, 16, 0.2, math.pi - 0.2, 4)
     line([(hx + 20, hy + 55), (hx + 60, hy + 35)], 16, (0.2, 0.5, 0.95)); circle(hx + 34, hy + 62, 9, (1, 0.85, 0.2), OUTL, 3)
     item = prop_at(who, tt)
-    if item:
+    if item == "xmas_bow":
+        ctx.save(); ctx.translate(hx + 10, hy - 62); draw_prop("xmas_bow", 0, 0, tt); ctx.restore()
+    elif item:
         ctx.save(); ctx.translate(hx - 70, hy + 105); ctx.scale(0.9, 0.9); draw_prop(item, 0, 0, tt); ctx.restore()
     ctx.restore()
     return (x - facing * 95 if facing < 0 else x + 95, hy - 70)
@@ -2921,7 +2991,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
