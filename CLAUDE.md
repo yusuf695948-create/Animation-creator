@@ -38,5 +38,10 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Owner's preferred version (~55–60 s, `episodes/kc_rescue_thor.py`): both reels spin at the same time; then a story —
   a boy alone at night, the villain appears first, the hero arrives and saves the boy, real fight, K.O., short ending.
 
+- **POV / first-person mode** (`episodes/kc_pov_soldier_dad.py`): `LOOKCAM = True` (everyone looks at the viewer), the hero is
+  `offscreen=True` (their lines become captions), narrator voice = the hero's voice in first person, and
+  `("pov", None, mode, {})` steps draw the viewer's arms at the bottom: `hands`, `letter`, `phone` (video call with a
+  cast member `dadcall`), `reach`, `hug`, or `None`. Arm colors: `POV_LOOK = dict(sleeve=..., skin=...)`.
+
 ## Project
 See README.md for engines, episodes and render commands. Run `./setup.sh` first in a new session.

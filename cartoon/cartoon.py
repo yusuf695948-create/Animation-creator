@@ -24,6 +24,7 @@ END_TITLE = getattr(ep, "END_TITLE", "TO BE CONTINUED...")
 ZOOM0 = getattr(ep, "ZOOM0", (1.2, 560, 1250))
 LANDSCAPE = getattr(ep, "LANDSCAPE", False)
 HUD = getattr(ep, "HUD", False)
+LOOKCAM = getattr(ep, "LOOKCAM", False)   # characters look straight at the viewer (POV episodes)
 BIGCAP = getattr(ep, "BIGCAP", HUD)   # big centered captions for narration
 BG3D = getattr(ep, "BG3D", None)   # dir with 3D frames f_0000.png.. + anchors.json (rendered by three_d/render_seq.py)
 W, H = (1920, 1080) if LANDSCAPE else (1080, 1920)
@@ -67,7 +68,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
-impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []
+impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -104,6 +105,8 @@ for kind, who, text, ex in SCRIPT:
         spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
     elif kind == "vignette":
         vign_on.append(t)
+    elif kind == "pov":
+        povs.append((t + ex.get("delay", 0.0), text))
     elif kind == "dust":
         dusts.append((t, ex["who"])); sfx.append((t, "punch_big"))
     elif kind == "impact":
@@ -1869,9 +1872,9 @@ def mouth_draw(x, y, emo, m, w=1.0):
         if emo in ("joy", "happy", "determined"): ctx.close_path(); fill_stroke((0.55, 0.12, 0.18), lw=4)
         else: col(OUTL); ctx.set_line_width(6); ctx.stroke()
 
-def kid(who, tt):
+def kid(who, tt, xo=None):
     cfg = CAST[who]; lk = cfg["look"]
-    x, walking = char_x(who, tt)
+    x, walking = char_x(who, tt) if xo is None else (xo, 0)
     if x < -300 or x > W + 300: return None
     emo, since = emo_at(who, tt); m = speaking(who, tt)
     facing = walking or cfg.get("facing", 1)
@@ -2115,7 +2118,7 @@ def kid(who, tt):
         ctx.restore(); circle(x, hyc, 110, None, OUTL, 6)
         rrect(x - 116, hyc - 60, 232, 26, 8); fill_stroke(lk.get("band", (0.85, 0.15, 0.2)), lw=4)
         for k_ in (-1, 1): line([(x - facing * 110, hyc - 48), (x - facing * 165, hyc - 48 + k_ * 30 + math.sin(tt * 6 + k_) * 8)], 12, lk.get("band", (0.85, 0.15, 0.2)))
-    fx = facing * 12; ey = hyc + 8
+    fx = 0 if LOOKCAM and not walking else facing * 12; ey = hyc + 8
     blink = ((tt + len(who) * 0.9) % 3.2) < 0.13
     femo = {"scared": "scared", "land": "angry", "roar": "angry", "punch": "angry", "swing": "angry", "guard": "angry", "hit": "hurt", "ko": "ko", "kick": "determined", "reach": "determined", "dance": "joy", "dance_shock": "shock", "dance_worried": "nervous", "think": "normal", "nervous": "nervous", "facepalm": "sad", "hands_hips": "annoyed", "shake": "determined", "hold_shock": "shock", "hold": "happy", "hold_sad": "sad", "down": "sad", "sorry": "sad", "throw": "determined"}.get(emo, emo)
     if lk.get("clown"):
@@ -2134,7 +2137,7 @@ def kid(who, tt):
             ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 40 + fx, ey + 2); ctx.rotate(s_ * 0.25); ctx.scale(24, 30); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
             col((0.06, 0.05, 0.06)); ctx.fill()
     else:
-        for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, facing)
+        for s in (-1, 1): eye(x + s * 40 + fx, ey, femo, blink, 0 if LOOKCAM and not walking else facing)
     if lk.get("cyborg"):
         sd = -facing
         ctx.save(); ctx.new_path(); ctx.arc(x, hyc, 107, 0, 2 * math.pi); ctx.clip()
@@ -2773,6 +2776,78 @@ def wrap(words, size, maxw):
     if cur: rows.append(cur)
     return rows
 
+# ---- POV ("first person"): the viewer's own arms at the bottom of the screen, holding things
+POV_LOOK = getattr(ep, "POV_LOOK", dict(sleeve=(1.0, 0.55, 0.72), skin=(1.0, 0.85, 0.72)))
+def pov_hand(x0, y0, x1, y1, side, grip=False):
+    lk_ = POV_LOOK
+    line([(x0, y0), (x1, y1)], 176, OUTL); line([(x0, y0), (x1, y1)], 162, lk_["sleeve"])
+    ang = math.atan2(y1 - y0, x1 - x0)
+    ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang)
+    rrect(-34, -86, 40, 172, 18); fill_stroke(tuple(min(1, c_ * 1.12) for c_ in lk_["sleeve"]), lw=6)   # cuff
+    ctx.translate(58, 0)
+    ctx.save(); ctx.scale(1.0, 0.82); circle(0, 0, 70, lk_["skin"], OUTL, 7); ctx.restore()
+    if not grip:
+        for k_ in (-1, 0, 1): arc_line(52, k_ * 30, 18, -0.9, 0.9, 4)
+    ctx.save(); ctx.translate(-10, -side * 52); ctx.rotate(-side * 0.7); ellipse(22, 0, 40, 22, lk_["skin"], OUTL, 6); ctx.restore()
+    ctx.restore()
+
+def pov_phone(cx_, cy_, tt):
+    pw, ph = 500, 880
+    rrect(cx_ - pw / 2, cy_ - ph / 2, pw, ph, 64); fill_stroke((0.12, 0.12, 0.16), lw=8)
+    sx0, sy0, sw, sh = cx_ - pw / 2 + 22, cy_ - ph / 2 + 22, pw - 44, ph - 44
+    ctx.save(); rrect(sx0, sy0, sw, sh, 46); ctx.clip()
+    g_ = cairo.LinearGradient(0, sy0, 0, sy0 + sh); g_.add_color_stop_rgb(0, 0.62, 0.64, 0.5); g_.add_color_stop_rgb(1, 0.45, 0.47, 0.36)
+    ctx.set_source(g_); ctx.paint()
+    rrect(sx0 + 40, sy0 + 150, 150, 110, 8); fill_stroke((0.9, 0.88, 0.8), lw=4)          # photo on the tent wall
+    circle(sx0 + 90, sy0 + 200, 22, (1, 0.84, 0.72), OUTL, 3); circle(sx0 + 140, sy0 + 212, 18, (1, 0.84, 0.72), OUTL, 3)
+    line([(sx0, sy0 + 120), (sx0 + sw, sy0 + 100)], 3, (0.3, 0.3, 0.25))
+    for k_ in range(7):
+        circle(sx0 + 30 + k_ * 62, sy0 + 118 - k_ * 3, 8, ((1, 0.85, 0.3), (0.95, 0.3, 0.3), (0.4, 0.8, 0.45))[k_ % 3])   # string lights
+    if "dadcall" in CAST:
+        ctx.save(); ctx.translate(cx_, cy_ + 40); ctx.scale(2.1, 2.1); ctx.translate(-540, -(GROUND - 330)); kid("dadcall", tt, xo=540); ctx.restore()
+    rrect(sx0, sy0, sw, 130, 0); col((0, 0, 0), 0.35); ctx.fill()
+    txt("Dad", cx_, sy0 + 76, 40, (1, 1, 1)); txt("video call  " + f"{int(tt) // 60:02d}:{int(tt) % 60:02d}", cx_, sy0 + 110, 22, (0.85, 0.95, 0.85))
+    rrect(sx0 + sw - 120, sy0 + 150, 100, 150, 16); fill_stroke((0.98, 0.8, 0.86), (1, 1, 1), 4)   # self view
+    circle(sx0 + sw - 70, sy0 + 230, 30, POV_LOOK["skin"], OUTL, 3)
+    ctx.new_path(); ctx.arc(sx0 + sw - 70, sy0 + 222, 32, math.pi * 1.05, math.pi * 1.95); col((0.45, 0.25, 0.12)); ctx.set_line_width(14); ctx.stroke()
+    circle(cx_, sy0 + sh - 80, 42, (0.9, 0.2, 0.22), (1, 1, 1), 4)
+    ctx.restore()
+    rrect(cx_ - 60, cy_ - ph / 2 + 30, 120, 26, 13); col((0.05, 0.05, 0.08)); ctx.fill()
+
+def pov_letter(cx_, cy_):
+    ctx.save(); ctx.translate(cx_, cy_); ctx.rotate(-0.04)
+    rrect(-280 + 10, -330 + 14, 560, 660, 10); col((0, 0, 0), 0.2); ctx.fill()
+    rrect(-280, -330, 560, 660, 10); fill_stroke((1, 1, 0.96), lw=7)
+    for k_ in range(11): line([(-240, -230 + k_ * 50), (240, -230 + k_ * 50)], 2.5, (0.7, 0.8, 0.95))
+    line([(-200, -330), (-200, 330)], 2.5, (0.95, 0.55, 0.6))
+    txt("Dear Santa,", -170, -262, 50, (0.85, 0.15, 0.2), anchor="l")
+    for k_, row in enumerate(("I don't want toys", "this year.", "I just want my", "DAD to come home.", "", "Love, Emma")):
+        txt(row, -170, -160 + k_ * 50 * 1.0 + (20 if k_ > 1 else 0) + (30 if k_ > 4 else 0), 42, (0.25, 0.3, 0.55), anchor="l")
+    hx_, hy_ = 150, 240
+    ctx.new_path(); ctx.move_to(hx_, hy_ + 40); ctx.curve_to(hx_ - 60, hy_, hx_ - 36, hy_ - 52, hx_, hy_ - 22); ctx.curve_to(hx_ + 36, hy_ - 52, hx_ + 60, hy_, hx_, hy_ + 40)
+    col((0.9, 0.2, 0.3)); ctx.fill()
+    ctx.restore()
+
+def pov_overlay(tt):
+    mode, since = None, 0.0
+    for (a_, v_) in povs:
+        if tt >= a_: mode, since = v_, a_
+    if not mode: return
+    k_ = ease((tt - since) / 0.3); dy = (1 - k_) * 600 + math.sin(tt * 2.2) * 6
+    ctx.save(); ctx.translate(0, dy)
+    if mode == "hands":
+        pov_hand(120, H + 120, 250, 1660, 1); pov_hand(W - 120, H + 120, W - 250, 1660, -1)
+    elif mode == "letter":
+        pov_letter(540, 1180); pov_hand(120, H + 120, 250, 1470, 1, True); pov_hand(W - 120, H + 120, W - 250, 1470, -1, True)
+    elif mode == "phone":
+        pov_phone(540, 1110, tt); pov_hand(80, H + 120, 300, 1500, 1, True); pov_hand(W - 80, H + 120, W - 300, 1500, -1, True)
+    elif mode == "reach":
+        r_ = math.sin(tt * 7) * 12
+        pov_hand(160, H + 120, 340, 1420 + r_, 1); pov_hand(W - 160, H + 120, W - 340, 1420 - r_, -1)
+    elif mode == "hug":
+        pov_hand(-60, 2000, 360, 1660, 1, True); pov_hand(W + 60, 2000, W - 360, 1660, -1, True)
+    ctx.restore()
+
 def bubble(ln, tt, anchor):
     words = ln["text"].split()
     k = (tt - ln["t0"]) / max(0.3, (ln["t1"] - ln["t0"]) * 0.85)
@@ -3059,6 +3134,7 @@ for fi in frame_list:
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
     if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
+    pov_overlay(tt)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
