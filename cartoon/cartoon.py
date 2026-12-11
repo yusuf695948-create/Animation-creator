@@ -425,6 +425,37 @@ def draw_prop(item, x, y, tt):
         circle(0, -40, 24, (1, 0.5, 0.65), OUTL, 3)
         for k_ in range(3): arc_line(0, -40, 8 + k_ * 6, 0.3, 2.4, 3, (1, 1, 1))
         ctx.restore()
+    elif item in ("big_gift", "big_gift_open"):
+        bw_, bh_ = 400, 380
+        rrect(-bw_ / 2, -bh_, bw_, bh_, 10); fill_stroke((0.85, 0.15, 0.2), lw=7)
+        ctx.rectangle(-26, -bh_, 52, bh_); col((1, 0.85, 0.25)); ctx.fill()
+        ctx.rectangle(-bw_ / 2, -bh_ / 2 - 20, bw_, 40); col((1, 0.85, 0.25)); ctx.fill()
+        rrect(-bw_ / 2, -bh_, bw_, bh_, 10); col(OUTL); ctx.set_line_width(7); ctx.stroke()
+        ctx.save(); ctx.translate(110, -80); ctx.rotate(0.1)
+        rrect(-70, -30, 140, 60, 8); fill_stroke((1, 0.98, 0.9), lw=4); txt("FOR EMMA", 0, 0, 26, (0.85, 0.15, 0.2)); ctx.restore()
+        if item == "big_gift":
+            rrect(-bw_ / 2 - 20, -bh_ - 50, bw_ + 40, 60, 10); fill_stroke((0.85, 0.15, 0.2), lw=7)
+            ctx.rectangle(-26, -bh_ - 50, 52, 60); col((1, 0.85, 0.25)); ctx.fill()
+            rrect(-bw_ / 2 - 20, -bh_ - 50, bw_ + 40, 60, 10); col(OUTL); ctx.set_line_width(7); ctx.stroke()
+            for s_ in (-1, 1):
+                ctx.new_path(); ctx.move_to(0, -bh_ - 50); ctx.curve_to(s_ * 50, -bh_ - 130, s_ * 120, -bh_ - 100, s_ * 90, -bh_ - 50); ctx.close_path()
+                fill_stroke((1, 0.85, 0.25), lw=5)
+            circle(0, -bh_ - 55, 20, (1, 0.75, 0.15), OUTL, 4)
+            wob = math.sin(tt * 30) * 4 if int(tt * 1.5) % 3 == 0 else 0
+            ctx.translate(wob, 0)
+        else:
+            ctx.save(); ctx.translate(-200, -bh_ - 360); ctx.rotate(-0.45)
+            rrect(-bw_ / 2 - 20, -30, bw_ + 40, 60, 10); fill_stroke((0.85, 0.15, 0.2), lw=7)
+            ctx.rectangle(-26, -30, 52, 60); col((1, 0.85, 0.25)); ctx.fill(); ctx.restore()
+    elif item == "santa_letter":
+        ctx.save(); ctx.rotate(-0.12)
+        rrect(-44, -110, 88, 110, 4); fill_stroke((1, 1, 0.97), lw=4)
+        txt("Dear Santa,", 0, -92, 13, (0.85, 0.15, 0.2))
+        for k_ in range(4): line([(-34, -74 + k_ * 14), (30 - (k_ % 2) * 14, -74 + k_ * 14)], 2.5, (0.45, 0.5, 0.65))
+        ctx.new_path(); hx_, hy_ = 18, -16
+        ctx.move_to(hx_, hy_ + 9); ctx.curve_to(hx_ - 13, hy_, hx_ - 8, hy_ - 12, hx_, hy_ - 5); ctx.curve_to(hx_ + 8, hy_ - 12, hx_ + 13, hy_, hx_, hy_ + 9)
+        col((0.9, 0.2, 0.3)); ctx.fill()
+        ctx.restore()
     elif item == "xmas_bow":
         for s_ in (-1, 1):
             ctx.new_path(); ctx.move_to(0, 0); ctx.curve_to(s_ * 30, -34, s_ * 62, -18, s_ * 50, 10); ctx.curve_to(s_ * 40, 22, s_ * 18, 12, 0, 0)
@@ -1885,6 +1916,13 @@ def kid(who, tt):
         ctx.line_to(x - 135 + sw_, base - 40); ctx.curve_to(x - 150 + sw_, hip + 40, x - 120, top + 120, x - 70, top + 20); ctx.close_path()
         fill_stroke(lk["back_cape"], lw=6)
     rrect(x - 82, top, 164, hip - top + 18, 55); fill_stroke(lk["jacket"])
+    if lk.get("camo"):
+        ctx.save(); rrect(x - 82, top, 164, hip - top + 18, 55); ctx.clip()
+        for k_, (dx, dy, rx, ry, c_) in enumerate(((-50, 30, 34, 20, 0), (30, 60, 40, 22, 1), (-20, 110, 36, 24, 2), (50, 150, 30, 20, 0),
+                                                   (-55, 170, 32, 18, 1), (10, 10, 26, 16, 2), (40, 100, 22, 14, 2))):
+            ellipse(x + dx, top + dy, rx, ry, lk["camo"][c_])
+        ctx.restore(); rrect(x - 82, top, 164, hip - top + 18, 55); col(OUTL); ctx.set_line_width(6); ctx.stroke()
+        rrect(x - facing * 50 - 22, top + 40, 44, 16, 3); fill_stroke((0.95, 0.95, 0.95), lw=2)
     if lk.get("emblem"):
         ex0, ey0 = x + facing * 6, top + 75
         circle(ex0, ey0, 34, lk.get("emblem_bg", (0.1, 0.1, 0.12)), OUTL, 4)
