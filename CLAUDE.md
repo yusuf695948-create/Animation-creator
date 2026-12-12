@@ -19,7 +19,7 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
   + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
 
-- Weird-facts videos (space/history) are welcome, but drawn in OUR OLD cartoon style (`kind="kid"`, Leo & friends,
+- **No more planet/space videos** (owner, Dec 2026) — no Venus/Neptune/space facts. Weird facts on other topics are OK, drawn in OUR OLD cartoon style (`kind="kid"`, Leo & friends,
   speech bubbles, caption box). The owner rejected the simple "toon" explainer look — do not use `kind="toon"`.
   Only well-documented facts, listed at the top of the episode.
 
@@ -37,6 +37,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   FIGHT! / K.O., impacts, battle music, angry faces, no jokes in the fight) — `episodes/kc_fight_thor.py`. No gore.
   Owner's preferred version (~55–60 s, `episodes/kc_rescue_thor.py`): both reels spin at the same time; then a story —
   a boy alone at night, the villain appears first, the hero arrives and saves the boy, real fight, K.O., short ending.
+  **Next fight video (owner, Dec 2026): the VILLAIN WINS** — the hero loses (hero K.O.), and **no health bars at the top**
+  (do not turn on `fighthud`; keep impacts, ROUND 1 / FIGHT! / K.O. banners). Still no gore; the boy is not harmed
+  (e.g. he escapes while the hero holds the villain off).
+- **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
+  twists or formats; check `episodes/` before choosing a story.
 
 - **POV / first-person mode** (`episodes/kc_pov_soldier_dad.py`): `LOOKCAM = True` (everyone looks at the viewer), the hero is
   `offscreen=True` (their lines become captions), narrator voice = the hero's voice in first person, and
