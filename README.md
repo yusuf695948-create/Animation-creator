@@ -144,3 +144,16 @@ wet sidewalk, puddles) + `("weather", None, None, {"mode": "rain"})` + `("vignet
 Steps/poses: `land` (hero drops from the sky) + `("dust", None, None, {"who": "thor"})`, `scared` (boy), thrown hammer =
 object with `look={"spin": True, "y": ...}` moved with `enter`. Sounds: `snap`. Music `silence` for the quiet ending.
 Rain makes files big: re-encode with `-crf 26 -tune animation`.
+
+## POV / first person — `episodes/kc_pov_soldier_dad.py`, `kc_pov_birthday.py`, `kc_pov_puppy.py`
+`LOOKCAM = True` (characters look at the viewer); the hero is in `CAST` with `offscreen=True` (their lines become captions);
+narrator voice = hero's voice. `("pov", None, mode, {})` draws the viewer's arms (`POV_LOOK = dict(sleeve=, skin=)`):
+`hands`, `letter` (Dear Santa), `phone` (video call showing cast member `dadcall`), `reach`, `hug`, `poster` (lost-dog poster),
+`puppy` (holding the dog named by `POV_PET`), or `None`. Step `("dark", None, None, {"on": True})` = lights off in the room.
+
+## KIDS-CLUB week pack (Dec 2026)
+`kc_pov_birthday`, `kc_janitor`, `kc_rescue_robin` (Werewolf vs Robin Hood, flying `arrow` object), `kc_pov_puppy`,
+`facts_venus` (`ORBIT = dict(name=, r=, earth_r=, color=, unit=)` for the `orbit` scene, track `days` = counter box in `space`),
+`kc_icecream_20years`, `kc_gift_swap`. Looks: `party_hat`. Props: `balloons`, `bday_banner` (object with `look={"y": 700}`),
+`arrow`, `mop`, `bucket`, `giant_card`, `closed_sign`, `icecart_new`, `icecart_old`, `console`, `game_box`, `strings`,
+`guitar`, `guitar_broken`, `guitar_stand`, `socks`, `big_gift`, `big_gift_open`, `santa_letter`. Kid look `camo`.

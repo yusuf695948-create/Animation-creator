@@ -68,7 +68,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
-impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]
+impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -105,6 +105,8 @@ for kind, who, text, ex in SCRIPT:
         spins[ex["row"]] = (t + ex.get("delay", 0.0), ex["dur"], ex["to"], ex.get("start", 0.0))
     elif kind == "vignette":
         vign_on.append(t)
+    elif kind == "dark":
+        darks.append((t, ex.get("on", True)))
     elif kind == "pov":
         povs.append((t + ex.get("delay", 0.0), text))
     elif kind == "dust":
@@ -450,6 +452,110 @@ def draw_prop(item, x, y, tt):
             ctx.save(); ctx.translate(-200, -bh_ - 360); ctx.rotate(-0.45)
             rrect(-bw_ / 2 - 20, -30, bw_ + 40, 60, 10); fill_stroke((0.85, 0.15, 0.2), lw=7)
             ctx.rectangle(-26, -30, 52, 60); col((1, 0.85, 0.25)); ctx.fill(); ctx.restore()
+    elif item == "balloons":
+        rrect(-22, -24, 44, 24, 6); fill_stroke((0.6, 0.6, 0.65), lw=4)
+        for k_, (dx, c_) in enumerate(((-70, (0.95, 0.3, 0.35)), (0, (0.3, 0.6, 0.95)), (70, (1, 0.8, 0.2)))):
+            bx_ = dx + math.sin(tt * 1.5 + k_) * 10; by_ = -430 - (k_ % 2) * 70
+            line([(0, -24), (bx_, by_ + 62)], 3, (0.4, 0.4, 0.45))
+            ctx.save(); ctx.translate(bx_, by_); ctx.scale(1, 1.2); circle(0, 0, 52, c_, OUTL, 5); ctx.restore()
+            circle(bx_ - 18, by_ - 24, 11, (1, 1, 1), a=0.6)
+    elif item == "bday_banner":
+        word = "HAPPY BIRTHDAY!"; w_ = 60; x0_ = -len(word) * w_ / 2
+        ctx.new_path(); ctx.move_to(x0_ - 30, -10); ctx.curve_to(-200, 50, 200, 50, -x0_ + 30, -10); col(OUTL); ctx.set_line_width(4); ctx.stroke()
+        for k_, ch in enumerate(word):
+            if ch == " ": continue
+            px_ = x0_ + k_ * w_ + w_ / 2; py_ = 6 + 30 * (1 - (px_ / (-x0_)) ** 2)
+            c_ = ((0.95, 0.3, 0.35), (0.3, 0.6, 0.95), (1, 0.75, 0.15), (0.35, 0.75, 0.4))[k_ % 4]
+            ctx.new_path(); ctx.move_to(px_ - 28, py_); ctx.line_to(px_ + 28, py_); ctx.line_to(px_, py_ + 72); ctx.close_path(); fill_stroke(c_, lw=3)
+            txt(ch, px_, py_ + 24, 30, (1, 1, 1), 5, OUTL)
+    elif item == "arrow":
+        for k_ in range(3): line([(-260 + k_ * 20, -14 + k_ * 14), (-140, -14 + k_ * 14)], 4, (1, 1, 1), 0.6)
+        line([(-90, 0), (70, 0)], 9, (0.55, 0.38, 0.2))
+        ctx.new_path(); ctx.move_to(105, 0); ctx.line_to(65, -18); ctx.line_to(65, 18); ctx.close_path(); fill_stroke((0.75, 0.77, 0.82), lw=3)
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(-90, 0); ctx.line_to(-112, s_ * 20); ctx.line_to(-72, s_ * 20); ctx.line_to(-55, 0); ctx.close_path(); fill_stroke((0.9, 0.25, 0.25), lw=3)
+    elif item == "mop":
+        line([(0, -190), (0, 200)], 13, (0.6, 0.42, 0.25))
+        rrect(-42, 192, 84, 22, 6); fill_stroke((0.4, 0.45, 0.55), lw=4)
+        for k_ in range(-4, 5): line([(k_ * 9, 212), (k_ * 11 + math.sin(tt * 6 + k_) * 3, 285)], 10, (0.93, 0.93, 0.86))
+    elif item == "bucket":
+        ctx.new_path(); ctx.move_to(-75, -140); ctx.line_to(75, -140); ctx.line_to(60, -24); ctx.line_to(-60, -24); ctx.close_path(); fill_stroke((1, 0.82, 0.15), lw=5)
+        ellipse(0, -140, 75, 15, (0.55, 0.75, 0.9), OUTL, 4)
+        for wx_ in (-45, 45): circle(wx_, -14, 13, (0.25, 0.25, 0.3), OUTL, 3)
+    elif item == "giant_card":
+        ctx.save(); ctx.rotate(-0.02)
+        rrect(-420, -640, 840, 420, 26); fill_stroke((1, 0.97, 0.88), lw=8)
+        rrect(-396, -616, 792, 372, 18); col((0.95, 0.45, 0.55)); ctx.set_line_width(5); ctx.set_dash([18, 12]); ctx.stroke(); ctx.set_dash([])
+        txt("THANK YOU,", 0, -548, 70, (0.9, 0.25, 0.35))
+        txt("MR. WALT!", 0, -452, 100, (0.2, 0.45, 0.85))
+        txt("30 years of keeping us safe & clean", 0, -360, 32, (0.3, 0.55, 0.3))
+        for (sx_, sy_, c_) in ((-340, -560, (1, 0.75, 0.15)), (340, -560, (0.95, 0.4, 0.6)), (-330, -300, (0.4, 0.7, 1)), (330, -300, (1, 0.75, 0.15))):
+            star(sx_, sy_, 30, c_, rot=tt)
+        for (hx_, hy_) in ((-250, -290), (250, -290), (0, -290)):
+            ctx.new_path(); ctx.move_to(hx_, hy_ + 18); ctx.curve_to(hx_ - 30, hy_, hx_ - 18, hy_ - 26, hx_, hy_ - 10); ctx.curve_to(hx_ + 18, hy_ - 26, hx_ + 30, hy_, hx_, hy_ + 18)
+            col((0.9, 0.2, 0.3)); ctx.fill()
+        ctx.restore()
+    elif item == "closed_sign":
+        line([(0, 0), (0, -70)], 7, (0.5, 0.35, 0.2))
+        rrect(-90, -150, 180, 80, 10); fill_stroke((0.9, 0.2, 0.22), lw=5); txt("CLOSED", 0, -110, 38, (1, 1, 1))
+    elif item in ("icecart_new", "icecart_old"):
+        new_ = item == "icecart_new"
+        if not new_: ctx.rotate(0.07)
+        body = (1, 1, 1) if new_ else (0.8, 0.78, 0.72); trim = (0.95, 0.35, 0.55) if new_ else (0.55, 0.45, 0.45)
+        line([(0, -260), (0, -430)], 10, (0.5, 0.5, 0.55))
+        ctx.new_path(); ctx.move_to(-210, -400); ctx.line_to(0, -530); ctx.line_to(210, -400); ctx.close_path(); fill_stroke((1, 0.5, 0.65) if new_ else (0.62, 0.52, 0.55), lw=6)
+        for k_ in range(-2, 3): line([(0, -530), (k_ * 84, -400)], 5, (1, 1, 1) if new_ else (0.8, 0.78, 0.75))
+        rrect(-190, -280, 380, 230, 18); fill_stroke(body, trim, 7)
+        txt("ICE CREAM", 0, -210, 56, trim)
+        for k_, c_ in enumerate(((1, 0.6, 0.7), (0.55, 0.35, 0.2), (0.6, 0.9, 0.6))): circle(-95 + k_ * 95, -120, 30, c_ if new_ else tuple(v * 0.75 for v in c_), OUTL, 4)
+        if new_:
+            for wx_ in (-125, 125): circle(wx_, -36, 38, (0.3, 0.3, 0.35), OUTL, 5); circle(wx_, -36, 12, (0.8, 0.8, 0.85))
+            for s_ in (-1, 1):
+                ctx.new_path(); ctx.move_to(0, -280); ctx.curve_to(s_ * 60, -360, s_ * 140, -330, s_ * 100, -280); ctx.close_path(); fill_stroke((0.9, 0.15, 0.2), lw=5)
+            circle(0, -282, 22, (0.95, 0.25, 0.3), OUTL, 4)
+            for (sx_, sy_) in ((-240, -460), (240, -470), (-260, -150), (260, -160)): star(sx_, sy_, 22 + 6 * math.sin(tt * 6 + sx_), (1, 0.9, 0.3))
+        else:
+            circle(-125, -36, 38, (0.3, 0.3, 0.35), OUTL, 5)
+            line([(60, -270), (90, -200), (70, -150), (100, -90)], 5, OUTL)
+            rrect(110, -60, 60, 18, 4); fill_stroke((0.6, 0.6, 0.6), lw=3)
+    elif item == "console":
+        rrect(-62, -76, 124, 52, 10); fill_stroke((0.2, 0.2, 0.26), lw=4); circle(40, -50, 6, (0.3, 0.9, 0.4))
+        rrect(-48, -22, 76, 28, 13); fill_stroke((0.32, 0.32, 0.4), lw=3)
+        circle(-30, -8, 5, (0.9, 0.3, 0.3)); circle(12, -8, 5, (0.3, 0.6, 0.95))
+    elif item == "game_box":
+        ctx.save(); ctx.rotate(-0.1)
+        rrect(-48, -128, 96, 128, 6); fill_stroke((0.2, 0.45, 0.9), lw=4)
+        txt("SUPER", 0, -104, 20, (1, 0.85, 0.2)); txt("QUEST", 0, -80, 24, (1, 1, 1)); star(0, -40, 20, (1, 0.85, 0.2))
+        ctx.restore()
+    elif item == "strings":
+        ctx.save(); ctx.rotate(0.08)
+        rrect(-55, -90, 110, 80, 6); fill_stroke((0.95, 0.9, 0.75), lw=4)
+        txt("GUITAR", 0, -66, 20, (0.55, 0.3, 0.15)); txt("STRINGS", 0, -44, 18, (0.55, 0.3, 0.15))
+        line([(-55, -22), (55, -22)], 7, (0.9, 0.2, 0.25))
+        ctx.restore()
+    elif item in ("guitar", "guitar_broken", "guitar_stand"):
+        if item == "guitar_stand": ctx.translate(0, -230); ctx.rotate(0.12)
+        ctx.save(); ctx.rotate(-0.18)
+        rrect(-12, -190, 24, 200, 4); fill_stroke((0.42, 0.26, 0.14), lw=4)
+        rrect(-18, -230, 36, 46, 6); fill_stroke((0.35, 0.2, 0.1), lw=4)
+        circle(0, 160, 82, (0.85, 0.55, 0.25), OUTL, 5); circle(0, 60, 62, (0.85, 0.55, 0.25), OUTL, 5)
+        circle(0, 160, 80, (0.85, 0.55, 0.25)); circle(0, 60, 60, (0.85, 0.55, 0.25))
+        circle(0, 100, 26, (0.25, 0.15, 0.08)); rrect(-30, 190, 60, 14, 4); fill_stroke((0.35, 0.2, 0.1), lw=3)
+        if item == "guitar_broken":
+            for k_ in (-6, 6):
+                ctx.new_path(); ctx.move_to(k_, -190)
+                for q_ in range(8): ctx.line_to(k_ + math.sin(q_ * 1.4) * 18, -190 + q_ * 14)
+                col((0.85, 0.85, 0.8)); ctx.set_line_width(2.5); ctx.stroke()
+        else:
+            for k_ in (-6, 0, 6): line([(k_, -200), (k_, 196)], 2, (0.92, 0.92, 0.85))
+        ctx.restore()
+    elif item == "socks":
+        for s_ in (-1, 1):
+            ctx.save(); ctx.translate(s_ * 26, 0); ctx.rotate(s_ * 0.15)
+            ctx.new_path(); ctx.move_to(-16, -110); ctx.line_to(16, -110); ctx.line_to(16, -30); ctx.curve_to(16, -10, 50, -14, 50, -2); ctx.curve_to(50, 14, -16, 14, -16, -10); ctx.close_path()
+            fill_stroke((0.95, 0.3, 0.35) if s_ < 0 else (0.3, 0.7, 0.4), lw=4)
+            for q_ in range(3): line([(-16, -96 + q_ * 22), (16, -96 + q_ * 22)], 6, (1, 1, 1))
+            ctx.restore()
     elif item == "santa_letter":
         ctx.save(); ctx.rotate(-0.12)
         rrect(-44, -110, 88, 110, 4); fill_stroke((1, 1, 0.97), lw=4)
@@ -1466,6 +1572,10 @@ def draw_space(tt, planet=True):
     circle(px - 90, py + 60, 70, tuple(v * 0.8 for v in pc), a=0.7)
     ctx.new_path(); ctx.save(); ctx.translate(px + 150, py - 120); ctx.scale(60, 34); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col(tuple(v * 0.75 for v in pc), 0.8); ctx.fill()
     ctx.restore()
+    d_ = track_at("days", tt)
+    if d_ > 0:
+        rrect(60, 1385, 520, 100, 30); col((0.1, 0.1, 0.2), 0.85); ctx.fill_preserve(); col((1, 0.75, 0.4)); ctx.set_line_width(5); ctx.stroke()
+        txt(f"{int(d_)} {getattr(ep, 'DAYS_UNIT', 'EARTH DAYS')}", 320, 1435, 46, (1, 1, 1))
     p_ = track_at("spin", tt)
     if p_ > 0:
         ctx.new_path(); ctx.arc(px, py, pr + 26, -math.pi / 2, -math.pi / 2 + 2 * math.pi * p_); col((1, 0.5, 0.25)); ctx.set_line_width(12); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
@@ -1476,23 +1586,24 @@ def draw_orbit(tt):
     g = cairo.RadialGradient(cx_, cy_, 20, cx_, cy_, 170); g.add_color_stop_rgba(0, 1, 0.85, 0.3, 0.8); g.add_color_stop_rgba(1, 1, 0.7, 0.2, 0)
     ctx.set_source(g); ctx.arc(cx_, cy_, 170, 0, 2 * math.pi); ctx.fill()
     circle(cx_, cy_, 62, (1, 0.82, 0.25), TOUT, 6); txt("SUN", cx_, cy_ + 100, 34, (1, 0.9, 0.5), 6, TOUT)
-    for (r_, lw) in ((140, 3), (400, 3)):
+    ORB = getattr(ep, "ORBIT", {}); er_ = ORB.get("earth_r", 140); pr_ = ORB.get("r", 400); pc_ = ORB.get("color", (0.35, 0.55, 0.95))
+    for (r_, lw) in ((er_, 3), (pr_, 3)):
         ctx.new_path(); ctx.arc(cx_, cy_, r_, 0, 2 * math.pi); col((1, 1, 1), 0.35); ctx.set_line_width(lw); ctx.set_dash([12, 12]); ctx.stroke(); ctx.set_dash([])
     ea = track_at("earth", tt) * 2 * math.pi - math.pi / 2
-    ex_, ey_ = cx_ + math.cos(ea) * 140, cy_ + math.sin(ea) * 140
+    ex_, ey_ = cx_ + math.cos(ea) * er_, cy_ + math.sin(ea) * er_
     circle(ex_, ey_, 22, (0.3, 0.6, 1.0), TOUT, 5); circle(ex_ - 6, ey_ - 4, 8, (0.35, 0.75, 0.4))
     na_p = track_at("nep", tt); na = na_p * 2 * math.pi - math.pi / 2
     if na_p > 0:
-        ctx.new_path(); ctx.arc(cx_, cy_, 400, -math.pi / 2, na); col((0.45, 0.7, 1.0), 0.9); ctx.set_line_width(10); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
-    nx_, ny_ = cx_ + math.cos(na) * 400, cy_ + math.sin(na) * 400
-    circle(nx_, ny_, 40, (0.35, 0.55, 0.95), TOUT, 6)
+        ctx.new_path(); ctx.arc(cx_, cy_, pr_, -math.pi / 2, na); col(tuple(min(1, v * 1.25) for v in pc_), 0.9); ctx.set_line_width(10); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
+    nx_, ny_ = cx_ + math.cos(na) * pr_, cy_ + math.sin(na) * pr_
+    circle(nx_, ny_, 40, pc_, TOUT, 6)
     for k_ in range(3): line([(nx_ - 30, ny_ - 15 + k_ * 14), (nx_ + 30, ny_ - 15 + k_ * 14)], 3, (1, 1, 1), 0.4)
     txt("EARTH", ex_, ey_ - 46, 28, (0.6, 0.85, 1), 5, TOUT)
-    txt("NEPTUNE", nx_, ny_ - 66, 32, (0.6, 0.85, 1), 6, TOUT)
+    txt(ORB.get("name", "NEPTUNE"), nx_, ny_ - 66, 32, (0.6, 0.85, 1), 6, TOUT)
     yrs = track_at("years", tt)
     if yrs > 0:
         rrect(60, 1385, 440, 100, 30); col((0.1, 0.1, 0.2), 0.85); ctx.fill_preserve(); col((0.6, 0.8, 1)); ctx.set_line_width(5); ctx.stroke()
-        txt(f"{int(yrs)} EARTH YEARS", 280, 1435, 48, (1, 1, 1))
+        txt(f"{int(yrs)} {ORB.get('unit', 'EARTH YEARS')}", 280, 1435, 48, (1, 1, 1))
 
 def draw_town_old(tt):
     g = cairo.LinearGradient(0, 300, 0, 1200); g.add_color_stop_rgb(0, 0.5, 0.75, 0.95); g.add_color_stop_rgb(1, 0.82, 0.92, 1.0)
@@ -2057,6 +2168,11 @@ def kid(who, tt, xo=None):
     if "cap" in lk:
         ctx.new_path(); ctx.arc(x, hyc - 25, 114, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke(lk["cap"])
         rrect(x + (-10 if facing > 0 else -150), hyc - 40, 160, 26, 12); fill_stroke(lk["cap"])
+    if "party_hat" in lk:
+        ph_ = lk["party_hat"]
+        ctx.new_path(); ctx.move_to(x - 58, hyc - 92); ctx.line_to(x + 10, hyc - 280); ctx.line_to(x + 62, hyc - 96); ctx.close_path(); fill_stroke(ph_, lw=5)
+        for q_ in range(1, 3): line([(x - 58 + q_ * 22, hyc - 92 - q_ * 62), (x + 62 - q_ * 17, hyc - 96 - q_ * 61)], 6, (1, 1, 1))
+        circle(x + 10, hyc - 284, 20, (1, 0.85, 0.2), OUTL, 4)
     if "ranger_hat" in lk:
         ellipse(x, hyc - 70, 175, 32, lk["ranger_hat"], OUTL, 5)
         ctx.new_path(); ctx.move_to(x - 80, hyc - 75); ctx.line_to(x - 60, hyc - 175); ctx.line_to(x + 60, hyc - 175); ctx.line_to(x + 80, hyc - 75); ctx.close_path(); fill_stroke(lk["ranger_hat"])
@@ -2214,8 +2330,8 @@ def kid(who, tt, xo=None):
     ctx.restore()
     return (x, GROUND - rowlift + (hyc - (280 if "tophat" in lk else 180 if "ranger_hat" in lk else 120) - GROUND) * sc)
 
-def cdog(who, tt):
-    cfg = CAST[who]; x, walking = char_x(who, tt)
+def cdog(who, tt, xo=None):
+    cfg = CAST[who]; x, walking = char_x(who, tt) if xo is None else (xo, 0)
     if x < -300 or x > W + 300: return None
     emo, since = emo_at(who, tt); m = speaking(who, tt)
     facing = walking or cfg.get("facing", -1)
@@ -2844,6 +2960,14 @@ def pov_overlay(tt):
     elif mode == "reach":
         r_ = math.sin(tt * 7) * 12
         pov_hand(160, H + 120, 340, 1420 + r_, 1); pov_hand(W - 160, H + 120, W - 340, 1420 - r_, -1)
+    elif mode == "poster":
+        ctx.save(); ctx.translate(540, 1560); ctx.scale(3.4, 3.4); draw_prop("lost_poster", 0, 0, tt); ctx.restore()
+        pov_hand(120, H + 120, 290, 1520, 1, True); pov_hand(W - 120, H + 120, W - 290, 1520, -1, True)
+    elif mode == "puppy":
+        pet = getattr(ep, "POV_PET", "pup")
+        if pet in CAST:
+            ctx.save(); ctx.translate(560, 1560); ctx.scale(1.7, 1.7); ctx.translate(-540, -GROUND); cdog(pet, tt, xo=540); ctx.restore()
+        pov_hand(100, H + 140, 330, 1700, 1, True); pov_hand(W - 100, H + 140, W - 330, 1700, -1, True)
     elif mode == "hug":
         pov_hand(-60, 2000, 360, 1660, 1, True); pov_hand(W + 60, 2000, W - 360, 1660, -1, True)
     ctx.restore()
@@ -3134,6 +3258,7 @@ for fi in frame_list:
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
     if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
+    if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, 0.8); ctx.paint()
     pov_overlay(tt)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
