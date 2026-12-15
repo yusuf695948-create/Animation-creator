@@ -157,3 +157,9 @@ narrator voice = hero's voice. `("pov", None, mode, {})` draws the viewer's arms
 `kc_icecream_20years`, `kc_gift_swap`. Looks: `party_hat`. Props: `balloons`, `bday_banner` (object with `look={"y": 700}`),
 `arrow`, `mop`, `bucket`, `giant_card`, `closed_sign`, `icecart_new`, `icecart_old`, `console`, `game_box`, `strings`,
 `guitar`, `guitar_broken`, `guitar_stand`, `socks`, `big_gift`, `big_gift_open`, `santa_letter`. Kid look `camo`.
+
+## Room 204 week pack (Dec 2026)
+`r204_uncle` (Grant is Tyler's uncle — callback to `r204_slang`), `r204_first_name` (Grant Grant), `r204_election`,
+`r204_london` (new student Oliver, British words; Grant is British too), `r204_asleep` (honesty test), `r204_secret_santa`,
+`r204_sweater`. Teen emotions `sleep` (closed eyes + floating Z's), `hold_happy`; teen look `sweater=(zigzag_color, tree_color)`.
+Props: `mug` (World's Okayest Teacher), `test_f` (F signed "Mom"), `slip` (Secret Santa name), `results` (vote tally).

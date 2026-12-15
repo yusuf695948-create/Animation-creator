@@ -556,6 +556,29 @@ def draw_prop(item, x, y, tt):
             fill_stroke((0.95, 0.3, 0.35) if s_ < 0 else (0.3, 0.7, 0.4), lw=4)
             for q_ in range(3): line([(-16, -96 + q_ * 22), (16, -96 + q_ * 22)], 6, (1, 1, 1))
             ctx.restore()
+    elif item == "mug":
+        rrect(-46, -96, 92, 96, 10); fill_stroke((1, 1, 1), lw=5)
+        ctx.new_path(); ctx.arc(52, -48, 24, -math.pi / 2, math.pi / 2); col(OUTL); ctx.set_line_width(7); ctx.stroke()
+        txt("WORLD'S", 0, -74, 15, (0.2, 0.4, 0.8)); txt("OKAYEST", 0, -52, 18, (0.9, 0.25, 0.3)); txt("TEACHER", 0, -30, 15, (0.2, 0.4, 0.8))
+    elif item == "test_f":
+        ctx.save(); ctx.rotate(-0.08)
+        rrect(-60, -150, 120, 150, 4); fill_stroke((1, 1, 0.97), lw=4)
+        for k_ in range(4): line([(-44, -112 + k_ * 18), (30, -112 + k_ * 18)], 3, (0.6, 0.65, 0.8))
+        txt("F", 30, -128, 48, (0.9, 0.1, 0.15))
+        txt("Signed: Mom", -2, -22, 15, (0.2, 0.3, 0.75))
+        ctx.restore()
+    elif item == "slip":
+        ctx.save(); ctx.rotate(0.06)
+        rrect(-70, -70, 140, 64, 4); fill_stroke((1, 1, 0.97), lw=4)
+        txt("MR. GRANT", 0, -38, 22, (0.85, 0.15, 0.2))
+        ctx.restore()
+    elif item == "results":
+        ctx.save(); ctx.rotate(-0.05)
+        rrect(-65, -150, 130, 150, 4); fill_stroke((1, 1, 0.97), lw=4)
+        txt("VOTES", 0, -128, 20, (0.2, 0.3, 0.7))
+        for k_ in range(5): txt("I", -30 + k_ * 14, -92, 22, NAVY)
+        txt("II", 30, -60, 26, (0.9, 0.2, 0.25))
+        ctx.restore()
     elif item == "santa_letter":
         ctx.save(); ctx.rotate(-0.12)
         rrect(-44, -110, 88, 110, 4); fill_stroke((1, 1, 0.97), lw=4)
@@ -2404,6 +2427,7 @@ TPOSE = {   # emo -> (arms, face)
     "read": ("hold", "smug"), "oops": ("hold", "nervous"), "hold_shock": ("hold", "shock"), "pass": ("pass", "smug"), "reach": ("pass", "annoyed"),
     "write": ("write", "normal"), "write_nervous": ("write", "nervous"), "raise": ("raise", "happy"), "cross": ("cross", "annoyed"),
     "hands_hips": ("hands_hips", "annoyed"), "cheer": ("cheer", "joy"), "stare": ("rest", "shock"), "shy": ("rest", "blush"),
+    "sleep": ("rest", "sleep"), "hold_happy": ("hold", "happy"),
 }
 
 def teen(who, tt):
@@ -2467,6 +2491,21 @@ def teen(who, tt):
     ctx.move_to(x - 70, sh_y); ctx.curve_to(x - 115, sh_y + 2, x - 122, sh_y + 30, x - 122, sh_y + 70)
     ctx.line_to(x - 128, body_bot); ctx.line_to(x + 128, body_bot); ctx.line_to(x + 122, sh_y + 70)
     ctx.curve_to(x + 122, sh_y + 30, x + 115, sh_y + 2, x + 70, sh_y); ctx.close_path(); t_fill(shirt)
+    if lk.get("sweater"):
+        c1_, c2_ = lk["sweater"]
+        ctx.save(); ctx.new_path(); ctx.move_to(x - 70, sh_y); ctx.curve_to(x - 115, sh_y + 2, x - 122, sh_y + 30, x - 122, sh_y + 70)
+        ctx.line_to(x - 128, body_bot); ctx.line_to(x + 128, body_bot); ctx.line_to(x + 122, sh_y + 70)
+        ctx.curve_to(x + 122, sh_y + 30, x + 115, sh_y + 2, x + 70, sh_y); ctx.close_path(); ctx.clip()
+        for yb_ in (sh_y + 55, sh_y + 205):
+            ctx.new_path(); ctx.move_to(x - 140, yb_)
+            for q_ in range(15): ctx.line_to(x - 140 + q_ * 20 + 10, yb_ + (-14 if q_ % 2 == 0 else 14))
+            col(c1_); ctx.set_line_width(12); ctx.stroke()
+        for (dx_, dy_) in ((-60, 130), (0, 118), (60, 130)):
+            ctx.new_path(); ctx.move_to(x + dx_, sh_y + dy_ - 30); ctx.line_to(x + dx_ + 22, sh_y + dy_ + 12); ctx.line_to(x + dx_ - 22, sh_y + dy_ + 12); ctx.close_path(); t_fill(c2_, 3)
+            circle(x + dx_, sh_y + dy_ - 32, 6, (1, 0.85, 0.2))
+        for (dx_, dy_) in ((-95, 100), (95, 100), (-30, 165), (30, 165), (-100, 170), (100, 170)): circle(x + dx_, sh_y + dy_, 8, (1, 1, 1))
+        ctx.restore()
+        for s_ in (-1, 1): circle(x + s_ * 40, sh_y + 30, 13, (0.95, 0.2, 0.25), TO, 3)
     if lk.get("hood"):
         for s_ in (-1, 1):
             line([(x + s_ * 22, sh_y + 12), (x + s_ * 25, sh_y + 115)], 4, (1, 1, 1))
@@ -2540,7 +2579,7 @@ def teen(who, tt):
         pr = 7 if face in ("shock", "nervous") else 11
         circle(ex + look, ey + (2 if face != "sad" else 8), pr, (0.05, 0.04, 0.04))
         lid = None
-        if blink: lid = (ey + er, ey + er)
+        if blink or face == "sleep": lid = (ey + er, ey + er)
         elif face in ("smug", "annoyed"): lid = (ey - 6 + (s_ * facing * 4 if face == "smug" else 0), ey - 6 - (s_ * facing * 4 if face == "smug" else 0))
         elif face == "sad": lid = (ey - 18 - s_ * 10, ey - 18 + s_ * 10)
         elif face == "happy" or face == "blush": lid = (ey - 20, ey - 20)
@@ -2604,6 +2643,10 @@ def teen(who, tt):
         ctx.new_path(); ctx.move_to(sx_, sy_ - 30); ctx.curve_to(sx_ + 20, sy_, sx_ + 17, sy_ + 20, sx_, sy_ + 20)
         ctx.curve_to(sx_ - 17, sy_ + 20, sx_ - 20, sy_, sx_, sy_ - 30); t_fill((0.55, 0.82, 1.0), 3.5)
         line([(sx_ - 6, sy_ - 4), (sx_ - 7, sy_ + 8)], 3, (1, 1, 1))
+    if face == "sleep":
+        for k_ in range(3):
+            ph_ = (tt * 0.7 + k_ / 3) % 1
+            txt("Z", x + 120 + ph_ * 90 + k_ * 10, hy - 90 - ph_ * 160, 40 + k_ * 12, (0.3, 0.45, 0.9), 5, (1, 1, 1), alpha=1 - ph_)
     # ---- arms
     sleeve = lk.get("sleeve", shirt); f = facing
     SH = {s_: (x + s_ * 104, sh_y + 48) for s_ in (-1, 1)}
