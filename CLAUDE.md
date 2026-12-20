@@ -39,7 +39,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   a boy alone at night, the villain appears first, the hero arrives and saves the boy, real fight, K.O., short ending.
   **Next fight video (owner, Dec 2026): the VILLAIN WINS** — the hero loses (hero K.O.), and **no health bars at the top**
   (do not turn on `fighthud`; keep impacts, ROUND 1 / FIGHT! / K.O. banners). Still no gore; the boy is not harmed
-  (e.g. he escapes while the hero holds the villain off).
+  (e.g. he escapes while the hero holds the villain off). Done in `episodes/kc_rescue_mummy.py` (Mummy beats Hercules);
+  ask the owner how it performed before choosing who wins the next fight.
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 

@@ -158,6 +158,18 @@ narrator voice = hero's voice. `("pov", None, mode, {})` draws the viewer's arms
 `arrow`, `mop`, `bucket`, `giant_card`, `closed_sign`, `icecart_new`, `icecart_old`, `console`, `game_box`, `strings`,
 `guitar`, `guitar_broken`, `guitar_stand`, `socks`, `big_gift`, `big_gift_open`, `santa_letter`. Kid look `camo`.
 
+## KIDS-CLUB week 2 (Dec 21–27, 2026)
+`kc_rescue_mummy` (Mummy vs Hercules — the VILLAIN WINS, no `fighthud`; the Hercules statue comes alive with a `flash`,
+the boy escapes), `kc_grumpy_neighbor`, `kc_library_book`, `kc_music_box`, `kc_dad_bike`, `kc_pov_dog`, `kc_regift_sweater`.
+- Scenes: `street_day` (daytime street, wreaths), `museum` / `museum_open` (moonlit hall, standing sarcophagus; swap with
+  `("bgswap", None, None, {"bg": "museum_open"})` — note `BG` is a variable in episodes, so don't call the `BG()` helper there),
+  `library` (shelves, QUIET PLEASE), `living_room_night` (same room, night window, no snow).
+- Partial darkness: `("dark", None, None, {"on": True, "a": 0.4})` (default alpha 0.8).
+- Dog POV: `POV_LOOK = dict(sleeve=fur, skin=fur, paw=True, spot=(...))` draws paws instead of hands.
+- Sounds: `musicbox` / `musicbox_short` ("Twinkle, Twinkle, Little Star", public domain), `munch`.
+- Props: `sack`, `gift_pile`, `bike_box`, `bike_parts`, `bike_wrong`, `bike_done` (`draw_bike(mode, tt)`), `wrench`, `manual`,
+  `music_box`, `music_box_closed`, `sweater_up`, `sweater_fold`, `old_book`, `due_card`, `library_desk` (object, `front=True`).
+
 ## Room 204 week pack (Dec 2026)
 `r204_uncle` (Grant is Tyler's uncle — callback to `r204_slang`), `r204_first_name` (Grant Grant), `r204_election`,
 `r204_london` (new student Oliver, British words; Grant is British too), `r204_asleep` (honesty test), `r204_secret_santa`,

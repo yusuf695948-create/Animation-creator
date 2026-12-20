@@ -106,7 +106,7 @@ for kind, who, text, ex in SCRIPT:
     elif kind == "vignette":
         vign_on.append(t)
     elif kind == "dark":
-        darks.append((t, ex.get("on", True)))
+        darks.append((t, ex.get("a", 0.8) if ex.get("on", True) else False))
     elif kind == "pov":
         povs.append((t + ex.get("delay", 0.0), text))
     elif kind == "dust":
@@ -221,6 +221,53 @@ def kite_shape(cx, cy, s, rot, tt, stuck=False):
         ctx.new_path(); ctx.move_to(bx_ - 12, by_ - 7); ctx.line_to(bx_ + 12, by_ + 7); ctx.line_to(bx_ + 12, by_ - 7); ctx.line_to(bx_ - 12, by_ + 7); ctx.close_path()
         col((0.95, 0.3, 0.35)); ctx.fill()
     ctx.restore()
+
+def draw_bike(mode, tt):
+    """A kid's bike with its ground line at y=0 (~460 px wide). mode: done | wrong | parts."""
+    red = (0.9, 0.18, 0.22); grey = (0.6, 0.62, 0.68)
+    def wheel(cx_, cy_, r_=85, flat=False):
+        if flat:
+            ellipse(cx_, cy_, r_, r_ * 0.28, None, OUTL, 12); ellipse(cx_, cy_, r_ - 10, (r_ - 10) * 0.28, None, grey, 3); circle(cx_, cy_, 9, grey, OUTL, 3); return
+        circle(cx_, cy_, r_, None, OUTL, 13); circle(cx_, cy_, r_ - 10, None, grey, 3)
+        for k_ in range(8):
+            a_ = k_ * math.pi / 4 + tt * 0.0
+            line([(cx_, cy_), (cx_ + math.cos(a_) * (r_ - 10), cy_ + math.sin(a_) * (r_ - 10))], 2.5, grey)
+        circle(cx_, cy_, 11, grey, OUTL, 3)
+    def tube(a_, b_, lw=16): line([a_, b_], lw + 8, OUTL); line([a_, b_], lw, red)
+    if mode == "done":
+        rh, fh, bb, st, hd = (-140, -85), (150, -85), (-10, -80), (-60, -230), (110, -215)
+        wheel(*rh); wheel(*fh)
+        tube(rh, bb); tube(rh, st); tube(bb, st); tube(st, hd); tube(bb, hd); tube(hd, fh)
+        line([(hd[0] - 4, hd[1]), (hd[0] - 14, hd[1] - 60)], 12, OUTL); line([(hd[0] - 40, hd[1] - 62), (hd[0] + 20, hd[1] - 58)], 12, OUTL)
+        ellipse(hd[0] - 44, hd[1] - 62, 16, 9, (0.2, 0.2, 0.25))
+        ellipse(st[0] - 6, st[1] - 16, 46, 14, (0.2, 0.2, 0.25), OUTL, 4)
+        circle(bb[0], bb[1], 24, grey, OUTL, 4); line([(bb[0], bb[1]), (bb[0] + 26, bb[1] + 40)], 7, OUTL); rrect(bb[0] + 10, bb[1] + 36, 34, 12, 4); fill_stroke((0.25, 0.25, 0.3), lw=3)
+        for s_ in (-1, 1):   # gift bow on the handlebars
+            ctx.new_path(); ctx.move_to(hd[0] - 10, hd[1] - 70); ctx.curve_to(hd[0] - 10 + s_ * 30, hd[1] - 110, hd[0] - 10 + s_ * 60, hd[1] - 90, hd[0] - 10 + s_ * 46, hd[1] - 64); ctx.close_path()
+            fill_stroke((1, 0.85, 0.2), lw=4)
+        circle(hd[0] - 10, hd[1] - 70, 12, (1, 0.75, 0.1), OUTL, 3)
+    elif mode == "wrong":
+        ctx.save(); ctx.rotate(-0.06)
+        wheel(-150, -85)
+        rh, bb, st, hd = (-150, -85), (-10, -110), (-40, -250), (120, -150)
+        tube(rh, bb); tube(bb, st); tube(st, hd); tube(bb, hd)
+        wheel(-30, -345, 80)                                   # front wheel bolted on TOP
+        line([(hd[0], hd[1]), (hd[0] + 30, -20)], 12, OUTL)
+        ellipse(hd[0] + 40, -24, 50, 15, (0.2, 0.2, 0.25), OUTL, 4)   # seat where the front wheel should be
+        line([(st[0], st[1]), (st[0] + 10, st[1] + 70)], 12, OUTL)      # handlebar pointing DOWN
+        line([(st[0] - 30, st[1] + 72), (st[0] + 50, st[1] + 68)], 12, OUTL)
+        line([(hd[0], hd[1]), (hd[0] + 40, hd[1] - 110)], 7, OUTL); rrect(hd[0] + 26, hd[1] - 124, 34, 12, 4); fill_stroke((0.25, 0.25, 0.3), lw=3)  # pedal sticking up
+        ctx.restore()
+        for (sx_, sy_) in ((210, -8), (240, -14), (262, -6)):        # three extra screws
+            line([(sx_, sy_), (sx_ + 18, sy_ - 4)], 6, grey); circle(sx_, sy_, 6, grey, OUTL, 2)
+    else:   # parts all over the floor
+        wheel(-210, -18, 80, True); wheel(200, -16, 80, True)
+        ctx.save(); ctx.translate(-10, -30); ctx.rotate(0.25)
+        tube((-90, 0), (20, -10)); tube((-90, 0), (-50, -110)); tube((20, -10), (-50, -110)); tube((-50, -110), (90, -100)); ctx.restore()
+        line([(60, -10), (150, -40)], 12, OUTL); line([(140, -60), (160, -20)], 12, OUTL)
+        ellipse(-120, -12, 44, 13, (0.2, 0.2, 0.25), OUTL, 4)
+        for (sx_, sy_) in ((-300, -4), (-60, 0), (100, -2), (300, -6), (330, 0), (20, 4)):
+            line([(sx_, sy_), (sx_ + 18, sy_ - 4)], 6, grey); circle(sx_, sy_, 6, grey, OUTL, 2)
 
 def draw_prop(item, x, y, tt):
     if item == "wallet": wallet(x, y, tt); return
@@ -579,6 +626,124 @@ def draw_prop(item, x, y, tt):
         for k_ in range(5): txt("I", -30 + k_ * 14, -92, 22, NAVY)
         txt("II", 30, -60, 26, (0.9, 0.2, 0.25))
         ctx.restore()
+    elif item == "sack":
+        for (gx_, gy_, c_) in ((-34, -18, (0.3, 0.6, 0.95)), (26, -26, (1, 0.8, 0.2))):
+            rrect(gx_ - 26, gy_ - 26, 52, 52, 6); fill_stroke(c_, lw=4); ctx.rectangle(gx_ - 5, gy_ - 26, 10, 52); col((1, 1, 1)); ctx.fill()
+        ctx.new_path(); ctx.move_to(-55, 10); ctx.curve_to(-150, 60, -140, 220, -60, 235); ctx.line_to(60, 235); ctx.curve_to(140, 220, 150, 60, 55, 10); ctx.close_path()
+        fill_stroke((0.78, 0.16, 0.2), lw=6)
+        rrect(-48, 0, 96, 22, 9); fill_stroke((1, 0.85, 0.25), lw=4)
+        star(0, 130, 26, (1, 0.85, 0.25))
+    elif item == "gift_pile":
+        for (gx_, gy_, gw_, gh_, c_, r_) in ((-110, 0, 120, 100, (0.85, 0.2, 0.25), (1, 0.85, 0.25)), (20, 0, 140, 120, (0.3, 0.6, 0.95), (1, 1, 1)),
+                                             (140, 0, 90, 80, (0.4, 0.78, 0.45), (0.9, 0.2, 0.25)), (-40, -100, 100, 84, (1, 0.8, 0.2), (0.85, 0.2, 0.25)),
+                                             (80, -120, 80, 70, (0.9, 0.45, 0.8), (1, 1, 1))):
+            rrect(gx_ - gw_ / 2, gy_ - gh_, gw_, gh_, 6); col(c_); ctx.fill()
+            ctx.rectangle(gx_ - 7, gy_ - gh_, 14, gh_); col(r_); ctx.fill(); ctx.rectangle(gx_ - gw_ / 2, gy_ - gh_ / 2 - 6, gw_, 12); col(r_); ctx.fill()
+            rrect(gx_ - gw_ / 2, gy_ - gh_, gw_, gh_, 6); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+            ellipse(gx_ - 14, gy_ - gh_ - 8, 16, 10, r_, OUTL, 3); ellipse(gx_ + 14, gy_ - gh_ - 8, 16, 10, r_, OUTL, 3)
+    elif item in ("bike_done", "bike_wrong", "bike_parts"):
+        draw_bike(item[5:], tt)
+    elif item == "bike_box":
+        rrect(-240, -330, 480, 330, 8); fill_stroke((0.82, 0.64, 0.42), lw=6)
+        line([(-240, -270), (240, -270)], 4, (0.6, 0.45, 0.28))
+        txt("SUPER BIKE", 0, -300, 44, (0.85, 0.15, 0.2), 4, (1, 1, 1))
+        ctx.save(); ctx.translate(-80, -40); ctx.scale(0.42, 0.42); draw_bike("done", tt); ctx.restore()
+        ctx.save(); ctx.translate(140, -150); ctx.rotate(0.12)
+        star(0, 0, 95, (1, 0.85, 0.2)); txt("EASY!", 0, -14, 30, (0.85, 0.15, 0.2)); txt("5 MIN", 0, 22, 28, NAVY); ctx.restore()
+    elif item == "wrench":
+        ctx.save(); ctx.rotate(0.35)
+        rrect(-9, -110, 18, 110, 8); fill_stroke((0.65, 0.67, 0.72), lw=4)
+        ctx.new_path(); ctx.arc(0, -128, 28, 0, 2 * math.pi); fill_stroke((0.65, 0.67, 0.72), lw=4)
+        ctx.rectangle(-9, -162, 18, 34); col((0.35, 0.5, 0.75)); ctx.fill()
+        ctx.restore()
+    elif item == "manual":
+        ctx.save(); ctx.rotate(-0.08)
+        rrect(-62, -150, 124, 150, 6); fill_stroke((1, 1, 0.97), lw=4)
+        txt("HOW TO", 0, -128, 18, NAVY); txt("BUILD", 0, -106, 22, (0.85, 0.15, 0.2))
+        ctx.save(); ctx.translate(0, -30); ctx.scale(0.2, 0.2); draw_bike("done", tt); ctx.restore()
+        txt("STEP 1 of 84", 0, -14, 14, NAVY)
+        ctx.restore()
+    elif item in ("music_box", "music_box_closed"):
+        wood = (0.55, 0.32, 0.18); gold = (1, 0.82, 0.3)
+        if item == "music_box":
+            ctx.new_path(); ctx.move_to(-80, -72); ctx.line_to(80, -72); ctx.line_to(66, -190); ctx.line_to(-66, -190); ctx.close_path(); fill_stroke(wood, lw=5)
+            ctx.new_path(); ctx.move_to(-62, -82); ctx.line_to(62, -82); ctx.line_to(52, -178); ctx.line_to(-52, -178); ctx.close_path(); fill_stroke((0.78, 0.88, 0.98), gold, 4)
+            ctx.save(); ctx.translate(0, -72); sx_ = math.cos(tt * 3.5)                # spinning ballerina
+            line([(0, 0), (0, -26)], 4, gold)
+            ctx.save(); ctx.scale(max(0.25, abs(sx_)), 1)
+            ellipse(0, -36, 30, 9, (1, 0.6, 0.75), OUTL, 3); rrect(-7, -64, 14, 28, 5); fill_stroke((1, 0.6, 0.75), lw=3)
+            line([(-6, -58), (-26, -78)], 4, (1, 0.85, 0.75)); line([(6, -58), (26, -78)], 4, (1, 0.85, 0.75))
+            ctx.restore(); circle(0, -74, 10, (1, 0.85, 0.75), OUTL, 3); circle(0, -84, 6, (0.4, 0.25, 0.15)); ctx.restore()
+            for k_ in range(3):                                                    # floating notes
+                ph_ = (tt * 0.55 + k_ / 3) % 1; nx_ = 60 + k_ * 26 + math.sin(tt * 2 + k_) * 18; ny_ = -150 - ph_ * 190
+                a_ = min(1, ph_ * 5) * (1 - ph_)
+                ctx.save(); ctx.translate(nx_, ny_); ctx.rotate(-0.2)
+                ellipse(0, 0, 13, 9, (0.95, 0.45, 0.6), a=a_); line([(11, 0), (11, -42)], 4, (0.95, 0.45, 0.6), a_)
+                line([(11, -42), (26, -30)], 4, (0.95, 0.45, 0.6), a_); ctx.restore()
+        rrect(-86, -76, 172, 76, 10); fill_stroke(wood, lw=5)
+        rrect(-86, -76, 172, 14, 6); col(gold); ctx.fill()
+        if item == "music_box_closed": rrect(-90, -96, 180, 26, 8); fill_stroke(tuple(c_ * 0.85 for c_ in wood), lw=5)
+        circle(0, -36, 13, gold, OUTL, 3)
+        for s_ in (-1, 1):
+            ctx.new_path(); hx_, hy_ = s_ * 50, -34
+            ctx.move_to(hx_, hy_ + 9); ctx.curve_to(hx_ - 13, hy_, hx_ - 8, hy_ - 12, hx_, hy_ - 5); ctx.curve_to(hx_ + 8, hy_ - 12, hx_ + 13, hy_, hx_, hy_ + 9)
+            col((0.9, 0.3, 0.4)); ctx.fill()
+    elif item in ("sweater_up", "sweater_fold"):
+        grn = (0.15, 0.55, 0.32); red_ = (0.9, 0.18, 0.22)
+        def reindeer(cx_, cy_, r_):
+            for s_ in (-1, 1):
+                line([(cx_ + s_ * r_ * 0.4, cy_ - r_ * 0.7), (cx_ + s_ * r_ * 0.9, cy_ - r_ * 1.6)], 6, (0.5, 0.32, 0.18))
+                line([(cx_ + s_ * r_ * 0.7, cy_ - r_ * 1.25), (cx_ + s_ * r_ * 1.2, cy_ - r_ * 1.3)], 6, (0.5, 0.32, 0.18))
+            ellipse(cx_, cy_, r_ * 0.8, r_, (0.62, 0.42, 0.25), OUTL, 4)
+            circle(cx_ - r_ * 0.3, cy_ - r_ * 0.2, r_ * 0.12, (1, 1, 1)); circle(cx_ + r_ * 0.3, cy_ - r_ * 0.2, r_ * 0.12, (1, 1, 1))
+            circle(cx_ - r_ * 0.3, cy_ - r_ * 0.2, r_ * 0.06, OUTL); circle(cx_ + r_ * 0.3, cy_ - r_ * 0.2, r_ * 0.06, OUTL)
+            circle(cx_, cy_ + r_ * 0.5, r_ * 0.3, red_, OUTL, 3); circle(cx_ - r_ * 0.08, cy_ + r_ * 0.42, r_ * 0.08, (1, 1, 1), a=0.8)
+        if item == "sweater_fold":
+            rrect(-85, -100, 170, 100, 10); fill_stroke(grn, lw=5)
+            ctx.new_path(); ctx.move_to(-85, -26)
+            for q_ in range(9): ctx.line_to(-85 + q_ * 21.25 + 10, -26 + (-10 if q_ % 2 == 0 else 10))
+            col(red_); ctx.set_line_width(7); ctx.stroke()
+            reindeer(0, -62, 24)
+        else:
+            ctx.translate(0, -60)
+            for s_ in (-1, 1):
+                ctx.new_path(); ctx.move_to(s_ * 110, -150); ctx.line_to(s_ * 230, -20); ctx.line_to(s_ * 190, 20); ctx.line_to(s_ * 110, -60); ctx.close_path(); fill_stroke(grn, lw=6)
+            rrect(-120, -170, 240, 260, 24); fill_stroke(grn, lw=6)
+            ellipse(0, -168, 50, 18, red_, OUTL, 5)
+            for yb_ in (-110, 50):
+                ctx.new_path(); ctx.move_to(-120, yb_)
+                for q_ in range(13): ctx.line_to(-120 + q_ * 20 + 10, yb_ + (-12 if q_ % 2 == 0 else 12))
+                col((1, 1, 1)); ctx.set_line_width(9); ctx.stroke()
+            reindeer(0, -10, 44)
+            for (dx_, dy_) in ((-85, -60), (85, -60), (-80, 70), (80, 70), (-90, 10), (90, 10)): star(dx_, dy_, 12, (1, 0.85, 0.2))
+    elif item == "old_book":
+        ctx.save(); ctx.rotate(-0.1)
+        rrect(-24, -196, 60, 60, 4); fill_stroke((1, 0.95, 0.8), lw=3)                    # library card sticking out
+        txt("1975", 6, -176, 16, (0.85, 0.15, 0.2))
+        rrect(-70, -160, 140, 170, 8); fill_stroke((0.55, 0.15, 0.15), lw=5)
+        ctx.rectangle(-70, -160, 16, 170); col((0.4, 0.1, 0.1)); ctx.fill()
+        txt("TREASURE", 8, -110, 20, (1, 0.82, 0.35)); txt("ISLAND", 8, -84, 22, (1, 0.82, 0.35))
+        rrect(-30, -50, 76, 30, 4); col((1, 0.82, 0.35)); ctx.set_line_width(3); ctx.stroke()
+        for (cx_, cy_) in ((66, -156), (66, 6)): circle(cx_, cy_, 9, (0.75, 0.6, 0.45))
+        ctx.restore()
+    elif item == "due_card":
+        ctx.save(); ctx.rotate(-0.06)
+        rrect(-110, -170, 220, 170, 6); fill_stroke((1, 0.96, 0.82), lw=4)
+        txt("DATE DUE", 0, -146, 24, NAVY)
+        line([(-100, -128), (100, -128)], 3, (0.6, 0.6, 0.75))
+        txt("MAY 3, 1975", 0, -96, 30, (0.85, 0.15, 0.2))
+        txt("F. BAKER", 0, -56, 26, (0.2, 0.3, 0.75))
+        for k_ in range(2): line([(-100, -34 + k_ * 20), (100, -34 + k_ * 20)], 2, (0.75, 0.75, 0.85))
+        ctx.restore()
+    elif item == "library_desk":
+        rrect(-230, -270, 460, 270, 6); fill_stroke((0.55, 0.34, 0.2), lw=6)
+        for k_ in (-150, 0, 150): rrect(k_ - 60, -230, 120, 200, 6); col((0.47, 0.28, 0.16)); ctx.fill()
+        rrect(-250, -290, 500, 28, 8); fill_stroke((0.68, 0.45, 0.28), lw=5)
+        rrect(-90, -205, 180, 56, 8); fill_stroke((0.95, 0.9, 0.75), lw=4); txt("RETURNS", 0, -177, 30, (0.55, 0.3, 0.15))
+        for k_, c_ in enumerate(((0.3, 0.5, 0.8), (0.85, 0.3, 0.3), (0.35, 0.65, 0.4))):
+            rrect(-200 + k_ * 6, -290 - 26 * (k_ + 1), 110, 24, 4); fill_stroke(c_, lw=3)
+        ctx.new_path(); ctx.arc(170, -290, 26, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke((1, 0.8, 0.25), lw=4)
+        circle(170, -318, 6, (1, 0.8, 0.25), OUTL, 2)
     elif item == "santa_letter":
         ctx.save(); ctx.rotate(-0.12)
         rrect(-44, -110, 88, 110, 4); fill_stroke((1, 1, 0.97), lw=4)
@@ -997,6 +1162,16 @@ for (st, kind) in sfx:
     if kind == "whoosh":
         nl = int(0.35 * SR); xw = np.convolve(rng.normal(0, 1, nl), np.ones(25) / 25, "same")
         add(xw * np.sin(np.linspace(0, np.pi, nl)) * 0.5, st)
+    if kind in ("musicbox", "musicbox_short"):     # "Twinkle, Twinkle, Little Star" (public domain) on a tiny comb
+        seq = [(0, 1), (0, 1), (7, 1), (7, 1), (9, 1), (9, 1), (7, 2), (5, 1), (5, 1), (4, 1), (4, 1), (2, 1), (2, 1), (0, 2)]
+        if kind == "musicbox_short": seq = seq[:7]
+        tq = 0.0
+        for (semi, ln_) in seq:
+            add(bell(1046.5 * 2 ** (semi / 12), 1.3, 0.55, 0.06), st + tq); add(bell(2093 * 2 ** (semi / 12), 0.6, 0.2, 0.012), st + tq)
+            tq += 0.34 * ln_
+    if kind == "munch":
+        for q_ in range(5):
+            nl = int(0.07 * SR); add(np.convolve(rng.normal(0, 1, nl), np.ones(4) / 4, "same") * np.exp(-np.arange(nl) / SR / 0.02), st + q_ * 0.16, 0.35)
     if kind == "magic":
         for i, semi in enumerate([0, 4, 7, 12, 16, 19, 24]):
             add(bell(783.99 * 2 ** (semi / 12), 1.2, 0.4, 0.06), st + i * 0.07)
@@ -1127,14 +1302,18 @@ def house(night, tt, x0=60):
             if on: circle(lx, ly + 12, 22, c, a=0.3)
             circle(lx, ly + 12, 9, c if on else tuple(v * 0.4 for v in c))
 
-def draw_room(tt):
+def draw_room(tt, night=False):
     g = cairo.LinearGradient(0, 300, 0, 1400); g.add_color_stop_rgb(0, 0.98, 0.88, 0.72); g.add_color_stop_rgb(1, 0.95, 0.8, 0.62)
     ctx.rectangle(-500, -500, W + 1000, H + 1000); ctx.set_source(g); ctx.fill()
     for i in range(-480, W + 500, 110): ctx.rectangle(i, 0, 8, 1380); col((0.93, 0.78, 0.6)); ctx.fill()
     # window with falling snow
     wx, wy, ww, wh = 380, 600, 320, 330
     ctx.save(); rrect(wx, wy, ww, wh, 12); ctx.clip()
-    if getattr(ep, "ROOM_SNOW", True):
+    if night:                                 # clear night sky, no snow
+        ctx.rectangle(wx, wy, ww, wh); col((0.07, 0.09, 0.24)); ctx.fill()
+        for (sx_, sy_, r_, ph_) in STARS[:14]: circle(wx + sx_ * ww / W, wy + (sy_ - 300) * wh / 800, r_ * 0.7, (1, 1, 0.9), a=0.6 + 0.4 * math.sin(tt * 2 + ph_))
+        circle(wx + ww * 0.72, wy + wh * 0.28, 38, (1, 0.97, 0.85)); circle(wx + ww * 0.72 + 16, wy + wh * 0.28 - 10, 34, (0.07, 0.09, 0.24))
+    elif getattr(ep, "ROOM_SNOW", True):
         ctx.rectangle(wx, wy, ww, wh); col((0.12, 0.16, 0.38)); ctx.fill()
         for (fx_, fy_, sp, r, ph) in FLAKES[:30]:
             circle(wx + fx_ * ww / W, wy + (fy_ + sp * tt) % wh, r * 0.7, (1, 1, 1))
@@ -1710,6 +1889,113 @@ def draw_shelter(tt):
     for i in range(-800, W + 800, 120): line([(i, 1380), (i - 60, H + 600)], 3, (0.7, 0.66, 0.6))
     line([(-800, 1380), (W + 800, 1380)], 6, (0.6, 0.56, 0.5))
 
+def draw_street_day(tt):
+    g = cairo.LinearGradient(0, 200, 0, 1250); g.add_color_stop_rgb(0, 0.42, 0.7, 1.0); g.add_color_stop_rgb(1, 0.82, 0.93, 1.0)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    circle(880, 560, 70, (1, 0.9, 0.35), (1, 0.75, 0.2), 6)
+    for (cx_, cy_, s_) in CLOUDS: cloud((cx_ + tt * 10 * s_) % (W + 300) - 200, cy_ - 60, s_ * 0.8)
+    walls = [(0.95, 0.78, 0.58), (0.7, 0.82, 0.95), (0.96, 0.87, 0.58), (0.76, 0.9, 0.72), (0.95, 0.72, 0.74)]
+    roofs = [(0.72, 0.28, 0.24), (0.32, 0.38, 0.55), (0.52, 0.33, 0.24)]
+    for i, hx in enumerate(range(-700, W + 700, 330)):
+        hw = 290; hh = 330 + (i * 53) % 120; top = 1260 - hh
+        ctx.rectangle(hx, top, hw, hh); fill_stroke(walls[i % 5], lw=5)
+        ctx.new_path(); ctx.move_to(hx - 20, top); ctx.line_to(hx + hw / 2, top - 120); ctx.line_to(hx + hw + 20, top); ctx.close_path(); fill_stroke(roofs[i % 3], lw=5)
+        for wy in range(top + 50, 1100, 110):
+            for wx in (hx + 30, hx + 190):
+                rrect(wx, wy, 70, 60, 6); fill_stroke((0.72, 0.88, 1.0), lw=4)
+                line([(wx + 35, wy), (wx + 35, wy + 60)], 3); line([(wx, wy + 30), (wx + 70, wy + 30)], 3)
+        rrect(hx + 115, 1140, 60, 120, 8); fill_stroke(roofs[(i + 1) % 3], lw=4); circle(hx + 162, 1200, 5, (1, 0.85, 0.3))
+        circle(hx + 145, 1166, 22, None, (0.15, 0.5, 0.25), 9); circle(hx + 145, 1150, 7, (0.9, 0.15, 0.2))   # wreath
+    for fx_ in range(-700, W + 700, 46):
+        ctx.new_path(); ctx.move_to(fx_, 1265); ctx.line_to(fx_, 1195); ctx.line_to(fx_ + 11, 1182); ctx.line_to(fx_ + 22, 1195); ctx.line_to(fx_ + 22, 1265); ctx.close_path()
+        fill_stroke((1, 1, 1), lw=3)
+    ctx.rectangle(-700, 1215, W + 1400, 12); fill_stroke((1, 1, 1), lw=3)
+    ctx.rectangle(-700, 1260, W + 1400, 360); col((0.8, 0.8, 0.82)); ctx.fill()
+    for k_ in range(-700, W + 700, 160): line([(k_, 1260), (k_ - 40, 1620)], 3, (0.7, 0.7, 0.74))
+    ctx.rectangle(-700, 1620, W + 1400, 26); col((0.9, 0.9, 0.92)); ctx.fill()
+    ctx.rectangle(-700, 1646, W + 1400, 1200); col((0.36, 0.36, 0.4)); ctx.fill()
+    for k_ in range(-700, W + 700, 220): ctx.rectangle(k_, 1820, 120, 14); col((1, 0.9, 0.4)); ctx.fill()
+    for lx_ in (180, 940):
+        line([(lx_, 1600), (lx_, 860)], 14, (0.25, 0.25, 0.3)); rrect(lx_ - 38, 830, 76, 44, 10); fill_stroke((0.25, 0.25, 0.3), lw=3)
+
+def draw_museum(tt, open_=False):
+    g = cairo.LinearGradient(0, 200, 0, 1400); g.add_color_stop_rgb(0, 0.07, 0.07, 0.15); g.add_color_stop_rgb(1, 0.15, 0.13, 0.23)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    for i in range(-700, W + 700, 140): line([(i, 0), (i, 1380)], 3, (0.11, 0.1, 0.19))
+    # tall arched window with the full moon
+    wx, wy, ww, wh = 400, 430, 280, 520
+    ctx.new_path(); ctx.move_to(wx, wy + wh); ctx.line_to(wx, wy + ww / 2); ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, math.pi, 2 * math.pi); ctx.line_to(wx + ww, wy + wh); ctx.close_path()
+    fill_stroke((0.14, 0.2, 0.42), lw=10)
+    circle(wx + ww / 2, wy + 170, 56, (0.95, 0.95, 0.85))
+    for (sx_, sy_) in ((wx + 50, wy + 300), (wx + 220, wy + 380), (wx + 90, wy + 430)): circle(sx_, sy_, 3, (1, 1, 1), a=0.7)
+    line([(wx + ww / 2, wy), (wx + ww / 2, wy + wh)], 7, OUTL); line([(wx, wy + 300), (wx + ww, wy + 300)], 7, OUTL)
+    ctx.new_path(); ctx.move_to(wx, wy + wh); ctx.line_to(wx + ww, wy + wh); ctx.line_to(wx + ww + 260, 1640); ctx.line_to(wx - 120, 1640); ctx.close_path()
+    col((0.65, 0.75, 1.0), 0.09); ctx.fill()
+    # columns
+    for cx_ in (-260, 110, 970, 1340):
+        ctx.rectangle(cx_ - 55, 380, 110, 1000); fill_stroke((0.3, 0.29, 0.4), lw=5)
+        for f_ in (-30, 0, 30): line([(cx_ + f_, 400), (cx_ + f_, 1360)], 4, (0.24, 0.23, 0.33))
+        rrect(cx_ - 75, 350, 150, 40, 6); fill_stroke((0.34, 0.33, 0.45), lw=5); rrect(cx_ - 75, 1340, 150, 44, 6); fill_stroke((0.34, 0.33, 0.45), lw=5)
+    # exit sign (left) + exhibit plaques
+    rrect(170, 600, 130, 56, 8); fill_stroke((0.15, 0.75, 0.35), (0.05, 0.3, 0.12), 4); txt("< EXIT", 235, 628, 28, (1, 1, 1))
+    rrect(160, 880, 160, 56, 6); fill_stroke((0.75, 0.6, 0.3), lw=4); txt("ANCIENT", 240, 896, 18, OUTL); txt("GREECE", 240, 918, 20, OUTL)
+    rrect(760, 700, 180, 56, 6); fill_stroke((0.75, 0.6, 0.3), lw=4); txt("ANCIENT", 850, 716, 18, OUTL); txt("EGYPT", 850, 738, 20, OUTL)
+    # floor
+    ctx.rectangle(-800, 1380, W + 1600, H); col((0.2, 0.18, 0.26)); ctx.fill()
+    for r_, yy in enumerate(range(1380, H + 200, 90)):
+        for k_, xx in enumerate(range(-800, W + 800, 180)):
+            if (r_ + k_) % 2 == 0: ctx.rectangle(xx, yy, 180, 90); col((0.25, 0.23, 0.32)); ctx.fill()
+    line([(-800, 1380), (W + 800, 1380)], 8, (0.12, 0.1, 0.16))
+    # standing sarcophagus
+    sx, top_, bot = 850, 800, 1500
+    def coffin(fill, stroke=OUTL):
+        ctx.new_path(); ctx.move_to(sx - 100, bot); ctx.line_to(sx - 135, top_ + 260); ctx.curve_to(sx - 150, top_ + 120, sx - 110, top_, sx, top_)
+        ctx.curve_to(sx + 110, top_, sx + 150, top_ + 120, sx + 135, top_ + 260); ctx.line_to(sx + 100, bot); ctx.close_path(); fill_stroke(fill, stroke, 7)
+    coffin((0.05, 0.03, 0.06))
+    if open_:
+        for k_ in range(3): line([(sx - 60 + k_ * 50, top_ + 150), (sx - 50 + k_ * 50 + math.sin(tt * 2 + k_) * 8, top_ + 330)], 12, (0.85, 0.8, 0.68))
+        ctx.save(); ctx.translate(250, 40); ctx.rotate(0.12)
+    coffin((0.86, 0.66, 0.22))
+    for s_ in (-1, 1):
+        ctx.new_path(); ctx.move_to(sx + s_ * 40, top_ + 70); ctx.curve_to(sx + s_ * 140, top_ + 140, sx + s_ * 135, top_ + 230, sx + s_ * 120, top_ + 300)
+        ctx.line_to(sx + s_ * 70, top_ + 300); ctx.curve_to(sx + s_ * 80, top_ + 200, sx + s_ * 60, top_ + 120, sx + s_ * 20, top_ + 90); ctx.close_path()
+        fill_stroke((0.15, 0.3, 0.7), lw=4)
+        for q_ in range(4): line([(sx + s_ * (78 + q_ * 3), top_ + 150 + q_ * 38), (sx + s_ * (126 - q_ * 2), top_ + 150 + q_ * 38)], 6, (1, 0.85, 0.35))
+    ellipse(sx, top_ + 160, 60, 76, (0.95, 0.78, 0.4), OUTL, 5)
+    for s_ in (-1, 1): ellipse(sx + s_ * 24, top_ + 145, 14, 7, (0.1, 0.1, 0.15)); line([(sx + s_ * 38, top_ + 145), (sx + s_ * 56, top_ + 140)], 4, (0.1, 0.1, 0.15))
+    rrect(sx - 10, top_ + 236, 20, 40, 6); fill_stroke((0.15, 0.3, 0.7), lw=3)
+    for q_ in range(5):
+        yy = top_ + 340 + q_ * 62; w_ = 112 - q_ * 5
+        rrect(sx - w_, yy, w_ * 2, 40, 6); col((0.15, 0.3, 0.7) if q_ % 2 == 0 else (0.75, 0.55, 0.15)); ctx.fill()
+        for k_ in range(4):
+            hx_ = sx - w_ + 30 + k_ * (w_ * 2 - 60) / 3
+            circle(hx_, yy + 20, 7, (1, 0.85, 0.35)) if (q_ + k_) % 2 else line([(hx_ - 8, yy + 12), (hx_ + 8, yy + 28)], 5, (1, 0.85, 0.35))
+    if open_: ctx.restore()
+
+def draw_library(tt):
+    g = cairo.LinearGradient(0, 300, 0, 1400); g.add_color_stop_rgb(0, 0.9, 0.78, 0.6); g.add_color_stop_rgb(1, 0.84, 0.7, 0.52)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    rnd = random.Random(11)
+    pal = [(0.75, 0.2, 0.2), (0.2, 0.45, 0.75), (0.25, 0.6, 0.35), (0.9, 0.7, 0.2), (0.5, 0.3, 0.6), (0.85, 0.45, 0.2), (0.3, 0.3, 0.35)]
+    for sx_ in range(-650, W + 650, 310):
+        rrect(sx_, 420, 280, 960, 6); fill_stroke((0.5, 0.3, 0.17), lw=6)
+        rrect(sx_ + 14, 434, 252, 932, 4); col((0.32, 0.19, 0.1)); ctx.fill()
+        for r_ in range(6):
+            yy = 434 + (r_ + 1) * 155
+            bx_ = sx_ + 18
+            while bx_ < sx_ + 250:
+                bw_ = rnd.randint(18, 34); bh_ = rnd.randint(95, 135)
+                if bx_ + bw_ > sx_ + 262: break
+                ctx.rectangle(bx_, yy - bh_, bw_, bh_); fill_stroke(rnd.choice(pal), lw=3)
+                line([(bx_ + 4, yy - bh_ + 16), (bx_ + bw_ - 4, yy - bh_ + 16)], 3, (1, 0.85, 0.4))
+                bx_ += bw_ + 2
+            ctx.rectangle(sx_ + 10, yy, 260, 16); fill_stroke((0.58, 0.36, 0.2), lw=4)
+    rrect(400, 470, 280, 70, 10); fill_stroke((0.2, 0.35, 0.3), (1, 0.85, 0.4), 5); txt("QUIET PLEASE", 540, 506, 34, (1, 0.92, 0.7))
+    lamp(150, 560, tt); lamp(930, 560, tt)
+    ctx.rectangle(-800, 1380, W + 1600, H); col((0.3, 0.45, 0.36)); ctx.fill()
+    for i in range(-800, W + 800, 120): line([(i, 1380), (i - 50, H + 400)], 3, (0.26, 0.4, 0.32))
+    line([(-800, 1380), (W + 800, 1380)], 10, (0.42, 0.26, 0.15))
+
 def draw_street_night(tt):
     g = cairo.LinearGradient(0, 200, 0, 1250); g.add_color_stop_rgb(0, 0.03, 0.04, 0.1); g.add_color_stop_rgb(1, 0.1, 0.12, 0.22)
     ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
@@ -1849,6 +2135,9 @@ def draw_lab(tt, dark):
 def draw_bg(sc, tt):
     if sc == "shelter": draw_shelter(tt); return
     if sc == "street_night": draw_street_night(tt); return
+    if sc == "street_day": draw_street_day(tt); return
+    if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
+    if sc == "library": draw_library(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -1862,7 +2151,7 @@ def draw_bg(sc, tt):
             a_ = i / 16 * 2 * math.pi
             ctx.new_path(); ctx.move_to(cx_, cy_); ctx.arc(cx_, cy_, 3000, a_, a_ + math.pi / 16); ctx.close_path(); col((1, 1, 1), 0.12); ctx.fill()
         return
-    if sc == "living_room": draw_room(tt); return
+    if sc in ("living_room", "living_room_night"): draw_room(tt, sc == "living_room_night"); return
     if sc == "living_room_broken":
         draw_room(tt)
         for (sx, sy, r) in ((700, 1470, 26), (760, 1500, 18), (650, 1510, 20), (730, 1440, 14), (800, 1465, 16)):
@@ -2939,6 +3228,16 @@ def wrap(words, size, maxw):
 POV_LOOK = getattr(ep, "POV_LOOK", dict(sleeve=(1.0, 0.55, 0.72), skin=(1.0, 0.85, 0.72)))
 def pov_hand(x0, y0, x1, y1, side, grip=False):
     lk_ = POV_LOOK
+    if lk_.get("paw"):                         # furry leg + round paw with toes, no thumb
+        fur = lk_["sleeve"]
+        line([(x0, y0), (x1, y1)], 176, OUTL); line([(x0, y0), (x1, y1)], 162, fur)
+        ang = math.atan2(y1 - y0, x1 - x0)
+        ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang); ctx.translate(30, 0)
+        ctx.save(); ctx.scale(1.0, 0.92); circle(0, 0, 86, fur, OUTL, 7); ctx.restore()
+        for k_ in (-1.5, -0.5, 0.5, 1.5): ellipse(72, k_ * 38, 30, 22, fur, OUTL, 5)
+        if lk_.get("spot"): ellipse(-20, side * 26, 34, 24, lk_["spot"])
+        ctx.restore()
+        return
     line([(x0, y0), (x1, y1)], 176, OUTL); line([(x0, y0), (x1, y1)], 162, lk_["sleeve"])
     ang = math.atan2(y1 - y0, x1 - x0)
     ctx.save(); ctx.translate(x1, y1); ctx.rotate(ang)
@@ -3271,7 +3570,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -3301,7 +3600,7 @@ for fi in frame_list:
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
     if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
-    if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, 0.8); ctx.paint()
+    if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, float(mode_at(darks, tt))); ctx.paint()
     pov_overlay(tt)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
