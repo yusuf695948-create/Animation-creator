@@ -51,6 +51,8 @@ To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `N
 | Video | Episode | Length |
 |---|---|---|
 | The Snow Globe Rules (Leo, 7 rules) | `episodes/long_snow_globe_rules.py` | ~18 min |
+| KIDS-CLUB: Leo and Grandpa's Treasure Map (8 chapters, 5 clues) | `episodes/long_treasure_map.py` | ~6:50 |
+| Room 204: Operation: Get The Phone (Plans A–D, 8 chapters) | `episodes/long_r204_phone.py` | ~5:40 |
 
 ```
 ./render_long.sh episodes/long_snow_globe_rules.py 4      # parallel render -> snow_globe_rules.mp4
@@ -63,6 +65,28 @@ Script steps for long videos: `("chapter", None, "Title", {})` (writes `<OUT>.ch
 `("music", ..., {"mode": "normal|spooky"})`, `("bgswap", ..., {"bg": ...})`.
 Scenes added: `shop`, `bedroom`, `globe_view`, `globe_view_leo`, `living_room_broken`.
 Flags: `--audio` (voices + audio only), `--seg k n` (render part k of n), `--png t1,t2` (still frames).
+
+Added for the Dec 2026 long videos (all also work in Shorts):
+- `("insert", None, item, {"dur", "scale", "dy"})` — insert shot: dims the scene and shows a prop big on top of the
+  bubbles (subtitles stay on top). Use with `note:Line 1|Line 2|...` (any paper note), `treasure_map`, `old_photo`, `phone_dog`.
+- `("year", None, "8:01 AM", {})` time badge — in LANDSCAPE it fades after `YEAR_HOLD` seconds (default 4).
+- Music mode `warm` (plucked, no sleigh bells — use it instead of `normal` for summer/non-winter stories).
+- `ROOM_XMAS = False` — living room without the Christmas tree/stockings/gifts (plant + lamp instead).
+- Landscape fixes: subtitles (`SUBS`), banners and the time badge sit inside the 16:9 frame; rain puddles visible.
+- Object props can be rotated: `look=dict(rot=0.7)` (Sam's ruler grabber). New SFX `schoolbell`.
+- New props: KIDS-CLUB `treasure_map`, `tin`, `key`, `shovel`, `fountain`, `turtle_rock`, `owl_tree`, `treasure_box(_open)`,
+  `old_photo`, `old_desk`, `dirt(_big)`; Room 204 `teacher_desk`, `phone_dog`/`phone_dark`, `grabber`/`grabber_mug`.
+- Room 204 in 16:9: set `TITLE_BAND = False` and use the smaller camera presets from `episodes/long_r204_phone.py`
+  (teens are tall — e.g. `GRANT = (1.4, 1010, 830)`); standing kids = `UP("tyler")` + empty desk `EMPTY("tyler")`.
+```
+./render_long.sh episodes/long_treasure_map.py 4          # -> treasure_map.mp4 (+ treasure_map.mp4.chapters.txt)
+./render_long.sh episodes/long_r204_phone.py 4            # -> r204_phone_long.mp4
+python3 cartoon/cartoon.py episodes/thumb_treasure.py --png 1.0
+python3 make_thumb.py thumb_treasure.1.0.png thumbnail_treasure_map.jpg "60 YEARS" "WHAT'S INSIDE?" "REAL TREASURE MAP"
+python3 cartoon/cartoon.py episodes/thumb_r204_phone.py --png 1.0
+python3 make_thumb.py thumb_r204_phone.1.0.png thumbnail_r204_phone.jpg "4 PLANS" "TO GET HIS PHONE" "ROOM 204"
+ffmpeg -i treasure_map.mp4 -vf scale=1280:720 -c:v libx264 -crf 30 -tune animation -c:a aac -b:a 128k treasure_map_720p.mp4
+```
 
 ## Survival format (Shorts)
 `episodes/survive_island.py` — timer HUD ("SURVIVE 23:59:59"), location/clock label, big centered captions,

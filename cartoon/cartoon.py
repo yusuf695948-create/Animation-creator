@@ -68,7 +68,7 @@ zooms = [(0, *ZOOM0)]
 scenes = [(0, ep.BG)]; fades = []
 sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
-impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]
+impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]; inserts = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
@@ -107,6 +107,8 @@ for kind, who, text, ex in SCRIPT:
         vign_on.append(t)
     elif kind == "dark":
         darks.append((t, ex.get("a", 0.8) if ex.get("on", True) else False))
+    elif kind == "insert":
+        inserts.append((t, ex.get("dur", 3.0), text, ex.get("scale", 3.0), ex.get("dy", 0)))
     elif kind == "pov":
         povs.append((t + ex.get("delay", 0.0), text))
     elif kind == "dust":
@@ -744,6 +746,153 @@ def draw_prop(item, x, y, tt):
             rrect(-200 + k_ * 6, -290 - 26 * (k_ + 1), 110, 24, 4); fill_stroke(c_, lw=3)
         ctx.new_path(); ctx.arc(170, -290, 26, math.pi, 2 * math.pi); ctx.close_path(); fill_stroke((1, 0.8, 0.25), lw=4)
         circle(170, -318, 6, (1, 0.8, 0.25), OUTL, 2)
+    elif item == "old_desk":
+        rrect(-130, -190, 260, 26, 6); fill_stroke((0.62, 0.42, 0.25), lw=5)
+        for dx_ in (-110, 110): line([(dx_, -165), (dx_, 0)], 12, (0.45, 0.3, 0.18))
+        rrect(-120, -165, 240, 60, 4); fill_stroke((0.55, 0.36, 0.2), lw=4)
+        txt("J+H 1965", 0, -135, 22, (0.35, 0.2, 0.1))
+        line([(-110, -40), (110, -40)], 8, (0.45, 0.3, 0.18))
+    elif item in ("dirt", "dirt_big"):
+        k_ = 1.0 if item == "dirt" else 1.6
+        ctx.new_path(); ctx.move_to(-110 * k_, 0); ctx.curve_to(-80 * k_, -70 * k_, 80 * k_, -70 * k_, 110 * k_, 0); ctx.close_path(); fill_stroke((0.5, 0.33, 0.2), lw=5)
+        for (dx_, dy_) in ((-40, -20), (10, -36), (50, -14), (-10, -10)): circle(dx_ * k_, dy_ * k_, 6, (0.38, 0.25, 0.15))
+    elif item == "treasure_map":
+        ctx.save(); ctx.rotate(-0.04)
+        pts_ = [(-160, -230), (-60, -238), (60, -226), (160, -234), (166, -120), (158, 0), (40, 6), (-70, -4), (-164, 2), (-158, -110)]
+        ctx.new_path(); ctx.move_to(*pts_[0])
+        for p_ in pts_[1:]: ctx.line_to(*p_)
+        ctx.close_path(); fill_stroke((0.93, 0.84, 0.6), (0.55, 0.38, 0.2), 5)
+        txt("THUNDER CLUB", 0, -206, 24, (0.55, 0.25, 0.1))
+        ctx.new_path(); ctx.move_to(-120, -150); ctx.curve_to(-90, -110, -70, -100, -50, -95); ctx.curve_to(-10, -90, 0, -150, 20, -150)
+        ctx.curve_to(60, -150, 70, -100, 95, -95); ctx.curve_to(115, -90, 100, -45, 118, -38)
+        ctx.set_dash([9, 7]); col((0.7, 0.2, 0.15)); ctx.set_line_width(4); ctx.stroke(); ctx.set_dash([])
+        ellipse(-128, -160, 18, 10, (0.4, 0.6, 0.85), OUTL, 2); ctx.new_path(); ctx.move_to(-110, -160); ctx.line_to(-98, -170); ctx.line_to(-98, -150); ctx.close_path(); fill_stroke((0.4, 0.6, 0.85), lw=2)
+        ctx.new_path(); ctx.move_to(-66, -100); ctx.line_to(-50, -116); ctx.line_to(-34, -100); ctx.close_path(); fill_stroke((0.85, 0.4, 0.3), lw=2); ctx.rectangle(-62, -100, 24, 18); fill_stroke((0.95, 0.85, 0.6), lw=2)
+        ellipse(20, -160, 20, 12, (0.45, 0.65, 0.4), OUTL, 2); circle(42, -162, 6, (0.45, 0.65, 0.4), OUTL, 2)
+        line([(92, -95), (92, -120)], 5, (0.5, 0.33, 0.2)); circle(92, -128, 14, (0.3, 0.6, 0.3), OUTL, 2)
+        rrect(70, -50, 40, 8, 2); fill_stroke((0.6, 0.4, 0.25), lw=2)
+        for d_ in (-1, 1): line([(124 - 10, -36 - 10 * d_), (124 + 10, -36 + 10 * d_)], 6, (0.85, 0.1, 0.1))
+        txt("1965", -122, -24, 18, (0.55, 0.25, 0.1))
+        for (bx_, by_) in ((-140, -214), (138, -210)):
+            ctx.new_path(); ctx.move_to(bx_ + 4, by_ - 14); ctx.line_to(bx_ - 6, by_ + 2); ctx.line_to(bx_, by_ + 2); ctx.line_to(bx_ - 4, by_ + 14)
+            ctx.line_to(bx_ + 6, by_ - 2); ctx.line_to(bx_, by_ - 2); ctx.close_path(); col((0.95, 0.7, 0.1)); ctx.fill()
+        ctx.restore()
+    elif item.startswith("note:"):
+        rows_ = item[5:].split("|"); fs_ = 20
+        wd_ = max(text_w(r_, fs_) for r_ in rows_) + 50; ht_ = len(rows_) * fs_ * 1.4 + 36
+        ctx.save(); ctx.rotate(-0.04)
+        rrect(-wd_ / 2, -ht_, wd_, ht_, 4); fill_stroke((1, 0.96, 0.82), (0.55, 0.38, 0.2), 4)
+        for k_, r_ in enumerate(rows_): txt(r_, 0, -ht_ + 30 + k_ * fs_ * 1.4, fs_, (0.3, 0.2, 0.55))
+        ctx.restore()
+    elif item in ("tin", "key"):
+        if item == "tin":
+            rrect(-38, -46, 76, 40, 8); fill_stroke((0.62, 0.55, 0.42), lw=4)
+            ellipse(0, -46, 38, 10, (0.7, 0.62, 0.48), OUTL, 4)
+            for (dx_, dy_) in ((-22, -24), (18, -30), (6, -16)): circle(dx_, dy_, 5, (0.65, 0.35, 0.2), a=0.7)
+            ctx.new_path(); ctx.move_to(4, -40); ctx.line_to(-6, -27); ctx.line_to(0, -27); ctx.line_to(-4, -14); ctx.line_to(6, -29); ctx.line_to(0, -29); ctx.close_path(); col((0.95, 0.75, 0.1)); ctx.fill()
+        else:
+            circle(0, -50, 16, None, (0.9, 0.72, 0.2), 7); line([(0, -34), (0, 0)], 7, (0.9, 0.72, 0.2))
+            line([(0, -10), (12, -10)], 6, (0.9, 0.72, 0.2)); line([(0, -2), (9, -2)], 6, (0.9, 0.72, 0.2))
+    elif item == "shovel":
+        ctx.save(); ctx.rotate(0.2)
+        line([(0, -170), (0, 120)], 12, (0.6, 0.42, 0.25)); line([(-20, -170), (20, -170)], 12, (0.6, 0.42, 0.25))
+        ctx.new_path(); ctx.move_to(-34, 110); ctx.line_to(34, 110); ctx.line_to(28, 180); ctx.line_to(0, 205); ctx.line_to(-28, 180); ctx.close_path()
+        fill_stroke((0.65, 0.67, 0.72), lw=4); ctx.restore()
+    elif item == "fountain":
+        ellipse(0, -10, 230, 40, (0.62, 0.64, 0.7), OUTL, 6); rrect(-230, -80, 460, 70, 20); fill_stroke((0.68, 0.7, 0.76), lw=6)
+        ellipse(0, -80, 215, 32, (0.45, 0.72, 0.95), OUTL, 5)
+        rrect(-36, -230, 72, 150, 14); fill_stroke((0.68, 0.7, 0.76), lw=5)
+        ctx.save(); ctx.translate(0, -290); ctx.rotate(-0.25)                       # the stone fish
+        ellipse(0, 0, 80, 46, (0.7, 0.72, 0.78), OUTL, 5)
+        ctx.new_path(); ctx.move_to(-70, 0); ctx.line_to(-125, -38); ctx.line_to(-125, 38); ctx.close_path(); fill_stroke((0.7, 0.72, 0.78), lw=5)
+        circle(42, -12, 10, (1, 1, 1), OUTL, 3); circle(44, -12, 4, OUTL); ellipse(78, 6, 10, 8, (0.3, 0.3, 0.35))
+        for k_ in range(3): arc_line(-10 + k_ * 22, 0, 26, -0.9, 0.9, 3, (0.55, 0.57, 0.62))
+        ctx.restore()
+        ctx.new_path(); ctx.move_to(70, -300); ctx.curve_to(150, -360, 210, -260, 190, -95)
+        ctx.set_dash([18, 10], -tt * 60); col((0.55, 0.8, 1.0)); ctx.set_line_width(10); ctx.stroke(); ctx.set_dash([])
+        for k_ in range(4): circle(185 + math.sin(tt * 7 + k_) * 12, -100 + (tt * 90 + k_ * 9) % 30, 5, (0.7, 0.88, 1.0))
+    elif item == "turtle_rock":
+        ctx.new_path(); ctx.move_to(-230, 0); ctx.curve_to(-230, -210, 200, -230, 220, 0); ctx.close_path(); fill_stroke((0.58, 0.58, 0.55), lw=6)
+        for (hx_, hy_) in ((-120, -60), (-30, -110), (70, -100), (150, -50), (-60, -30), (40, -40)):
+            ctx.new_path()
+            for k_ in range(6): ctx.line_to(hx_ + 38 * math.cos(k_ * math.pi / 3), hy_ + 28 * math.sin(k_ * math.pi / 3))
+            ctx.close_path(); col((0.48, 0.48, 0.45)); ctx.set_line_width(4); ctx.stroke()
+        ellipse(255, -50, 52, 40, (0.58, 0.58, 0.55), OUTL, 6); circle(275, -62, 8, OUTL)
+        ellipse(-250, -12, 30, 14, (0.58, 0.58, 0.55), OUTL, 5)
+        for fx_ in (-150, 150): ellipse(fx_, -4, 40, 16, (0.55, 0.55, 0.52), OUTL, 4)
+    elif item == "owl_tree":
+        ctx.new_path(); ctx.move_to(-130, 0); ctx.curve_to(-100, -200, -110, -500, -90, -760); ctx.line_to(90, -760); ctx.curve_to(110, -500, 100, -200, 130, 0); ctx.close_path()
+        fill_stroke((0.5, 0.32, 0.2), lw=7)
+        for k_ in range(5): line([(-60 + k_ * 30, -40 - k_ * 13), (-50 + k_ * 28, -700 + k_ * 20)], 3, (0.42, 0.26, 0.15))
+        ellipse(0, -330, 62, 78, (0.15, 0.08, 0.05), OUTL, 6)                       # the hollow
+        bl_ = 1 if int(tt * 1.3) % 4 else max(0.1, abs(math.cos(tt * 20)))
+        ellipse(0, -320, 44, 54, (0.62, 0.45, 0.3), OUTL, 4)                         # the owl inside
+        for s_ in (-1, 1):
+            circle(s_ * 18, -336, 15, (1, 1, 1), OUTL, 3); ellipse(s_ * 18, -336, 7, 7 * bl_, OUTL)
+            ctx.new_path(); ctx.move_to(s_ * 14, -366); ctx.line_to(s_ * 32, -386); ctx.line_to(s_ * 34, -360); ctx.close_path(); fill_stroke((0.62, 0.45, 0.3), lw=3)
+        ctx.new_path(); ctx.move_to(-7, -322); ctx.line_to(7, -322); ctx.line_to(0, -308); ctx.close_path(); fill_stroke((1, 0.75, 0.2), lw=2)
+        txt("J + H", 0, -170, 34, (0.3, 0.18, 0.1))
+        ctx.new_path(); ctx.arc(0, -172, 56, 0, 2 * math.pi); col((0.3, 0.18, 0.1)); ctx.set_line_width(4); ctx.stroke()
+        for (cx_, cy_, r_) in ((-160, -800, 150), (40, -880, 170), (190, -790, 140)): circle(cx_, cy_, r_, (0.22, 0.5, 0.28), OUTL, 6)
+    elif item in ("treasure_box", "treasure_box_open"):
+        rrect(-110, -130, 220, 130, 10); fill_stroke((0.42, 0.5, 0.45), lw=6)
+        for dx_ in (-80, 80): ctx.rectangle(dx_ - 10, -130, 20, 130); col((0.32, 0.38, 0.34)); ctx.fill()
+        for (dx_, dy_) in ((-50, -40), (40, -100), (90, -30), (-95, -110)): circle(dx_, dy_, 9, (0.6, 0.38, 0.2), a=0.6)
+        rrect(-110, -130, 220, 130, 10); col(OUTL); ctx.set_line_width(6); ctx.stroke()
+        if item == "treasure_box":
+            rrect(-118, -170, 236, 48, 12); fill_stroke((0.46, 0.55, 0.5), lw=6)
+            rrect(-18, -136, 36, 42, 6); fill_stroke((0.85, 0.7, 0.25), lw=4); circle(0, -118, 6, OUTL)
+            ctx.new_path(); ctx.arc(0, -138, 12, math.pi, 2 * math.pi); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        else:
+            ctx.save(); ctx.translate(0, -130); ctx.rotate(-0.15)
+            rrect(-118, -150, 236, 150, 12); fill_stroke((0.46, 0.55, 0.5), lw=6); rrect(-100, -132, 200, 114, 8); col((0.3, 0.36, 0.32)); ctx.fill()
+            ctx.restore()
+            rrect(-60, -158, 90, 66, 3); fill_stroke((0.88, 0.8, 0.62), lw=3); circle(-30, -132, 9, (0.55, 0.45, 0.32)); circle(0, -130, 9, (0.55, 0.45, 0.32))
+            for dx_ in (-70, 60): star(dx_, -140, 20, (1, 0.82, 0.2)); circle(dx_, -140, 20, None, OUTL, 3)
+            for k_ in range(3): star(-80 + k_ * 80, -200 - (tt * 40 + k_ * 20) % 50, 10, (1, 0.95, 0.5), 0.8)
+    elif item == "old_photo":
+        ctx.save(); ctx.rotate(0.04)
+        rrect(-80, -120, 160, 120, 3); fill_stroke((0.97, 0.94, 0.86), lw=3)
+        ctx.rectangle(-68, -108, 136, 84); col((0.75, 0.62, 0.45)); ctx.fill()
+        for (dx_, c_) in ((-28, (0.55, 0.42, 0.3)), (28, (0.5, 0.38, 0.28))):
+            circle(dx_, -78, 14, (0.9, 0.8, 0.65), OUTL, 2); rrect(dx_ - 16, -64, 32, 40, 8); fill_stroke(c_, lw=2)
+            star(dx_ + 6, -50, 6, (1, 0.85, 0.3))
+        line([(-12, -56), (12, -56)], 3, (0.9, 0.8, 0.65))
+        txt("Joe & Henry, 1965", 0, -12, 13, (0.35, 0.25, 0.15))
+        ctx.restore()
+    elif item in ("teacher_desk",):
+        ctx.new_path(); ctx.rectangle(-230, -250, 460, 250); t_fill((0.72, 0.5, 0.32), 6)
+        ctx.new_path(); ctx.rectangle(-250, -268, 500, 26); t_fill((0.8, 0.58, 0.38), 6)
+        ctx.new_path(); ctx.rectangle(-200, -220, 180, 70); t_fill((0.78, 0.56, 0.36), 5); circle(-110, -185, 9, (0.9, 0.75, 0.3), TO, 3)
+        ctx.new_path(); ctx.rectangle(-108, -176, 4, 10); col(TO); ctx.fill()
+        ctx.new_path(); ctx.rectangle(20, -220, 180, 200); t_fill((0.78, 0.56, 0.36), 5)
+        for k_, c_ in enumerate(((0.95, 0.95, 0.92), (0.85, 0.9, 1.0))):
+            ctx.new_path(); ctx.rectangle(-190 + k_ * 8, -290 - k_ * 10, 130, 22); t_fill(c_, 3)
+        circle(150, -292, 22, (0.9, 0.2, 0.2), TO, 4); line([(150, -314), (156, -328)], 4, TO)
+    elif item in ("phone_dog", "phone_dark"):
+        rrect(-26, -96, 52, 96, 9); fill_stroke((0.15, 0.15, 0.2), lw=4)
+        rrect(-21, -89, 42, 78, 5); col((0.6, 0.85, 1.0) if item == "phone_dog" else (0.08, 0.08, 0.12)); ctx.fill()
+        if item == "phone_dog":
+            ctx.save(); ctx.translate(0, -50)
+            ctx.new_path(); ctx.move_to(-20, -16); ctx.line_to(20, -16); ctx.line_to(14, 6); ctx.line_to(-14, 6); ctx.close_path(); fill_stroke((1, 1, 1), lw=2)   # cone
+            circle(0, 0, 11, (0.85, 0.62, 0.35), OUTL, 2); ellipse(-9, -4, 4, 7, (0.6, 0.4, 0.2)); ellipse(9, -4, 4, 7, (0.6, 0.4, 0.2))
+            circle(-4, -2, 1.8, OUTL); circle(4, -2, 1.8, OUTL); circle(0, 3, 2.4, OUTL); arc_line(0, 4, 4, 0.3, 2.8, 1.5)
+            ctx.restore()
+            rrect(-18, -26, 36, 11, 4); col((0.25, 0.75, 0.4)); ctx.fill(); txt("FINE!", 0, -20, 8, (1, 1, 1))
+    elif item in ("grabber", "grabber_mug"):
+        for k_ in range(6):
+            ctx.save(); ctx.translate(20 + k_ * 92, -20 - k_ * 14); ctx.rotate(-0.15)
+            rrect(-50, -8, 100, 16, 3); fill_stroke((1, 0.85, 0.3), lw=3)
+            for q_ in range(5): line([(-40 + q_ * 20, -8), (-40 + q_ * 20, 0)], 2, OUTL)
+            ctx.restore()
+            rrect(20 + k_ * 92 + 42, -30 - k_ * 14, 16, 22, 3); col((0.75, 0.85, 1.0), 0.85); ctx.fill()
+        cx_, cy_ = 590, -110
+        for s_ in (-1, 1): line([(cx_, cy_), (cx_ + 30, cy_ + s_ * 26), (cx_ + 50, cy_ + s_ * 14)], 7, (0.5, 0.5, 0.55))
+        if item == "grabber_mug":   # the stolen mug hangs upright in the claw
+            ctx.save(); ctx.translate(cx_ + 40, cy_ + 10); ctx.rotate(-OBJ_ROT); ctx.translate(0, 60); ctx.scale(0.9, 0.9)
+            rrect(-46, -96, 92, 96, 10); fill_stroke((1, 1, 1), lw=5)
+            ctx.new_path(); ctx.arc(52, -48, 24, -math.pi / 2, math.pi / 2); col(OUTL); ctx.set_line_width(7); ctx.stroke()
+            ctx.restore()
     elif item == "santa_letter":
         ctx.save(); ctx.rotate(-0.12)
         rrect(-44, -110, 88, 110, 4); fill_stroke((1, 1, 0.97), lw=4)
@@ -1065,6 +1214,15 @@ while tm < stop:
             tt_ = np.arange(int(0.35 * SR)) / SR
             add(np.sin(2 * np.pi * 55 * tt_ * (1 - tt_ * 0.6)) * np.exp(-tt_ / 0.12) * 0.35, tm)
         if k % 16 == 0: add(bell(146.8 * 2 ** ([0, -2, 1, -1][(k // 16) % 4] / 12), 4.5, 1.6, 0.05), tm)
+    elif md == "warm":
+        def wpl_(f, dur=0.9, dec=0.35, vol=0.05):
+            t_ = np.arange(int(dur * SR)) / SR
+            return (np.sin(2 * np.pi * f * t_) + 0.3 * np.sin(4 * np.pi * f * t_)) * np.exp(-t_ / dec) * np.minimum(1, t_ / 0.004) * vol
+        prog = [0, 7, 9, 5]; root = 196.0 * 2 ** (prog[(k // 8) % 4] / 12)
+        arp = [1, 1.25 if prog[(k // 8) % 4] != 9 else 1.2, 1.5, 2, 1.5, 1.25 if prog[(k // 8) % 4] != 9 else 1.2, 1.5, 2]
+        add(wpl_(root * arp[k % 8], 0.9, 0.3, 0.035 * MVOL), tm)
+        if k % 8 == 0: add(wpl_(root / 2, 2.4, 0.9, 0.07 * MVOL), tm)
+        if k % 16 == 4: add(bell(root * 4, 1.2, 0.5, 0.012 * MVOL), tm)
     elif md == "spooky":
         if k % 4 == 0: add(bell(110 * 2 ** ([0, 1, -2, -1][(k // 4) % 4] / 12), 2.0, 0.9, 0.06), tm)
         if k % 8 == 6: add(bell(880 * 2 ** ([0, 3, 6][(k // 8) % 3] / 12), 1.0, 0.5, 0.018), tm)
@@ -1157,6 +1315,11 @@ for (st, kind) in sfx:
         add(np.sign(np.sin(2 * np.pi * 110 * tt_)) * np.exp(-tt_ / 0.25) * 0.10, st)
     if kind == "bell":
         add(bell(1318.5, 1.0, 0.35, 0.07), st); add(bell(1568, 1.0, 0.35, 0.06), st + 0.12)
+    if kind == "schoolbell":                # electric school bell, ~2.2 s
+        tt_ = np.arange(int(2.2 * SR)) / SR
+        sig = (np.sin(2 * np.pi * 1046 * tt_) + 0.5 * np.sin(2 * np.pi * 2093 * tt_) + 0.3 * np.sin(2 * np.pi * 1568 * tt_))
+        sig *= (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 24 * tt_))) * np.minimum(1, tt_ / 0.03) * np.minimum(1, (2.2 - tt_) / 0.15)
+        add(sig * 0.05, st)
     if kind == "doorbell":
         add(bell(659.25, 1.2, 0.5, 0.12), st); add(bell(523.25, 1.5, 0.6, 0.12), st + 0.45)
     if kind == "whoosh":
@@ -1302,6 +1465,23 @@ def house(night, tt, x0=60):
             if on: circle(lx, ly + 12, 22, c, a=0.3)
             circle(lx, ly + 12, 9, c if on else tuple(v * 0.4 for v in c))
 
+def room_plant(tt):
+    tx = 1000
+    ctx.new_path(); ctx.move_to(tx - 70, 1270); ctx.line_to(tx + 70, 1270); ctx.line_to(tx + 52, 1380); ctx.line_to(tx - 52, 1380); ctx.close_path()
+    fill_stroke((0.85, 0.45, 0.3), lw=5); rrect(tx - 80, 1256, 160, 26, 8); fill_stroke((0.75, 0.38, 0.25), lw=4)
+    for k_, (a_, l_) in enumerate(((-1.2, 230), (-0.7, 280), (-0.2, 300), (0.3, 270), (0.8, 220), (-1.6, 170), (1.3, 180))):
+        sw_ = math.sin(tt * 1.2 + k_) * 0.03
+        ctx.save(); ctx.translate(tx, 1262); ctx.rotate(a_ * 0.75 + sw_)
+        ctx.new_path(); ctx.move_to(0, 0); ctx.curve_to(-40, -l_ * 0.4, -30, -l_ * 0.8, 0, -l_); ctx.curve_to(30, -l_ * 0.8, 40, -l_ * 0.4, 0, 0)
+        fill_stroke((0.25, 0.6, 0.32) if k_ % 2 else (0.3, 0.68, 0.38), lw=4); line([(0, -10), (0, -l_ + 20)], 3, (0.2, 0.45, 0.25))
+        ctx.restore()
+    lx = 830                                   # floor lamp
+    line([(lx, 1380), (lx, 980)], 10, (0.3, 0.25, 0.22)); ellipse(lx, 1380, 50, 12, (0.3, 0.25, 0.22))
+    ctx.new_path(); ctx.move_to(lx - 70, 1000); ctx.line_to(lx + 70, 1000); ctx.line_to(lx + 45, 900); ctx.line_to(lx - 45, 900); ctx.close_path()
+    fill_stroke((1, 0.9, 0.6), lw=5)
+    g_ = cairo.RadialGradient(lx, 960, 20, lx, 960, 220); g_.add_color_stop_rgba(0, 1, 0.9, 0.6, 0.25); g_.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
+    ctx.set_source(g_); ctx.arc(lx, 960, 220, 0, 2 * math.pi); ctx.fill()
+
 def draw_room(tt, night=False):
     g = cairo.LinearGradient(0, 300, 0, 1400); g.add_color_stop_rgb(0, 0.98, 0.88, 0.72); g.add_color_stop_rgb(1, 0.95, 0.8, 0.62)
     ctx.rectangle(-500, -500, W + 1000, H + 1000); ctx.set_source(g); ctx.fill()
@@ -1347,24 +1527,27 @@ def draw_room(tt, night=False):
         ctx.new_path(); ctx.move_to(dx - 30, 1370); ctx.curve_to(dx - 30, 1370 - h_ * f * 0.6, dx, 1370 - h_ * f, dx, 1370 - h_ * f)
         ctx.curve_to(dx, 1370 - h_ * f, dx + 30, 1370 - h_ * f * 0.6, dx + 30, 1370); ctx.close_path(); col((1, 0.55, 0.15)); ctx.fill()
         ellipse(dx, 1345, 14, 30 * f, (1, 0.9, 0.4))
-    for i, c in enumerate(((0.9, 0.2, 0.25), (0.2, 0.6, 0.35))):
-        sx_ = 40 + i * 110
-        ctx.new_path(); ctx.move_to(sx_, 1040); ctx.line_to(sx_ + 45, 1040); ctx.line_to(sx_ + 45, 1110); ctx.line_to(sx_ + 70, 1130)
-        ctx.line_to(sx_ + 55, 1160); ctx.line_to(sx_, 1130); ctx.close_path(); fill_stroke(c, lw=4)
-        rrect(sx_ - 4, 1036, 53, 22, 6); fill_stroke((1, 1, 1), lw=4)
-    # christmas tree
-    tx = 990
-    ctx.rectangle(tx - 25, 1300, 50, 80); fill_stroke((0.45, 0.28, 0.15), lw=4)
-    for i, (w_, y_) in enumerate(((210, 1320), (170, 1170), (125, 1030))):
-        ctx.new_path(); ctx.move_to(tx - w_, y_); ctx.line_to(tx, y_ - 230); ctx.line_to(tx + w_, y_); ctx.close_path(); fill_stroke((0.12, 0.5, 0.3), lw=5)
-    cols = [(1, 0.25, 0.3), (1, 0.85, 0.2), (0.3, 0.6, 1), (0.9, 0.4, 0.9)]
-    for i, (dx, dy) in enumerate(((-120, 1280), (-40, 1250), (60, 1290), (130, 1270), (-80, 1130), (20, 1110), (90, 1140), (-40, 990), (40, 980), (0, 900))):
-        c = cols[i % 4]; on = (int(tt * 3) + i) % 3 != 0
-        if on: circle(tx + dx, dy, 24, c, a=0.3)
-        circle(tx + dx, dy, 13, c if on else tuple(v * 0.5 for v in c), OUTL, 3)
-    star(tx, 800, 50, (1, 0.85, 0.2), 1.0, -math.pi / 2); star(tx, 800, 50, (1, 0.85, 0.2), 0.4, tt)
-    for (gx, c) in ((860, (0.3, 0.6, 1)), (1080, (0.95, 0.4, 0.6))):
-        rrect(gx - 45, 1300, 90, 80, 6); fill_stroke(c, lw=4); ctx.rectangle(gx - 7, 1300, 14, 80); col((1, 1, 1)); ctx.fill()
+    if not getattr(ep, "ROOM_XMAS", True):    # all-year room: plant + floor lamp instead of the tree and stockings
+        room_plant(tt)
+    else:
+        for i, c in enumerate(((0.9, 0.2, 0.25), (0.2, 0.6, 0.35))):
+            sx_ = 40 + i * 110
+            ctx.new_path(); ctx.move_to(sx_, 1040); ctx.line_to(sx_ + 45, 1040); ctx.line_to(sx_ + 45, 1110); ctx.line_to(sx_ + 70, 1130)
+            ctx.line_to(sx_ + 55, 1160); ctx.line_to(sx_, 1130); ctx.close_path(); fill_stroke(c, lw=4)
+            rrect(sx_ - 4, 1036, 53, 22, 6); fill_stroke((1, 1, 1), lw=4)
+        # christmas tree
+        tx = 990
+        ctx.rectangle(tx - 25, 1300, 50, 80); fill_stroke((0.45, 0.28, 0.15), lw=4)
+        for i, (w_, y_) in enumerate(((210, 1320), (170, 1170), (125, 1030))):
+            ctx.new_path(); ctx.move_to(tx - w_, y_); ctx.line_to(tx, y_ - 230); ctx.line_to(tx + w_, y_); ctx.close_path(); fill_stroke((0.12, 0.5, 0.3), lw=5)
+        cols = [(1, 0.25, 0.3), (1, 0.85, 0.2), (0.3, 0.6, 1), (0.9, 0.4, 0.9)]
+        for i, (dx, dy) in enumerate(((-120, 1280), (-40, 1250), (60, 1290), (130, 1270), (-80, 1130), (20, 1110), (90, 1140), (-40, 990), (40, 980), (0, 900))):
+            c = cols[i % 4]; on = (int(tt * 3) + i) % 3 != 0
+            if on: circle(tx + dx, dy, 24, c, a=0.3)
+            circle(tx + dx, dy, 13, c if on else tuple(v * 0.5 for v in c), OUTL, 3)
+        star(tx, 800, 50, (1, 0.85, 0.2), 1.0, -math.pi / 2); star(tx, 800, 50, (1, 0.85, 0.2), 0.4, tt)
+        for (gx, c) in ((860, (0.3, 0.6, 1)), (1080, (0.95, 0.4, 0.6))):
+            rrect(gx - 45, 1300, 90, 80, 6); fill_stroke(c, lw=4); ctx.rectangle(gx - 7, 1300, 14, 80); col((1, 1, 1)); ctx.fill()
     if LANDSCAPE:
         rrect(1230, 900, 230, 480, 8); fill_stroke((0.55, 0.32, 0.18), lw=6)
         for r_ in range(4):
@@ -2218,7 +2401,7 @@ def draw_rain(tt):
         line([(x_, y_), (x_ - 10, y_ + 46)], 3, (0.85, 0.9, 1.0), 0.55)
     for i in range(10):
         k_ = (tt * 2.2 + i * 0.37) % 1
-        cx_ = (i * 173) % W; cy_ = 1640 + (i * 59) % 260
+        cx_ = (i * 173) % W; cy_ = (900 + (i * 59) % 160) if LANDSCAPE else (1640 + (i * 59) % 260)
         ctx.new_path(); ctx.save(); ctx.translate(cx_, cy_); ctx.scale(10 + k_ * 40, 3 + k_ * 10); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
         col((0.9, 0.95, 1.0), 0.6 * (1 - k_)); ctx.set_line_width(3); ctx.stroke()
 
@@ -3131,6 +3314,7 @@ def toon(who, tt):
     top = hy - (240 if hat == "top" else 120)
     return (x, gy + top * sc)
 
+OBJ_ROT = 0.0
 def obj(who, tt):
     x, _ = char_x(who, tt)
     item = prop_at(who, tt)
@@ -3139,7 +3323,9 @@ def obj(who, tt):
         hop = abs(math.sin(tt * 18)) * -10 if char_x(who, tt)[1] else 0
         ctx.save(); ctx.translate(x, CAST[who].get("look", {}).get("y", GROUND - 5) + hop); ctx.scale(s_ * (-1 if char_x(who, tt)[1] < 0 else 1), s_)
         if CAST[who].get("look", {}).get("spin") and char_x(who, tt)[1]: ctx.translate(0, -80); ctx.rotate(tt * 22); ctx.translate(0, 80)
-        draw_prop(item, 0, 0, tt); ctx.restore()
+        global OBJ_ROT; OBJ_ROT = CAST[who].get("look", {}).get("rot", 0.0)
+        if OBJ_ROT: ctx.rotate(OBJ_ROT)
+        draw_prop(item, 0, 0, tt); ctx.restore(); OBJ_ROT = 0.0
     return None
 
 def snowman(who, tt):
@@ -3471,8 +3657,8 @@ def sub_caption(ln, tt):
     words = ln["text"].split()
     k = (tt - ln["t0"]) / max(0.3, (ln["t1"] - ln["t0"]) * 0.9)
     nshow = max(1, min(len(words), int(math.ceil(k * len(words)))))
-    size = 70; rows = wrap(words, size, 960)
-    y0 = getattr(ep, "SUB_Y", 1640) - (len(rows) - 1) * size * 0.58
+    size = 62 if LANDSCAPE else 70; rows = wrap(words, size, 1500 if LANDSCAPE else 960)
+    y0 = getattr(ep, "SUB_Y", 985 if LANDSCAPE else 1640) - (len(rows) - 1) * size * (1.15 if LANDSCAPE else 0.58)
     base = (1, 0.93, 0.6) if ln["kind"] == "narr" else (1, 1, 1)
     i = 0
     for ri, r in enumerate(rows):
@@ -3486,9 +3672,12 @@ def sub_caption(ln, tt):
 def year_badge(tt):
     yr = year_at(tt)
     if not yr: return
-    w_ = text_w(yr, 52) + 70
-    rrect(W / 2 - w_ / 2, 372, w_, 74, 37); col((0.45, 0.28, 0.15), 0.92); ctx.fill()
-    txt(yr, W / 2, 409, 52, (1, 0.93, 0.75))
+    if LANDSCAPE:                     # long videos: the time badge shows for a few seconds, then fades
+        t0_ = max(a_ for (a_, v_) in years if tt >= a_)
+        if tt - t0_ > getattr(ep, "YEAR_HOLD", 4.0): return
+    w_ = text_w(yr, 52) + 70; y_ = 30 if LANDSCAPE else 372
+    rrect(W / 2 - w_ / 2, y_, w_, 74, 37); col((0.45, 0.28, 0.15), 0.92); ctx.fill()
+    txt(yr, W / 2, y_ + 37, 52, (1, 0.93, 0.75))
 
 def stat_card(tt):
     for (a_, d_, v_, lab_, suf_) in stats:
@@ -3531,8 +3720,9 @@ def fight_hud(tt):
         if a_ <= tt < a_ + d_:
             k_ = (tt - a_) / d_
             sc_ = 1.6 - 0.6 * min(1, k_ * 5); al_ = min(1, (1 - k_) * 5)
-            ctx.save(); ctx.translate(W / 2, 700); ctx.scale(sc_, sc_)
-            txt(text_, 0, 0, 150, c_, 22, (0.05, 0.03, 0.03), alpha=al_)
+            fs_ = min(150, 150 * (W - 160) / max(1, text_w(text_, 150)))
+            ctx.save(); ctx.translate(W / 2, 330 if LANDSCAPE else 700); ctx.scale(sc_, sc_)
+            txt(text_, 0, 0, fs_, c_, 22, (0.05, 0.03, 0.03), alpha=al_)
             ctx.restore()
 
 def title(tt):
@@ -3612,6 +3802,16 @@ for fi in frame_list:
                 bubble(ln, tt, ((ax - zx) * zs + CX, (ay - zy) * zs + CY))
             elif ln["kind"] == "say" and CAST.get(ln["who"], {}).get("offscreen"):   # voice on the phone etc.
                 caption(ln, tt)
+    ins_on = False
+    for (a_, d_, it_, s_, dy_) in inserts:      # insert shot: a prop shown big on top of the scene and the bubbles
+        if a_ <= tt < a_ + d_:
+            ins_on = True; k_ = ease(min((tt - a_) / 0.25, (a_ + d_ - tt) / 0.25))
+            ctx.set_source_rgba(0.03, 0.03, 0.08, 0.6 * k_); ctx.paint()
+            z_ = s_ * (0.8 + 0.2 * k_)
+            ctx.save(); ctx.translate(W / 2, H / 2 + dy_ + (1 - k_) * 300); ctx.scale(z_, z_); draw_prop(it_, 0, 0, tt); ctx.restore()
+    if ins_on and getattr(ep, "SUBS", False):   # subtitles stay readable over an insert
+        for ln in lines:
+            if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3 and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
     for ln in lines:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:
@@ -3644,7 +3844,7 @@ for fi in frame_list:
         if 0 <= tt - f0_ < 0.6:
             ctx.set_source_rgba(1, 1, 0.92, 0.85 * (1 - (tt - f0_) / 0.6)); ctx.paint()
     stat_card(tt)
-    if years and not LANDSCAPE: year_badge(tt)
+    if years: year_badge(tt)
     if LANDSCAPE: chapter_label(tt)
     elif HUD: survival_hud(tt)
     else: title(tt)
