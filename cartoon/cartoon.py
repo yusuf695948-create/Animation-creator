@@ -70,6 +70,7 @@ sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
 impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]; inserts = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
+faces = {}; torches = []   # realistic creatures: facing changes; POV flashlight keyframes
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
     t0_, d_, to_, p0_ = spins[row]; n_ = SLOT_N[row]
@@ -113,6 +114,10 @@ for kind, who, text, ex in SCRIPT:
         povs.append((t + ex.get("delay", 0.0), text))
     elif kind == "dust":
         dusts.append((t, ex["who"])); sfx.append((t, "punch_big"))
+    elif kind == "face":
+        faces.setdefault(who, []).append((t, ex["f"]))
+    elif kind == "torch":
+        torches.append((t, ex.get("dur", 0.0), ex.get("x", 540), ex.get("y", 1200), ex.get("r", 320), not ex.get("off", False)))
     elif kind == "impact":
         impacts.append((t, ex["who"], ex.get("text", "POW!"), ex.get("big", False)))
         sfx.append((t, "punch_big" if ex.get("big") else "punch")); t += ex.get("dur", 0.0)
@@ -2251,8 +2256,14 @@ def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
     ctx.save(); rrect(x0, y0, cw, ch, 30 * sc_); ctx.clip()
     g = cairo.RadialGradient(cx, cy - 20 * sc_, 10, cx, cy - 20 * sc_, 200 * sc_)
     g.add_color_stop_rgba(0, *rc, 0.55 if center else 0.25); g.add_color_stop_rgba(1, *rc, 0); ctx.set_source(g); ctx.paint()
-    ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(0.95 * sc_, 0.95 * sc_); ctx.translate(0, -(GROUND - 372))
-    kid(who, tt); ctx.restore()
+    kd_ = CAST[who]["kind"]
+    if kd_ == "kid":
+        ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(0.95 * sc_, 0.95 * sc_); ctx.translate(0, -(GROUND - 372))
+        kid(who, tt); ctx.restore()
+    else:                     # realistic creatures: card_fit = (scale, focus x, focus y) in world coordinates
+        fs_, fx_, fy_ = CAST[who].get("card_fit", (0.95, 0, GROUND - 372))
+        ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(fs_ * sc_, fs_ * sc_); ctx.translate(-fx_, -fy_)
+        {"lanky": lanky, "reptile": reptile, "guardian": guardian, "icon": scp_icon}[kd_](who, tt); ctx.restore()
     ctx.restore()
     pulse = 1 + (0.08 * math.sin(tt * 10) if landed else 0)
     rrect(x0, y0, cw, ch, 30 * sc_); col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width((9 if center else 4) * pulse); ctx.stroke()
@@ -2376,6 +2387,7 @@ def draw_bg(sc, tt):
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
     if sc in ("site", "site_breach"): draw_site(tt, sc == "site_breach"); return
+    if sc in ("snowsite", "snowsite_breach"): draw_snowsite(tt, sc == "snowsite_breach"); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -3948,7 +3960,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -3973,14 +3985,16 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else reptile(who, tt) if kd == "reptile" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
     if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
     if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, float(mode_at(darks, tt))); ctx.paint()
     pov_overlay(tt)
+    if sc.startswith("snowsite"): snow_overlay(tt)
     if getattr(ep, "GRADE", False): cine_grade(tt, red=sc.endswith("breach"))
+    if torches: torch_overlay(tt, zs, zx, zy)
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
@@ -4009,7 +4023,8 @@ for fi in frame_list:
         if getattr(ep, "IMPACT_STYLE", "") == "real":
             if 0 <= tt - it_ < 0.4 and iw_ in HITPTS:
                 hx_, hy_ = HITPTS[iw_]
-                draw_real_impact((hx_ - zx) * zs + CX, (hy_ - zy) * zs + CY, (tt - it_) / 0.4, ib_, CAST[iw_].get("look", {}).get("armor", False), int(it_ * 100))
+                fx_ = itx_ if itx_ in ("fire", "goo") else CAST[iw_].get("look", {}).get("fx")
+                draw_real_impact((hx_ - zx) * zs + CX, (hy_ - zy) * zs + CY, (tt - it_) / 0.4, ib_, CAST[iw_].get("look", {}).get("armor", False), int(it_ * 100), fx_)
                 if tt - it_ < 0.05: ctx.set_source_rgba(1, 1, 1, 0.22); ctx.paint()
             continue
         if 0 <= tt - it_ < 0.45 and anchors.get(iw_):

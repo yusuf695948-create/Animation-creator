@@ -47,6 +47,12 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   The owner called the cartoon (`kind="kid"`/`"beast"`) version "bad animation" and asked for **realistic**: SCP/monster
   fights now use the realistic 2D look — `kind="lanky"` / `kind="reptile"` (`cartoon/creatures_real.py`), scene
   `site`/`site_breach`, `GRADE = True`, `IMPACT_STYLE = "real"`, `SUBS = True` (no speech bubbles, no comic "POW!").
+  SCP slot rescue (owner: "spin — which SCP saves ME; the savers = the strongest, universe-destroying SCPs"):
+  `episodes/kc_scp_rescue_001.py` — reels HUNTING YOU (106/682/096) + SAVES YOU (001 Gate Guardian/3812/2845/2317), POV night
+  guard with a flashlight (`("torch", …)` steps), SCP-106 vs the Gate Guardian, the savior wins. Only use SCPs whose author
+  you verified, and list every SCP shown (reel cards too) with its author in the description.
+  The owner then asked for a "more realistic location with falling snow" for it — scene `snowsite`/`snowsite_breach`
+  (night forest, perimeter fence, floodlight, bunker, layered snowfall). Snow is OK here because the owner asked.
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 

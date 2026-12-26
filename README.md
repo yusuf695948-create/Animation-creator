@@ -219,3 +219,21 @@ Realistic 2D look (owner rejected the cartoon version) — `cartoon/creatures_re
 - Licensing: SCP Wiki text is CC BY-SA 3.0. Draw our own versions from the text, credit the authors in the description
   (SCP-682 by Dr Gears, SCP-096 by Dr Dan, links to scp-wiki.wikidot.com) and state the video is CC BY-SA 3.0.
   Never use SCP-173 (its well-known image is not CC licensed).
+
+## SCP slot rescue — `episodes/kc_scp_rescue_001.py` (KIDS-CLUB, Dec 2026)
+Both reels spin together: HUNTING YOU (SCP-106 / 682 / 096) and SAVES YOU (SCP-001 Gate Guardian / 3812 / 2845 / 2317).
+POV night guard, SCP-106 rises from a puddle, the Gate Guardian lands from above, real fight (no HUD), the Guardian wins.
+- `kind="lanky"` + `look=dict(style="old")` — SCP-106 style: rotting dark skin, dripping black mucus, corrosive puddle;
+  emotions `emerge` (rises out of the floor in 1.4 s) and `sink` (melts down in 1.3 s). `fx="goo"` = black splash on hits.
+- `kind="guardian"` — winged humanoid of light (4 wings, hood, radiant face, flaming sword). Emotions: `normal`, `guard`,
+  `roar` (sword up), `punch` (slash, 0.20 s), `swing` (overhead chop, 0.24 s), `hit`, `kneel`, `rise`, `descend`, `ascend`.
+- `kind="icon"` + `look=dict(icon="3812" | "2845" | "2317")` — static SCP portraits for slot cards.
+- Slot cards can show any realistic kind: `card=True, card_fit=(scale, focus_x, focus_y)` (world coords of the card centre).
+- Steps: `("face", who, None, {"f": ±1})` turns a realistic creature; `("torch", None, None, {"x", "y", "r", "dur"})`
+  moves a POV flashlight (darkness everywhere else), `{"off": True}` switches it off. `HIT(who, text="fire"|"goo")` picks the hit FX.
+- Scene `snowsite` / `snowsite_breach`: realistic snowy night outside the facility — sky with moon and clouds, two fog
+  layers of pines, concrete bunker with a sodium lamp, perimeter fence with barbed wire, floodlight tower (red beacon in breach),
+  drifts and footprints, far snowfall behind the cast and near/blurred flakes over it (`snow_overlay`).
+- Credits (CC BY-SA 3.0): SCP-106 & SCP-682 — Dr Gears; SCP-096 — Dr Dan; SCP-001 "The Gate Guardian" & SCP-2317 — Dr Clef;
+  SCP-3812 — djkaktus; SCP-2845 — Djoric.
+

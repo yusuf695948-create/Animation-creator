@@ -44,10 +44,10 @@ def _sub(pts, ws, n=5):
             P.append(_lp(pts[i], pts[i + 1], k / n)); Q.append(_lp(ws[i], ws[i + 1], k / n))
     P.append(pts[-1]); Q.append(ws[-1]); return P, Q
 
-def rlimb(pts, ws, c, lw=3.0):
+def rlimb(pts, ws, c, lw=3.0, edge=None):
     """Shaded tapered limb: outline, base colour, core shadow and highlight (light from the upper left)."""
     P, Q = _sub(pts, ws)
-    _segs(P, [w + 2 * lw for w in Q], EDGE)
+    _segs(P, [w + 2 * lw for w in Q], edge or EDGE)
     _segs(P, Q, c)
     w0 = sum(Q) / len(Q)
     _segs(P, [w * 0.42 for w in Q], tuple(v * 0.68 for v in c), 0.55, w0 * 0.2, w0 * 0.16)
@@ -81,6 +81,12 @@ def _prev_blend(who, tt, emo, since, fn, blend=0.16):
         prev = fn(who, pe, since - ps, since)
         cur = _mix(prev, cur, _ez((tt - since) / blend))
     return cur
+
+def face_of(who, tt, default):
+    f = default
+    for (a_, v_) in faces.get(who, []):
+        if tt >= a_: f = v_
+    return f
 
 def _jit(tt, seed, amt):
     return (math.sin(tt * 61 + seed) + math.sin(tt * 37 + seed * 2)) * 0.5 * amt
@@ -128,6 +134,10 @@ def l_pose(who, emo, t, tt):
                    (0.42, L_SIT), (0.52, dict(L_SIT, hip=(0, -84), nk=0.5)), (0.66, L_SIT)], t)
     elif emo == "rise":
         p = _keys([(0, L_SIT), (0.35, dict(L_CROUCH, hip=(0, -200), lean=0.8, hn=(160, -60), hf=(110, -40), fn=(80, 0), ff=(-40, 0))), (0.8, L_CROUCH)], t)
+    elif emo == "emerge":    # rises out of a puddle in the floor (SCP-106 style)
+        p = _keys([(0, dict(L_STAND, lift=-760.0, nk=0.1)), (1.4, dict(L_STAND, lift=0.0, nk=0.3)), (1.7, L_STAND)], t)
+    elif emo == "sink":      # melts back down into the floor
+        p = _keys([(0, L_STAND), (0.25, dict(L_STAND, hip=(0, -300))), (1.3, dict(L_STAND, lift=-780.0, nk=0.9))], t)
     else:
         p = dict(L_STAND)
     if emo in ("normal", "cover"):
@@ -136,8 +146,13 @@ def l_pose(who, emo, t, tt):
 
 def l_rig(who, tt):
     x, walking = char_x(who, tt); emo, since = emo_at(who, tt)
-    p = _prev_blend(who, tt, emo, since, l_pose)
-    if walking:   # sprint cycle, arms trailing behind, mouth open
+    gd = CAST[who]["kind"] == "guardian"
+    p = _prev_blend(who, tt, emo, since, g_pose if gd else l_pose)
+    if walking and gd:   # steady stride, sword held
+        ph = tt * 7
+        p = dict(p, hip=(0, -335 - abs(math.sin(ph)) * 10), lean=0.12,
+                 fn=(20 + math.cos(ph) * 90, -max(0, math.sin(ph)) * 50), ff=(20 + math.cos(ph + math.pi) * 90, -max(0, math.sin(ph + math.pi)) * 50))
+    elif walking:   # sprint cycle, arms trailing behind, mouth open
         ph = tt * 13
         p = dict(p, hip=(15, -305 - abs(math.sin(ph)) * 22), lean=0.62, nk=-0.15, jaw=max(p["jaw"], 0.8), trem=0.25, rot=0.0, cover=0.0,
                  fn=(15 + math.cos(ph) * 120, -max(0, math.sin(ph)) * 85), ff=(15 + math.cos(ph + math.pi) * 120, -max(0, math.sin(ph + math.pi)) * 85),
@@ -153,15 +168,15 @@ def l_rig(who, tt):
     shf = (sh[0] - 10, sh[1] - 4)
     en, hn = _ik(sh, hn, L_UA, L_FA, 1); ef, hf = _ik(shf, hf, L_UA, L_FA, 1)
     kn, fn = _ik(hip, p["fn"], L_TH, L_SH, -1); kf, ff = _ik((hip[0] - 6, hip[1]), p["ff"], L_TH, L_SH, -1)
-    f = walking or CAST[who].get("facing", 1); sc = CAST[who]["look"].get("scale", 1.0)
+    f = walking or face_of(who, tt, CAST[who].get("facing", 1)); sc = CAST[who]["look"].get("scale", 1.0)
     tr = p["trem"] * 5
-    return dict(x=x + _jit(tt, 1, tr), f=f, sc=sc, rot=p["rot"], jaw=p["jaw"], cover=p["cover"], ha=ha, emo=emo,
+    return dict(x=x + _jit(tt, 1, tr), f=f, sc=sc, rot=p["rot"], jaw=p["jaw"], cover=p["cover"], ha=ha, emo=emo, since=since,
                 hip=hip, neck=neck, sh=sh, shf=shf, head=head, en=en, hn=hn, ef=ef, hf=hf, kn=kn, fn=fn, kf=kf, ff=ff,
-                dy=_jit(tt, 2, tr * 0.6))
+                dy=_jit(tt, 2, tr * 0.6), lift=p.get("lift", 0.0), sa=p.get("sa", 0.0), wing=p.get("wing", 0.0), glow=p.get("glow", 1.0))
 
 def l_world(r, p):
     c, s = math.cos(-r["rot"]), math.sin(-r["rot"])
-    x, y = p[0] * c - p[1] * s + 330 * math.sin(r["rot"]), p[0] * s + p[1] * c
+    x, y = p[0] * c - p[1] * s + 330 * math.sin(r["rot"]), p[0] * s + p[1] * c - r["lift"]
     return (r["x"] + r["f"] * r["sc"] * x, GROUND + r["dy"] + r["sc"] * y)
 
 def _hand(el, h, c, scale=1.0):
@@ -189,12 +204,35 @@ def _leg(hip, k, ft, c):
 def _arm(sh, el, h, c):
     rlimb([sh, el, h], [20, 12, 8], c, 2.2); _knob(el, 8.5, c); _hand(el, h, c)
 
+def goo_puddle(x, sc, k, tt):
+    """Black corrosive puddle on the floor (SCP-106). k = size 0..1."""
+    if k <= 0.01: return
+    rx, ry = (90 + 130 * k) * sc, (16 + 18 * k) * sc
+    ctx.save(); ctx.translate(x, GROUND + 6); ctx.scale(rx * 1.25, ry * 1.4)
+    g = cairo.RadialGradient(0, 0, 0.6, 0, 0, 1); g.add_color_stop_rgba(0, 0.25, 0.17, 0.08, 0.55); g.add_color_stop_rgba(1, 0.25, 0.17, 0.08, 0)
+    ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ctx.restore()
+    ctx.save(); ctx.translate(x, GROUND + 6); ctx.scale(rx, ry)
+    ctx.new_path()
+    for i in range(24):
+        a_ = i / 24 * 2 * math.pi; r_ = 1 + 0.08 * math.sin(a_ * 5 + tt * 1.5) + 0.05 * math.sin(a_ * 9)
+        (ctx.move_to if i == 0 else ctx.line_to)(math.cos(a_) * r_, math.sin(a_) * r_)
+    ctx.close_path(); col((0.03, 0.02, 0.02)); ctx.fill()
+    ctx.new_path(); ctx.save(); ctx.translate(-0.25, -0.35); ctx.scale(0.45, 0.18); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col((0.6, 0.55, 0.5), 0.18); ctx.fill()
+    ctx.restore()
+
 def lanky(who, tt):
     r = l_rig(who, tt); lk = CAST[who]["look"]
     if r["x"] < -500 or r["x"] > W + 500: return None
-    SK = lk.get("skin", (0.86, 0.85, 0.82)); SF = tuple(v * 0.74 for v in SK)
+    old = lk.get("style") == "old"
+    SK = lk.get("skin", (0.2, 0.16, 0.12) if old else (0.86, 0.85, 0.82)); SF = tuple(v * 0.74 for v in SK)
+    if old:
+        k_ = 1.0 if r["lift"] < -1 else 0.55
+        if r["emo"] in ("emerge", "sink") or r["lift"] < -1: k_ = 1.0
+        goo_puddle(r["x"] + r["f"] * 20 * r["sc"], r["sc"], k_, tt)
     sx_ = r["sc"] * (1.0 + 2.3 * math.sin(min(1.0, r["rot"] / 1.47) * math.pi / 2))
-    soft_shadow(r["x"], GROUND + 4, 95 * sx_, 20 * r["sc"])
+    if r["lift"] > -300: soft_shadow(r["x"], GROUND + 4, 95 * sx_, 20 * r["sc"])
+    if r["lift"] < -1:
+        ctx.save(); ctx.rectangle(-3000, -3000, W + 6000, GROUND + 8 + 3000); ctx.clip()
     # swipe motion trails (world coords)
     if r["emo"] in ("punch", "swing", "kick"):
         for key in (("hn",) if r["emo"] == "punch" else ("hf",) if r["emo"] == "swing" else ("hn", "hf")):
@@ -203,7 +241,7 @@ def lanky(who, tt):
             if spd > 120:
                 for k in range(8):
                     line([pts[k], pts[k + 1]], 26 * (1 - k / 8) * r["sc"], (1, 1, 1), 0.45 * (1 - k / 8))
-    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * r["sc"], r["sc"]); ctx.translate(330 * math.sin(r["rot"]), 0); ctx.rotate(-r["rot"])
+    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * r["sc"], r["sc"]); ctx.translate(330 * math.sin(r["rot"]), -r["lift"]); ctx.rotate(-r["rot"])
     hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
     # far limbs
     _arm(shf, r["ef"], r["hf"], SF)
@@ -217,12 +255,18 @@ def lanky(who, tt):
     smooth_path(back + front)
     g = cairo.LinearGradient(*tp(0.5, -34), *tp(0.5, 40)); g.add_color_stop_rgb(0, *tuple(v * 0.62 for v in SK)); g.add_color_stop_rgb(0.6, *SK); g.add_color_stop_rgb(1, *tuple(v * 0.86 for v in SK))
     ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.4); ctx.stroke()
-    for k_ in range(5):                                                       # ribs
+    for k_ in range(0 if old else 5):                                         # ribs
         a_, b_ = tp(0.58 + k_ * 0.07, 33 - abs(k_ - 1.5) * 3), tp(0.54 + k_ * 0.07, 2)
         ctx.new_path(); ctx.move_to(*a_); ctx.curve_to(*_lp(a_, b_, 0.4), *_lp(a_, b_, 0.7), *b_); col(tuple(v * 0.58 for v in SK), 0.75); ctx.set_line_width(2.4); ctx.stroke()
         line([(a_[0] - ux * 2, a_[1] - uy * 2 - 4), (b_[0], b_[1] - 4)], 1.5, (1, 1, 1), 0.25)
     for k_ in range(6): _knob(tp(0.1 + k_ * 0.15, -21 - 4 * math.sin(k_ / 5 * math.pi)), 4.5, tuple(v * 0.9 for v in SK))   # spine
     line([tp(0.1, 20), tp(0.3, 8)], 2.2, tuple(v * 0.6 for v in SK), 0.6)                                                       # hip bone
+    if old:                                                                   # rotting skin: folds, sores, wet sheen
+        for k_ in range(6):
+            a_ = tp(0.15 + k_ * 0.13, 30 - k_ % 2 * 12); b_ = tp(0.2 + k_ * 0.13, -10 + k_ % 3 * 6)
+            ctx.new_path(); ctx.move_to(*a_); ctx.curve_to(*_lp(a_, b_, 0.3), *_lp(a_, b_, 0.6), *b_); col((0.05, 0.03, 0.02), 0.6); ctx.set_line_width(2.5); ctx.stroke()
+        for k_, (tt_, ww_) in enumerate(((0.3, 14), (0.62, -8), (0.8, 20))): ellipse(*tp(tt_, ww_), 7, 5, (0.32, 0.22, 0.12), a=0.8)
+        line([tp(0.2, -14), tp(0.85, -20)], 5, (0.9, 0.85, 0.75), 0.12)
     # neck + head
     rlimb([tp(0.9, 0), head], [17, 13], SK, 2.2)
     ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
@@ -237,18 +281,39 @@ def lanky(who, tt):
     g = cairo.RadialGradient(-12, -18, 4, 0, 0, 52); g.add_color_stop_rgb(0, *tuple(min(1, v * 1.08) for v in SK)); g.add_color_stop_rgb(1, *tuple(v * 0.66 for v in SK))
     ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(3); ctx.stroke()
     ellipse(-28, 4, 7, 12, tuple(v * 0.8 for v in SK), EDGE, 2)                                   # ear
-    for (ex_, ey_, s_) in ((20, -6, 1.0), (33, -4, 0.75)):                                         # pale, pupil-less eyes in dark sockets
+    if old:                                                                   # wrinkled, rotting face; dim glinting eyes
+        for k_ in range(4): arc_line(4, -30 + k_ * 9, 26, -2.6, -0.6, 2, (0.06, 0.04, 0.03))
+        for (ex_, ey_, s_) in ((20, -6, 1.0), (33, -4, 0.75)):
+            ellipse(ex_, ey_, 10 * s_, 9 * s_, (0.02, 0.01, 0.01))
+            g_ = cairo.RadialGradient(ex_ + 1, ey_, 0, ex_ + 1, ey_, 9 * s_); g_.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.9); g_.add_color_stop_rgba(1, 1, 0.6, 0.2, 0)
+            ctx.new_path(); ctx.arc(ex_ + 1, ey_, 9 * s_, 0, 2 * math.pi); ctx.set_source(g_); ctx.fill()
+            circle(ex_ + 1, ey_, 2.2 * s_, (1, 0.95, 0.8))
+        if j <= 0.02:
+            ctx.new_path(); ctx.move_to(8, 24); ctx.curve_to(18, 32, 32, 30, 42, 20); col((0.02, 0.01, 0.01)); ctx.set_line_width(4); ctx.stroke()
+            for k_ in range(5): line([(12 + k_ * 6, 26 + (k_ % 2)), (13 + k_ * 6, 31)], 2.2, (0.75, 0.68, 0.45), 0.8)
+    else:
+      for (ex_, ey_, s_) in ((20, -6, 1.0), (33, -4, 0.75)):                                         # pale, pupil-less eyes in dark sockets
         ellipse(ex_, ey_, 9 * s_, 8 * s_, (0.25, 0.22, 0.22), a=0.85)
         ellipse(ex_ + 1, ey_, 5.5 * s_, 4.5 * s_ * (0.35 if r["emo"] == "ko" else 1), (0.96, 0.96, 0.93))
-    line([(12, -16), (28, -18)], 2.5, tuple(v * 0.55 for v in SK), 0.8)
-    if j <= 0.02: line([(14, 26), (36, 23)], 2.5, (0.3, 0.2, 0.2))
-    if r["cover"] < 0.5 and r["emo"] in ("cover", "normal") and int(tt * 1.4) % 2 == 0:            # tears
+      line([(12, -16), (28, -18)], 2.5, tuple(v * 0.55 for v in SK), 0.8)
+      if j <= 0.02: line([(14, 26), (36, 23)], 2.5, (0.3, 0.2, 0.2))
+    if not old and r["cover"] < 0.5 and r["emo"] in ("cover", "normal") and int(tt * 1.4) % 2 == 0:            # tears
         k_ = (tt * 1.4) % 1; ellipse(24, 6 + k_ * 34, 3, 5, (0.7, 0.85, 1.0), a=0.8 * (1 - k_))
     ctx.restore()
     # near limbs
     _leg(hip, r["kn"], r["fn"], SK)
     _arm(sh, r["en"], r["hn"], SK)
+    if old:                                                                    # dripping black mucus
+        for i_, src in enumerate((r["hn"], r["hf"], tp(0.05, 10), (head[0] + 18, head[1] + 40), r["en"])):
+            for q_ in range(2):
+                k_ = (tt * 0.9 + i_ * 0.37 + q_ * 0.5) % 1
+                px_, py_ = src[0] + (i_ % 3 - 1) * 4, src[1] + 6 + k_ * k_ * 110
+                ctx.new_path(); ctx.move_to(src[0] - 5, src[1]); ctx.curve_to(src[0] - 5, py_ - 10, px_ - 6, py_ - 4, px_, py_ + 6)
+                ctx.curve_to(px_ + 6, py_ - 4, src[0] + 5, py_ - 10, src[0] + 5, src[1]); ctx.close_path()
+                col((0.02, 0.015, 0.01), 0.9 * (1 - k_ * 0.6)); ctx.fill()
+                circle(px_ - 2, py_, 1.8, (0.7, 0.65, 0.6), a=0.4 * (1 - k_))
     ctx.restore()
+    if r["lift"] < -1: ctx.restore()
     HITPTS[who] = l_world(r, _lp(r['hip'], r['neck'], 0.7))
     hx, hy = l_world(r, head)
     return (hx, hy - 120 - 170)
@@ -428,7 +493,7 @@ def reptile(who, tt):
     return (hx, hy - 170)
 
 # ===================================================================== realistic hit effect
-def draw_real_impact(px, py, k, big, metal, seed):
+def draw_real_impact(px, py, k, big, metal, seed, fx=None):
     rnd = random.Random(seed)
     s_ = 1.5 if big else 1.0
     if k < 0.25:
@@ -444,8 +509,13 @@ def draw_real_impact(px, py, k, big, metal, seed):
         a_ = rnd.uniform(0, 2 * math.pi); v_ = rnd.uniform(300, 900) * s_; t_ = k * 0.45
         qx, qy = px + math.cos(a_) * v_ * t_, py + math.sin(a_) * v_ * t_ + 900 * t_ * t_
         c_ = (1, rnd.uniform(0.55, 0.85), 0.2) if metal else (0.85, 0.82, 0.78)
-        if metal: line([(qx, qy), (qx - math.cos(a_) * 26, qy - math.sin(a_) * 26)], 4, c_, 1 - k)
-        else: circle(qx, qy, rnd.uniform(4, 10) * s_ * (1 - k * 0.5), c_, a=0.8 * (1 - k))
+        if fx == "goo": c_ = (0.03, 0.02, 0.015)
+        if fx == "fire": c_ = (1, rnd.uniform(0.45, 0.85), 0.1)
+        if metal or fx == "fire": line([(qx, qy), (qx - math.cos(a_) * 26, qy - math.sin(a_) * 26)], 4, c_, 1 - k)
+        else: circle(qx, qy, rnd.uniform(4, 10) * s_ * (1 - k * 0.5) * (1.6 if fx == "goo" else 1), c_, a=0.85 * (1 - k))
+    if fx == "fire" and k < 0.6:
+        g = cairo.RadialGradient(px, py, 0, px, py, 220 * s_); g.add_color_stop_rgba(0, 1, 0.85, 0.4, 0.8 * (1 - k / 0.6)); g.add_color_stop_rgba(1, 1, 0.35, 0.05, 0)
+        ctx.new_path(); ctx.arc(px, py, 220 * s_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
 
 # ===================================================================== realistic facility + cinematic grade
 HITPTS = {}
@@ -574,3 +644,368 @@ def cine_grade(tt, red=False):
     g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.72)
     ctx.rectangle(0, 0, W, H); ctx.set_source(g); ctx.fill()
     ctx.save(); ctx.scale(3, 3); ctx.set_source_surface(_GRAIN[int(tt * 30) % 6], 0, 0); ctx.paint_with_alpha(0.045); ctx.restore()
+
+# ===================================================================== GUARDIAN (SCP-001 "The Gate Guardian" style)
+# Winged humanoid of light with a flaming sword. Same skeleton as "lanky"; upright poses; look: scale.
+# Emotions: normal, guard, roar (sword raised), punch (horizontal slash, contact 0.20 s), swing (overhead chop, 0.24 s),
+#           hit, kneel, rise, descend (lands from the sky in 1.0 s), ascend (flies up).
+G_STAND = dict(L_STAND, hip=(0, -340), lean=0.03, nk=0.0, hn=(150, -300), hf=(-40, -250), fn=(45, 0), ff=(-45, 0), sa=-1.25, wing=0.35, glow=1.0, jaw=0.0, trem=0.0)
+G_GUARD = dict(G_STAND, hip=(0, -322), lean=0.1, hn=(150, -420), hf=(105, -395), sa=-1.62, fn=(85, 0), ff=(-75, 0), wing=0.7)
+G_KNEEL = dict(G_GUARD, hip=(-10, -200), lean=0.25, nk=0.15, hn=(170, -150), hf=(60, -170), sa=0.25, fn=(150, 0), ff=(-170, 0), wing=0.4, glow=0.7)
+
+def g_pose(who, emo, t, tt):
+    if emo in ("guard", "angry", "mean", "determined"): p = dict(G_GUARD)
+    elif emo == "roar":
+        p = _keys([(0, G_GUARD), (0.3, dict(G_GUARD, hip=(0, -345), lean=-0.05, nk=-0.25, hn=(90, -660), hf=(-120, -420), sa=-1.6, wing=1.0, glow=1.5))], t)
+    elif emo == "punch":
+        p = _keys([(0, G_GUARD), (0.10, dict(G_GUARD, hip=(-20, -330), lean=-0.05, hn=(-60, -560), hf=(-40, -520), sa=-2.6, wing=0.9)),
+                   (0.20, dict(G_GUARD, hip=(60, -300), lean=0.35, hn=(300, -360), hf=(160, -330), sa=0.1, fn=(150, 0), ff=(-60, 0), wing=1.0, glow=1.3)),
+                   (0.5, G_GUARD)], t)
+    elif emo == "swing":
+        p = _keys([(0, G_GUARD), (0.13, dict(G_GUARD, hip=(-10, -345), lean=-0.1, nk=-0.2, hn=(0, -720), hf=(-20, -700), sa=-2.9, wing=1.0)),
+                   (0.24, dict(G_GUARD, hip=(70, -280), lean=0.45, hn=(290, -260), hf=(240, -260), sa=0.55, fn=(160, 0), wing=1.0, glow=1.5)),
+                   (0.6, G_GUARD)], t)
+    elif emo == "hit":
+        p = _keys([(0, G_GUARD), (0.07, dict(G_GUARD, hip=(-60, -325), lean=-0.25, nk=-0.3, hn=(30, -500), hf=(-120, -420), sa=-2.0, glow=0.7)), (0.45, G_GUARD)], t)
+    elif emo == "kneel":
+        p = _keys([(0, dict(G_GUARD, hip=(-60, -325), lean=-0.25, sa=-2.0)), (0.3, G_KNEEL)], t)
+    elif emo == "rise":
+        p = _keys([(0, G_KNEEL), (0.6, dict(G_GUARD, glow=1.4, wing=1.0)), (0.9, G_GUARD)], t)
+    elif emo == "descend":
+        p = _keys([(0, dict(G_GUARD, lift=1900.0, wing=1.0, glow=1.6, hn=(120, -520), sa=-1.6)), (0.9, dict(G_GUARD, lift=0.0, wing=1.0, glow=1.6)),
+                   (1.05, dict(G_KNEEL, wing=1.0, glow=1.6)), (1.5, dict(G_GUARD, wing=0.8, glow=1.2))], t)
+    elif emo == "ascend":
+        p = _keys([(0, G_GUARD), (0.3, dict(G_GUARD, hip=(0, -280), wing=1.0, glow=1.4)), (1.6, dict(G_STAND, lift=2400.0, wing=1.0, glow=1.6))], t)
+    else: p = dict(G_STAND)
+    fl = math.sin(tt * 2.3) * 0.08
+    p["wing"] = min(1.0, p["wing"] + fl * p["wing"])
+    p["hip"] = (p["hip"][0], p["hip"][1] + math.sin(tt * 1.9) * 3)
+    return p
+
+GOLD, GOLD_D, GOLD_E = (0.99, 0.93, 0.72), (0.86, 0.68, 0.36), (0.5, 0.34, 0.12)
+
+def _wing(A, ang, length, shade, tt, seed):
+    d = (math.cos(ang), math.sin(ang)); perp = (d[1], -d[0])
+    if perp[1] < 0: perp = (-perp[0], -perp[1])
+    E = (A[0] + d[0] * length * 0.42, A[1] + d[1] * length * 0.42)
+    T = (A[0] + d[0] * length, A[1] + d[1] * length)
+    body = tuple(v * shade for v in GOLD); dk = tuple(v * shade for v in GOLD_D)
+    mid = _lp(A, T, 0.55); g = cairo.RadialGradient(mid[0], mid[1], 10, mid[0], mid[1], length * 0.75)
+    g.add_color_stop_rgba(0, 1, 0.97, 0.85, 0.35 * shade); g.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
+    ctx.new_path(); ctx.arc(mid[0], mid[1], length * 0.75, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    for row, (n_, lk_, w_) in enumerate(((10, 0.9, 46), (8, 0.55, 48), (6, 0.32, 44))):   # primaries, secondaries, coverts
+        for i in range(n_ - 1, -1, -1):
+            u = 0.12 + 0.88 * i / max(1, n_ - 1)
+            R = _lp(A, T, u) if u > 0.42 else _lp(A, E, u / 0.42)
+            fd = (perp[0] * 0.85 - d[0] * 0.25 * (1 - u), perp[1] * 0.85 - d[1] * 0.25 * (1 - u))
+            fl_ = (90 + 170 * u) * lk_ * (1 + 0.04 * math.sin(tt * 3 + i + seed))
+            tip = (R[0] + fd[0] * fl_, R[1] + fd[1] * fl_)
+            q = (fd[1], -fd[0])
+            ctx.new_path(); ctx.move_to(R[0] + q[0] * w_ * 0.5, R[1] + q[1] * w_ * 0.5)
+            ctx.curve_to(R[0] + q[0] * w_ * 0.6 + fd[0] * fl_ * 0.6, R[1] + q[1] * w_ * 0.6 + fd[1] * fl_ * 0.6, tip[0] + q[0] * 6, tip[1] + q[1] * 6, tip[0], tip[1])
+            ctx.curve_to(tip[0] - q[0] * 8, tip[1] - q[1] * 8, R[0] - q[0] * w_ * 0.5 + fd[0] * fl_ * 0.5, R[1] - q[1] * w_ * 0.5 + fd[1] * fl_ * 0.5, R[0] - q[0] * w_ * 0.5, R[1] - q[1] * w_ * 0.5)
+            ctx.close_path()
+            g = cairo.LinearGradient(R[0], R[1], tip[0], tip[1]); g.add_color_stop_rgb(0, *body); g.add_color_stop_rgb(1, *dk)
+            ctx.set_source(g); ctx.fill_preserve(); col(tuple(v * shade for v in GOLD_E), 0.45); ctx.set_line_width(1.4); ctx.stroke()
+            line([R, _lp(R, tip, 0.8)], 1.2, tuple(v * shade for v in GOLD_E), 0.5)
+    rlimb([A, E, T], [30, 20, 8], body, 2.0, tuple(v * shade for v in GOLD_E))
+
+def _sword(h, sa, tt, scale_glow=1.0):
+    d = (math.cos(sa), math.sin(sa)); q = (-d[1], d[0]); L = 330
+    tip = (h[0] + d[0] * L, h[1] + d[1] * L)
+    g = cairo.RadialGradient(*_lp(h, tip, 0.55), 10, *_lp(h, tip, 0.55), 260 * scale_glow)
+    g.add_color_stop_rgba(0, 1, 0.6, 0.15, 0.45); g.add_color_stop_rgba(1, 1, 0.4, 0.05, 0)
+    ctx.new_path(); ctx.arc(*_lp(h, tip, 0.55), 260 * scale_glow, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    for k in range(13):                                                  # flames rise along the blade
+        b = _lp(h, tip, 0.15 + 0.85 * k / 12)
+        hh = (34 + 34 * abs(math.sin(tt * 13 + k * 1.7))) * (1.15 - 0.5 * k / 12)
+        sw = math.sin(tt * 9 + k) * 10
+        for (cc, sz) in (((1, 0.42, 0.05), 1.0), ((1, 0.88, 0.35), 0.55)):
+            ctx.new_path(); ctx.move_to(b[0] - 13 * sz, b[1]); ctx.curve_to(b[0] - 12 * sz, b[1] - hh * 0.5 * sz, b[0] + sw - 4, b[1] - hh * 0.8 * sz, b[0] + sw, b[1] - hh * sz)
+            ctx.curve_to(b[0] + sw + 4, b[1] - hh * 0.8 * sz, b[0] + 12 * sz, b[1] - hh * 0.5 * sz, b[0] + 13 * sz, b[1]); ctx.close_path()
+            col(cc, 0.85); ctx.fill()
+    ctx.new_path(); ctx.move_to(h[0] + q[0] * 11, h[1] + q[1] * 11); ctx.line_to(tip[0], tip[1]); ctx.line_to(h[0] - q[0] * 11, h[1] - q[1] * 11); ctx.close_path()
+    g = cairo.LinearGradient(h[0] + q[0] * 11, h[1] + q[1] * 11, h[0] - q[0] * 11, h[1] - q[1] * 11)
+    g.add_color_stop_rgb(0, 1, 0.75, 0.3); g.add_color_stop_rgb(0.5, 1, 1, 0.92); g.add_color_stop_rgb(1, 1, 0.6, 0.2); ctx.set_source(g); ctx.fill()
+    line([(h[0] + q[0] * 38, h[1] + q[1] * 38), (h[0] - q[0] * 38, h[1] - q[1] * 38)], 12, (0.55, 0.38, 0.12))      # cross-guard
+    line([(h[0] + q[0] * 38, h[1] + q[1] * 38), (h[0] - q[0] * 38, h[1] - q[1] * 38)], 5, (1, 0.85, 0.45))
+    line([h, (h[0] - d[0] * 60, h[1] - d[1] * 60)], 12, (0.4, 0.26, 0.1))                                           # grip
+    circle(h[0] - d[0] * 66, h[1] - d[1] * 66, 9, (1, 0.8, 0.35), (0.45, 0.3, 0.1), 2)
+    return tip
+
+def _sleeve(sh, el, c):
+    d = (el[0] - sh[0], el[1] - sh[1]); L = math.hypot(*d) or 1; d = (d[0] / L, d[1] / L); q = (-d[1], d[0])
+    cuff = (el[0] + d[0] * 40, el[1] + d[1] * 40)
+    ctx.new_path(); ctx.move_to(sh[0] + q[0] * 30, sh[1] + q[1] * 30); ctx.curve_to(*_lp(sh, cuff, 0.5), *(cuff[0] + q[0] * 34, cuff[1] + q[1] * 34), *(cuff[0] + q[0] * 36, cuff[1] + q[1] * 36))
+    ctx.line_to(cuff[0] - q[0] * 33, cuff[1] - q[1] * 33); ctx.curve_to(*(cuff[0] - q[0] * 30, cuff[1] - q[1] * 30), *_lp(sh, cuff, 0.4), sh[0] - q[0] * 30, sh[1] - q[1] * 30); ctx.close_path()
+    g = cairo.LinearGradient(sh[0], sh[1], cuff[0], cuff[1]); g.add_color_stop_rgb(0, 1, 0.98, 0.9); g.add_color_stop_rgb(1, *c)
+    ctx.set_source(g); ctx.fill_preserve(); col(GOLD_E); ctx.set_line_width(2.2); ctx.stroke()
+    line([(cuff[0] + q[0] * 35, cuff[1] + q[1] * 35), (cuff[0] - q[0] * 32, cuff[1] - q[1] * 32)], 6, (0.8, 0.55, 0.18))
+
+def g_tip_world(who, tt):
+    r = l_rig(who, tt); d = (math.cos(r["sa"]), math.sin(r["sa"]))
+    return l_world(r, (r["hn"][0] + d[0] * 330, r["hn"][1] + d[1] * 330))
+
+def guardian(who, tt):
+    r = l_rig(who, tt)
+    if r["x"] < -700 or r["x"] > W + 700: return None
+    hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
+    cw = l_world(r, _lp(hip, neck, 0.7))
+    gl = r["glow"]
+    g = cairo.RadialGradient(cw[0], cw[1], 20, cw[0], cw[1], 720 * r["sc"])                  # holy light around it
+    g.add_color_stop_rgba(0, 1, 0.93, 0.65, min(0.6, 0.32 * gl)); g.add_color_stop_rgba(1, 1, 0.85, 0.5, 0)
+    ctx.new_path(); ctx.arc(cw[0], cw[1], 720 * r["sc"], 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    if r["lift"] < 400: soft_shadow(r["x"], GROUND + 4, 130 * r["sc"] * (1 - r["lift"] / 500), 22 * r["sc"], 0.5)
+    em = r["emo"]
+    if em in ("punch", "swing"):                                                           # trail of fire behind the blade
+        pts = [g_tip_world(who, tt - k * 0.012) for k in range(10)]
+        if math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) > 150:
+            for k in range(9):
+                line([pts[k], pts[k + 1]], 46 * (1 - k / 9) * r["sc"], (1, 0.5, 0.1), 0.55 * (1 - k / 9))
+                line([pts[k], pts[k + 1]], 18 * (1 - k / 9) * r["sc"], (1, 0.95, 0.7), 0.7 * (1 - k / 9))
+    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * r["sc"], r["sc"]); ctx.translate(0, -r["lift"])
+    le = math.atan2(sh[0] - hip[0], -(sh[1] - hip[1])); ux, uy = math.cos(le), math.sin(le)
+    def tp(t, w): return (hip[0] + (neck[0] - hip[0]) * t + ux * w, hip[1] + (neck[1] - hip[1]) * t + uy * w)
+    A = tp(0.86, -26); ws_ = r["wing"]
+    for (base_f, base_s, shade, dx_) in ((-2.55, -2.0, 0.72, 14), (2.25, 2.78, 0.72, 14), (-2.6, -2.08, 1.0, 0), (2.2, 2.7, 1.0, 0)):
+        ang = _lp(base_f, base_s, ws_) + math.sin(tt * 2.3 + dx_) * 0.06
+        _wing((A[0] + dx_, A[1] - dx_ * 0.5), ang, (300 + 260 * ws_) * (0.92 if shade < 1 else 1.0), shade, tt, dx_)
+    rlimb([shf, r["ef"], r["hf"]], [32, 26, 20], GOLD_D, 2.2, GOLD_E); ellipse(r["hf"][0], r["hf"][1], 17, 15, GOLD_D, GOLD_E, 2)    # far arm
+    _sleeve(shf, r["ef"], GOLD_D)
+    rlimb([(hip[0] - 8, hip[1]), r["kf"], r["ff"]], [46, 32, 22], GOLD_D, 2.2, GOLD_E)                                            # far leg
+    rlimb([hip, r["kn"], r["fn"]], [48, 34, 24], GOLD, 2.2, GOLD_E)                                                                # near leg
+    for ft in (r["ff"], r["fn"]): ellipse(ft[0] + 14, ft[1] - 6, 32, 11, GOLD_D, GOLD_E, 2)
+    hem_y = max(r["kn"][1], r["kf"][1]) + 70
+    xs = [r["kn"][0], r["kf"][0], hip[0]]
+    robe = [tp(0.0, -62), tp(0.0, 66), (max(xs) + 70, hem_y - 10), (_lp(r["kn"], r["kf"], 0.5)[0], hem_y + 14), (min(xs) - 70, hem_y)]
+    smooth_path(robe); g = cairo.LinearGradient(min(xs) - 70, 0, max(xs) + 70, 0); g.add_color_stop_rgb(0, *GOLD_D); g.add_color_stop_rgb(0.55, 1, 0.98, 0.9); g.add_color_stop_rgb(1, *GOLD)
+    ctx.set_source(g); ctx.fill_preserve(); col(GOLD_E); ctx.set_line_width(2.5); ctx.stroke()
+    for k_ in range(4):                                                                                # robe folds
+        a_ = _lp(tp(0.0, -40), tp(0.0, 50), k_ / 3); b_ = (_lp(robe[4], robe[2], k_ / 3)[0], hem_y - 6)
+        line([a_, b_], 2.2, GOLD_E, 0.35)
+    body = [tp(0.02, -48), tp(0.5, -46), tp(0.92, -58), tp(1.0, -24), tp(1.0, 30), tp(0.9, 62), tp(0.55, 52), tp(0.02, 50)]
+    smooth_path(body); g = cairo.LinearGradient(*tp(0.5, -60), *tp(0.5, 64)); g.add_color_stop_rgb(0, *GOLD_D); g.add_color_stop_rgb(0.6, 1, 0.99, 0.93); g.add_color_stop_rgb(1, *GOLD)
+    ctx.set_source(g); ctx.fill_preserve(); col(GOLD_E); ctx.set_line_width(2.5); ctx.stroke()
+    line([tp(0.08, -46), tp(0.08, 50)], 10, (0.8, 0.55, 0.18)); line([tp(0.08, -46), tp(0.08, 50)], 3, (1, 0.9, 0.6))   # sash
+    line([tp(0.98, 30), tp(0.45, -40)], 8, (0.8, 0.55, 0.18), 0.9)
+    rlimb([tp(0.92, 4), head], [30, 26], GOLD, 2.2, GOLD_E)
+    ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
+    for k_ in range(12):                                                                            # crown of light
+        a_ = k_ / 12 * 2 * math.pi + tt * 0.3; L_ = 150 + 30 * math.sin(tt * 2 + k_ * 1.3)
+        ctx.new_path(); ctx.move_to(0, 0); ctx.line_to(math.cos(a_ - 0.06) * L_, math.sin(a_ - 0.06) * L_); ctx.line_to(math.cos(a_ + 0.06) * L_, math.sin(a_ + 0.06) * L_); ctx.close_path()
+        g = cairo.RadialGradient(0, 0, 30, 0, 0, L_); g.add_color_stop_rgba(0, 1, 0.95, 0.7, 0.45 * min(1.2, gl)); g.add_color_stop_rgba(1, 1, 0.9, 0.6, 0); ctx.set_source(g); ctx.fill()
+    ctx.new_path(); ctx.save(); ctx.scale(36, 48); ctx.arc(4, 0, 1, 0, 2 * math.pi); ctx.restore()
+    g = cairo.RadialGradient(18, -4, 2, 8, 0, 52); g.add_color_stop_rgb(0, 1, 1, 1); g.add_color_stop_rgb(0.7, 1, 0.97, 0.85); g.add_color_stop_rgb(1, 1, 0.88, 0.6)
+    ctx.set_source(g); ctx.fill()
+    for (ex_, s_) in ((24, 1.0), (38, 0.7)):                                                        # eyes of white fire
+        g = cairo.RadialGradient(ex_, -6, 0, ex_, -6, 18 * s_); g.add_color_stop_rgba(0, 1, 1, 1, 1); g.add_color_stop_rgba(1, 0.8, 0.9, 1, 0)
+        ctx.new_path(); ctx.arc(ex_, -6, 18 * s_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+        line([(ex_ - 6 * s_, -6), (ex_ + 6 * s_, -7)], 3, (0.55, 0.75, 1.0), 0.9)
+    ctx.new_path(); ctx.move_to(30, -58); ctx.curve_to(-10, -78, -62, -52, -62, 6); ctx.curve_to(-62, 50, -52, 76, -36, 92)    # hood
+    ctx.line_to(14, 86); ctx.curve_to(-8, 60, -20, 30, -18, 0); ctx.curve_to(-16, -30, 0, -46, 30, -58); ctx.close_path()
+    g = cairo.LinearGradient(-62, 0, 30, 0); g.add_color_stop_rgb(0, *GOLD_D); g.add_color_stop_rgb(0.7, 1, 0.98, 0.9); g.add_color_stop_rgb(1, *GOLD)
+    ctx.set_source(g); ctx.fill_preserve(); col(GOLD_E); ctx.set_line_width(2.5); ctx.stroke()
+    line([(28, -56), (-14, 2)], 3, (0.8, 0.55, 0.18), 0.6)
+    g = cairo.RadialGradient(20, 0, 0, 20, 0, 110); g.add_color_stop_rgba(0, 1, 1, 0.95, 0.55 * min(1.2, gl)); g.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
+    ctx.new_path(); ctx.arc(20, 0, 110, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    ctx.restore()
+    rlimb([sh, r["en"], r["hn"]], [34, 28, 21], GOLD, 2.2, GOLD_E)                                    # near arm + sword
+    _sleeve(sh, r["en"], GOLD)
+    _sword(r["hn"], r["sa"], tt, gl)
+    ellipse(r["hn"][0], r["hn"][1], 19, 16, GOLD, GOLD_E, 2)
+    ctx.restore()
+    HITPTS[who] = l_world(r, _lp(hip, neck, 0.65))
+    hx, hy = l_world(r, head)
+    return (hx, hy - 120 - 170)
+
+# ===================================================================== static SCP portraits for slot cards (kind="icon")
+def scp_icon(who, tt):
+    lk = CAST[who]["look"]; ic = lk.get("icon"); x = char_x(who, tt)[0]; cy = GROUND - 372
+    ctx.save(); ctx.translate(x, cy)
+    if ic == "3812":      # a figure behind reality: black silhouette, white eyes, RGB glitch
+        def sil(dx, c, a):
+            ctx.new_path(); ctx.move_to(-190 + dx, 230); ctx.curve_to(-170 + dx, 120, -90 + dx, 70, -40 + dx, 60); ctx.line_to(-34 + dx, 20)
+            ctx.curve_to(-80 + dx, -10, -82 + dx, -150, dx, -160); ctx.curve_to(82 + dx, -150, 80 + dx, -10, 34 + dx, 20); ctx.line_to(40 + dx, 60)
+            ctx.curve_to(90 + dx, 70, 170 + dx, 120, 190 + dx, 230); ctx.close_path(); col(c, a); ctx.fill()
+        j_ = 10 + 8 * math.sin(tt * 23)
+        sil(-j_, (0.1, 0.9, 1.0), 0.55); sil(j_, (1.0, 0.1, 0.35), 0.55); sil(0, (0.02, 0.01, 0.04), 1.0)
+        for ex_ in (-28, 28):
+            g = cairo.RadialGradient(ex_, -70, 0, ex_, -70, 34); g.add_color_stop_rgba(0, 1, 1, 1, 1); g.add_color_stop_rgba(1, 0.7, 0.9, 1, 0)
+            ctx.new_path(); ctx.arc(ex_, -70, 34, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ellipse(ex_, -70, 9, 5, (1, 1, 1))
+        rnd = random.Random(int(tt * 8))
+        for _ in range(6):
+            y_ = rnd.uniform(-180, 220); h_ = rnd.uniform(4, 16)
+            ctx.rectangle(-200 + rnd.uniform(-40, 40), y_, 400, h_); col(rnd.choice([(0.1, 0.9, 1), (1, 0.1, 0.4), (1, 1, 1)]), 0.35); ctx.fill()
+    elif ic == "2845":    # the Deer: dark stag head with burning antlers and golden eyes (our design)
+        g = cairo.RadialGradient(0, -60, 10, 0, -60, 240); g.add_color_stop_rgba(0, 1, 0.8, 0.4, 0.35); g.add_color_stop_rgba(1, 1, 0.6, 0.2, 0)
+        ctx.new_path(); ctx.arc(0, -60, 240, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+        def branch(x0, y0, ang, L_, depth):
+            if depth == 0 or L_ < 14: return
+            x1, y1 = x0 + math.cos(ang) * L_, y0 + math.sin(ang) * L_
+            line([(x0, y0), (x1, y1)], 4 + depth * 2.5, (1, 0.8, 0.45), 0.35); line([(x0, y0), (x1, y1)], 2 + depth * 1.5, (0.95, 0.9, 0.8))
+            branch(x1, y1, ang - 0.38, L_ * 0.72, depth - 1); branch(x1, y1, ang + 0.3, L_ * 0.6, depth - 1)
+        for s_ in (-1, 1): branch(s_ * 30, -80, -math.pi / 2 + s_ * 0.55, 70, 4)
+        ctx.new_path(); ctx.move_to(0, -110); ctx.curve_to(62, -108, 70, -40, 48, 30); ctx.curve_to(36, 110, 22, 160, 0, 175); ctx.curve_to(-22, 160, -36, 110, -48, 30)
+        ctx.curve_to(-70, -40, -62, -108, 0, -110); ctx.close_path(); grad_fill((0.32, 0.25, 0.2), (0.12, 0.09, 0.07), -110, 175)
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(s_ * 50, -70); ctx.curve_to(s_ * 120, -110, s_ * 150, -80, s_ * 140, -60); ctx.curve_to(s_ * 110, -40, s_ * 70, -40, s_ * 50, -45); ctx.close_path()
+            grad_fill((0.3, 0.23, 0.18), (0.14, 0.1, 0.08), -110, -40)
+            g = cairo.RadialGradient(s_ * 34, -20, 0, s_ * 34, -20, 26); g.add_color_stop_rgba(0, 1, 0.95, 0.6, 1); g.add_color_stop_rgba(1, 1, 0.7, 0.2, 0)
+            ctx.new_path(); ctx.arc(s_ * 34, -20, 26, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ellipse(s_ * 34, -20, 6, 9, (0.1, 0.05, 0.02))
+        ellipse(0, 165, 16, 10, (0.05, 0.03, 0.02))
+    elif ic == "2317":    # the bound giant: horned shadow in chains, red eyes (our design)
+        ctx.new_path(); ctx.move_to(-200, 240); ctx.curve_to(-190, 90, -120, 50, -60, 40); ctx.curve_to(-90, -40, -70, -140, 0, -145); ctx.curve_to(70, -140, 90, -40, 60, 40)
+        ctx.curve_to(120, 50, 190, 90, 200, 240); ctx.close_path(); grad_fill((0.3, 0.06, 0.05), (0.08, 0.02, 0.02), -145, 240)
+        for s_ in (-1, 1):
+            ctx.new_path(); ctx.move_to(s_ * 40, -120); ctx.curve_to(s_ * 120, -190, s_ * 190, -130, s_ * 170, -40); ctx.curve_to(s_ * 160, -90, s_ * 110, -120, s_ * 60, -95); ctx.close_path()
+            grad_fill((0.8, 0.74, 0.62), (0.35, 0.3, 0.24), -190, -40)
+            g = cairo.RadialGradient(s_ * 28, -62, 0, s_ * 28, -62, 30); g.add_color_stop_rgba(0, 1, 0.3, 0.1, 1); g.add_color_stop_rgba(1, 1, 0, 0, 0)
+            ctx.new_path(); ctx.arc(s_ * 28, -62, 30, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ellipse(s_ * 28, -62, 10, 5, (1, 0.85, 0.6))
+        for (a_, b_) in (((-210, 40), (210, 200)), ((210, 30), (-210, 210))):        # chains
+            for k_ in range(15):
+                p_ = _lp(a_, b_, k_ / 14); ang = math.atan2(b_[1] - a_[1], b_[0] - a_[0])
+                ctx.save(); ctx.translate(*p_); ctx.rotate(ang + (math.pi / 2 if k_ % 2 else 0)); ctx.new_path(); ctx.save(); ctx.scale(17, 9); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+                col((0.55, 0.55, 0.58)); ctx.set_line_width(5); ctx.stroke(); ctx.restore()
+    ctx.restore()
+    return None
+
+# ===================================================================== POV flashlight (steps: ("torch", None, None, {x, y, r, dur} | {off}))
+def torch_state(tt):
+    cur = None
+    for (t0, d_, x_, y_, r_, on_) in torches:
+        if tt < t0: break
+        tgt = (x_, y_, r_, on_)
+        if cur is None or not cur[3] or not on_ or d_ <= 0 or tt >= t0 + d_: cur = tgt
+        else:
+            k_ = _ez((tt - t0) / d_); cur = (_lp(cur[0], x_, k_), _lp(cur[1], y_, k_), _lp(cur[2], r_, k_), True)
+    return cur
+
+def torch_overlay(tt, zs, zx, zy):
+    st = torch_state(tt)
+    if not st or not st[3]: return
+    shake = getattr(ep, "TORCH_SHAKE", 5)
+    sx = (st[0] - zx) * zs + CX + _jit(tt * 0.35, 5, shake); sy = (st[1] - zy) * zs + CY + _jit(tt * 0.3, 9, shake); rr = st[2] * zs
+    g = cairo.RadialGradient(sx, sy, 0, sx, sy, rr)
+    g.add_color_stop_rgba(0, 0, 0, 0.03, 0.0); g.add_color_stop_rgba(0.6, 0, 0, 0.03, 0.18); g.add_color_stop_rgba(1, 0, 0, 0.03, 0.93)
+    ctx.rectangle(0, 0, W, H); ctx.set_source(g); ctx.fill()
+    g = cairo.RadialGradient(sx, sy, 0, sx, sy, rr * 0.8); g.add_color_stop_rgba(0, 1, 0.95, 0.8, 0.10); g.add_color_stop_rgba(1, 1, 0.95, 0.8, 0)
+    ctx.new_path(); ctx.arc(sx, sy, rr * 0.8, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    bx, by = W * 0.64, H + 60                                                                  # beam from the viewer's hand
+    ang = math.atan2(sy - by, sx - bx); q = (-math.sin(ang), math.cos(ang))
+    ctx.new_path(); ctx.move_to(bx - 40, by); ctx.line_to(sx + q[0] * rr * 0.7, sy + q[1] * rr * 0.7); ctx.line_to(sx - q[0] * rr * 0.7, sy - q[1] * rr * 0.7); ctx.line_to(bx + 40, by); ctx.close_path()
+    g = cairo.LinearGradient(bx, by, sx, sy); g.add_color_stop_rgba(0, 1, 0.95, 0.8, 0.12); g.add_color_stop_rgba(1, 1, 0.95, 0.8, 0.02); ctx.set_source(g); ctx.fill()
+
+# ===================================================================== realistic snowy night outside the facility
+# Scenes "snowsite" / "snowsite_breach": pine forest, perimeter fence, floodlight, concrete bunker, layered snowfall.
+def _pine(x, base, h, c, snow):
+    w = h * 0.36
+    ctx.new_path(); ctx.move_to(x - 6, base); ctx.line_to(x - 6, base - h * 0.15); ctx.line_to(x + 6, base - h * 0.15); ctx.line_to(x + 6, base); col(tuple(v * 0.7 for v in c)); ctx.fill()
+    for k in range(5):
+        y0 = base - h * (0.12 + k * 0.17); ww = w * (1 - k * 0.17); hh = h * 0.3
+        ctx.new_path(); ctx.move_to(x - ww, y0); ctx.line_to(x, y0 - hh); ctx.line_to(x + ww, y0); ctx.close_path(); col(c); ctx.fill()
+        ctx.new_path(); ctx.move_to(x - ww * 0.55, y0 - hh * 0.45); ctx.line_to(x, y0 - hh); ctx.line_to(x + ww * 0.5, y0 - hh * 0.5)
+        ctx.line_to(x + ww * 0.15, y0 - hh * 0.62); ctx.line_to(x - ww * 0.2, y0 - hh * 0.58); ctx.close_path(); col(snow, 0.85); ctx.fill()
+
+def _flakes(tt, n, seed, x0, x1, y0, y1, size, speed, alpha, wind=18.0, blur=False):
+    rnd = random.Random(seed); sw, sh = x1 - x0, y1 - y0
+    for i in range(n):
+        bx, by, sp, ph, sz = rnd.uniform(0, sw), rnd.uniform(0, sh), rnd.uniform(0.7, 1.3), rnd.uniform(0, 6.28), rnd.uniform(0.6, 1.4) * size
+        x = x0 + (bx + wind * tt * sp + math.sin(tt * 1.3 * sp + ph) * 14) % sw
+        y = y0 + (by + speed * tt * sp) % sh
+        if blur:
+            g = cairo.RadialGradient(x, y, 0, x, y, sz * 2.2); g.add_color_stop_rgba(0, 1, 1, 1, alpha); g.add_color_stop_rgba(0.45, 1, 1, 1, alpha * 0.6); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+            ctx.new_path(); ctx.arc(x, y, sz * 2.2, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+        else:
+            ctx.new_path(); ctx.arc(x, y, sz, 0, 2 * math.pi); col((0.95, 0.97, 1), alpha); ctx.fill()
+
+def draw_snowsite(tt, breach):
+    ctx.rectangle(-900, -900, W + 1800, H + 1800)                                             # night sky
+    g = cairo.LinearGradient(0, -200, 0, 1300); g.add_color_stop_rgb(0, 0.02, 0.03, 0.07); g.add_color_stop_rgb(0.7, 0.09, 0.11, 0.18); g.add_color_stop_rgb(1, 0.2, 0.23, 0.3)
+    ctx.set_source(g); ctx.fill()
+    mx, my = 830, 380                                                                          # moon behind thin clouds
+    g = cairo.RadialGradient(mx, my, 20, mx, my, 420); g.add_color_stop_rgba(0, 0.75, 0.8, 0.95, 0.35); g.add_color_stop_rgba(1, 0.6, 0.7, 0.9, 0)
+    ctx.new_path(); ctx.arc(mx, my, 420, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    circle(mx, my, 46, (0.9, 0.92, 0.97), a=0.9)
+    for (cx_, cy_, rx_, ry_) in ((700, 400, 260, 40), (980, 350, 220, 30), (300, 250, 330, 50), (-200, 420, 300, 45), (1350, 470, 300, 40)):
+        ctx.save(); ctx.translate(cx_ + (tt * 6) % 400 - 200, cy_); ctx.scale(rx_, ry_)
+        g = cairo.RadialGradient(0, 0, 0, 0, 0, 1); g.add_color_stop_rgba(0, 0.25, 0.28, 0.36, 0.7); g.add_color_stop_rgba(1, 0.2, 0.22, 0.3, 0)
+        ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ctx.restore()
+    rnd = random.Random(11)
+    for i in range(40): _pine(-900 + i * 75 + rnd.uniform(-20, 20), 1250, rnd.uniform(170, 320), (0.15, 0.18, 0.25), (0.45, 0.5, 0.6))     # far forest in fog
+    ctx.rectangle(-900, 950, W + 1800, 320); g = cairo.LinearGradient(0, 950, 0, 1270); g.add_color_stop_rgba(0, 0.3, 0.33, 0.42, 0); g.add_color_stop_rgba(1, 0.3, 0.33, 0.42, 0.55); ctx.set_source(g); ctx.fill()
+    for i in range(26): _pine(-900 + i * 115 + rnd.uniform(-30, 30), 1295, rnd.uniform(320, 520), (0.06, 0.08, 0.11), (0.62, 0.68, 0.78))  # near forest
+    ctx.rectangle(-900, 1280, W + 1800, H + 1800)                                             # snow field
+    g = cairo.LinearGradient(0, 1280, 0, 2100); g.add_color_stop_rgb(0, 0.5, 0.56, 0.66); g.add_color_stop_rgb(0.35, 0.72, 0.78, 0.87); g.add_color_stop_rgb(1, 0.86, 0.9, 0.96)
+    ctx.set_source(g); ctx.fill()
+    # concrete bunker entrance (left)
+    bx = 60
+    ctx.new_path(); ctx.move_to(bx - 300, 1320); ctx.line_to(bx - 260, 960); ctx.line_to(bx + 300, 960); ctx.line_to(bx + 340, 1320); ctx.close_path()
+    grad_fill((0.42, 0.43, 0.45), (0.25, 0.26, 0.28), 960, 1320, lw=3)
+    ctx.new_path(); ctx.move_to(bx - 280, 965); ctx.curve_to(bx - 100, 930, bx + 120, 930, bx + 300, 965); ctx.line_to(bx + 300, 985); ctx.curve_to(bx + 100, 960, bx - 100, 960, bx - 280, 985); ctx.close_path(); col((0.92, 0.95, 1)); ctx.fill()
+    ctx.rectangle(bx - 120, 1060, 240, 260); col((0.03, 0.03, 0.04)); ctx.fill()
+    if breach:
+        g = cairo.RadialGradient(bx, 1250, 10, bx, 1250, 200); g.add_color_stop_rgba(0, 0.9, 0.1, 0.05, 0.6); g.add_color_stop_rgba(1, 0.5, 0, 0, 0)
+        ctx.rectangle(bx - 120, 1060, 240, 260); ctx.set_source(g); ctx.fill()
+        ctx.save(); ctx.translate(bx + 150, 1320); ctx.rotate(0.5); ctx.rectangle(-20, -250, 40, 250); grad_fill((0.5, 0.52, 0.55), (0.3, 0.31, 0.33), -250, 0, lw=3); ctx.restore()
+    else:
+        ctx.rectangle(bx - 116, 1064, 232, 256); grad_fill((0.45, 0.47, 0.5), (0.3, 0.31, 0.34), 1064, 1320, lw=3)
+        line([(bx, 1064), (bx, 1320)], 4, (0.15, 0.15, 0.17))
+    rrect(bx - 110, 1000, 220, 44, 6); col((0.85, 0.7, 0.1)); ctx.fill(); txt("SITE-19", bx, 1023, 32, (0.08, 0.08, 0.08))
+    ctx.rectangle(bx - 30, 1046, 60, 12); col((1, 0.85, 0.5)); ctx.fill()                       # sodium lamp + light pool
+    g = cairo.RadialGradient(bx, 1052, 4, bx, 1052, 360); g.add_color_stop_rgba(0, 1, 0.75, 0.35, 0.5); g.add_color_stop_rgba(1, 1, 0.6, 0.2, 0)
+    ctx.new_path(); ctx.arc(bx, 1052, 360, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    # perimeter fence with barbed wire
+    for i, px in enumerate(range(380, W + 900, 230)):
+        ctx.rectangle(px - 7, 1050, 14, 262); grad_fill((0.5, 0.52, 0.55), (0.3, 0.31, 0.34), 1050, 1312, lw=2)
+        ctx.rectangle(px - 9, 1044, 18, 8); col((0.95, 0.97, 1)); ctx.fill()
+        line([(px, 1052), (px + 22, 1030)], 4, (0.35, 0.36, 0.38))
+    ctx.save(); ctx.rectangle(380, 1070, W + 600, 240); ctx.clip()
+    for k in range(-40, 120):
+        x_ = 380 + k * 26
+        line([(x_, 1070), (x_ + 240, 1310)], 1.6, (0.55, 0.58, 0.62), 0.45); line([(x_ + 240, 1070), (x_, 1310)], 1.6, (0.55, 0.58, 0.62), 0.45)
+    ctx.restore()
+    for y_ in (1070, 1310): line([(380, y_), (W + 900, y_)], 4, (0.4, 0.42, 0.45))
+    for k in range(60): ctx.new_path(); ctx.arc(390 + k * 26, 1040, 13, 0, 2 * math.pi); col((0.5, 0.52, 0.56), 0.7); ctx.set_line_width(2); ctx.stroke()
+    rrect(560, 1150, 190, 100, 6); col((0.92, 0.92, 0.88)); ctx.fill_preserve(); col((0.7, 0.1, 0.08)); ctx.set_line_width(5); ctx.stroke()
+    txt("DANGER", 655, 1180, 30, (0.75, 0.1, 0.08)); txt("RESTRICTED", 655, 1220, 22, (0.15, 0.15, 0.15))
+    ctx.new_path(); ctx.move_to(-900, 1316)                                                     # snow banks along the fence
+    for k in range(40): ctx.curve_to(-900 + k * 80 + 20, 1300 - 10 * math.sin(k * 1.7), -900 + k * 80 + 60, 1300 - 12 * math.cos(k * 1.3), -900 + (k + 1) * 80, 1316)
+    ctx.line_to(W + 900, 1340); ctx.line_to(-900, 1340); ctx.close_path(); col((0.8, 0.85, 0.93)); ctx.fill()
+    # floodlight tower (right)
+    tx = 1010
+    line([(tx, 1310), (tx, 300)], 16, (0.2, 0.21, 0.23)); line([(tx - 40, 1310), (tx, 600)], 6, (0.2, 0.21, 0.23))
+    rrect(tx - 70, 270, 140, 50, 8); col((0.15, 0.15, 0.17)); ctx.fill()
+    flick = 0.55 if breach and int(tt * 8) % 11 in (0, 4) else 1.0
+    for lx in (tx - 40, tx, tx + 40): circle(lx, 318, 14, (1, 0.98, 0.9))
+    ctx.new_path(); ctx.move_to(tx - 60, 320); ctx.line_to(tx + 60, 320); ctx.line_to(tx + 260, 1700); ctx.line_to(tx - 560, 1700); ctx.close_path()
+    g = cairo.LinearGradient(0, 320, 0, 1700); g.add_color_stop_rgba(0, 0.9, 0.95, 1, 0.22 * flick); g.add_color_stop_rgba(1, 0.9, 0.95, 1, 0.04 * flick); ctx.set_source(g); ctx.fill()
+    ctx.save(); ctx.translate(tx - 160, 1600); ctx.scale(520, 120)
+    g = cairo.RadialGradient(0, 0, 0, 0, 0, 1); g.add_color_stop_rgba(0, 1, 1, 1, 0.3 * flick); g.add_color_stop_rgba(1, 1, 1, 1, 0); ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ctx.restore()
+    if breach:                                                                                 # rotating red beacon on the tower
+        a_ = tt * 5.5
+        circle(tx, 255, 18, (1, 0.15, 0.08))
+        for s_ in (0, math.pi):
+            ang = a_ + s_; dx_ = math.cos(ang)
+            if dx_ > -0.2:
+                ctx.new_path(); ctx.move_to(tx, 255); ctx.line_to(tx + math.sin(ang) * 1600 - 120, 1500); ctx.line_to(tx + math.sin(ang) * 1600 + 120, 1500); ctx.close_path()
+                g = cairo.LinearGradient(tx, 255, tx, 1500); g.add_color_stop_rgba(0, 1, 0.1, 0.05, 0.28 * (dx_ + 0.2)); g.add_color_stop_rgba(1, 1, 0.1, 0.05, 0); ctx.set_source(g); ctx.fill()
+        g = cairo.RadialGradient(tx, 255, 0, tx, 255, 120); g.add_color_stop_rgba(0, 1, 0.2, 0.1, 0.7); g.add_color_stop_rgba(1, 1, 0.1, 0.05, 0)
+        ctx.new_path(); ctx.arc(tx, 255, 120, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    rnd = random.Random(5)                                                                     # drifts, footprints, sparkle
+    for k in range(9):
+        cx_, cy_, rx_ = rnd.uniform(-600, W + 600), rnd.uniform(1600, 2000), rnd.uniform(150, 320)
+        ctx.save(); ctx.translate(cx_, cy_); ctx.scale(rx_, rx_ * 0.12)
+        g = cairo.RadialGradient(0, -0.3, 0, 0, 0, 1); g.add_color_stop_rgba(0, 1, 1, 1, 0.5); g.add_color_stop_rgba(0.7, 0.75, 0.8, 0.9, 0.25); g.add_color_stop_rgba(1, 0.6, 0.66, 0.78, 0)
+        ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ctx.restore()
+    for k in range(14):
+        fx_, fy_ = 200 + k * 62, 1700 - k * 22 + (k % 2) * 18
+        ellipse(fx_, fy_, 15, 6, (0.55, 0.62, 0.74), a=0.6)
+    for k in range(40):
+        sx_, sy_ = rnd.uniform(-600, W + 600), rnd.uniform(1350, 2100)
+        if (int(tt * 4) + k) % 7 == 0: circle(sx_, sy_, 2.5, (1, 1, 1), a=0.9)
+    _flakes(tt, 220, 1, -900, W + 900, -300, 2300, 2.2, 70, 0.55)                           # far snowfall
+
+def snow_overlay(tt):
+    _flakes(tt, 90, 2, -40, W + 40, -40, H + 40, 4.5, 150, 0.8, wind=30)
+    _flakes(tt, 16, 3, -80, W + 80, -80, H + 80, 11, 260, 0.45, wind=45, blur=True)
+    ctx.set_source_rgba(0.2, 0.35, 0.6, 0.06); ctx.paint()                                   # cold tint
