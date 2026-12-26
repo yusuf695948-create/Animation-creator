@@ -246,6 +246,9 @@ with no banners and no HUD (lunge, parry, slashes, 106 goes for the guard again,
 - Cover (9:16): `python3 cartoon/cartoon.py episodes/thumb_scp_rescue_001.py --png 1.0` then
   `python3 make_thumb.py thumb_scp_rescue_001.1.0.png thumbnail_scp_rescue_001.jpg "WHO SAVES YOU?" "SCP-001 vs SCP-106"`
   (make_thumb.py makes a 1080x1920 Shorts cover with the text at the top when the frame is portrait).
+- Owner's trick: the cover is also appended as the LAST 0.1 s (6 frames) of the Short, so it can be picked in the
+  YouTube frame picker (drag to the very end) without viewers noticing:
+  `ffmpeg -i v.mp4 -loop 1 -framerate 60 -t 0.1 -i cover.jpg -filter_complex "[1:v]scale=1080:1920,setsar=1,format=yuv420p,fps=60[c];[0:v]setsar=1[m];[m][c]concat=n=2:v=1:a=0[v];[0:a]apad=whole_dur=<dur+0.1>[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 25 -c:a aac out.mp4`
 - Credits (CC BY-SA 3.0): SCP-106 & SCP-682 — Dr Gears; SCP-096 — Dr Dan; SCP-001 "The Gate Guardian" & SCP-2317 — Dr Clef;
   SCP-3812 — djkaktus; SCP-2845 — Djoric.
 
