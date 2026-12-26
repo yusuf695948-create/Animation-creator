@@ -201,12 +201,21 @@ the boy escapes), `kc_grumpy_neighbor`, `kc_library_book`, `kc_music_box`, `kc_d
 Props: `mug` (World's Okayest Teacher), `test_f` (F signed "Mom"), `slip` (Secret Santa name), `results` (vote tally).
 
 ## SCP fight Short — `episodes/kc_scp_682_096.py` (KIDS-CLUB, Dec 2026)
-SCP-682 vs SCP-096, real fight (ROUND 1 / FIGHT! / K.O. banners, impacts, no health bars), 682 adapts and wins.
-- New kind `"beast"` — giant reptile (jaws, tail, spikes, scars); `look=dict(scale=, armor=True)` adds metal plates.
-  Emotions: `normal`, `roar`, `mean`, `angry`, `punch` (bite lunge), `swing` (claw swipe), `hit`, `ko`.
-- Kid look options: `arm_len=1.7`, `blank_eyes=True`, `scream=True` (huge mouth on roar/punch), emotion `cover` (hands over the face).
-- Scenes `facility` / `facility_breach` (containment doors, alarm lights, red pulse). SFX `scream`. `YEAR_HOLD = 3.5` hides the time badge.
+SCP-682 vs SCP-096, real fight (ROUND 1 / FIGHT! / K.O. banners, no health bars), 682 adapts and wins.
+Realistic 2D look (owner rejected the cartoon version) — `cartoon/creatures_real.py`, exec'd by `cartoon.py`:
+- `kind="lanky"` — tall emaciated pale humanoid (SCP-096 style): two-bone IK skeleton, shaded tapered limbs, ribs,
+  long fingers, unhinged jaw. Emotions: `normal`, `cover`, `roar`, `angry`, `punch` (claw swipe, contact at 0.19 s),
+  `swing` (overhead slam, 0.23 s), `kick` (leap, lands at 0.5 s — pair with a MOVE), `hit`, `ko` (slumps on the floor), `rise`.
+  Moving with `enter` plays a sprint cycle.
+- `kind="reptile"` — heavy reptile (SCP-682 style): 4-leg IK walk, S-wave tail, scales, scars, glowing eyes, hinged jaw;
+  `look=dict(scale=, armor=True)` adds metallic scutes. Emotions: `normal`, `mean`, `roar`, `punch` (bite, 0.26 s),
+  `swing` (claw, 0.24 s), `hit`, `ko`, `rise`.
+- Poses blend smoothly between emotions (0.16–0.2 s); attack trails; soft floor shadows.
+- Scene `site` / `site_breach`: concrete bunker, blast doors (torn open in breach), rotating red beacons, flickering lights, smoke.
+- Episode flags: `GRADE = True` (vignette, film grain, red alarm pulse), `IMPACT_STYLE = "real"` (shockwave + sparks;
+  metal sparks + `clang` on armour), `SUBS = True` (word-by-word subtitles instead of bubbles), `YEAR_HOLD` (hide time badge).
+- New SFX: `scream`, `roar`, `clang`.
+- The older cartoon helpers (`kind="beast"`, kid `cover`/`blank_eyes`/`scream`/`arm_len`, scene `facility`) stay available.
 - Licensing: SCP Wiki text is CC BY-SA 3.0. Draw our own versions from the text, credit the authors in the description
   (SCP-682 by Dr Gears, SCP-096 by Dr Dan, links to scp-wiki.wikidot.com) and state the video is CC BY-SA 3.0.
   Never use SCP-173 (its well-known image is not CC licensed).
-

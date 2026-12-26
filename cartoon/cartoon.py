@@ -116,6 +116,7 @@ for kind, who, text, ex in SCRIPT:
     elif kind == "impact":
         impacts.append((t, ex["who"], ex.get("text", "POW!"), ex.get("big", False)))
         sfx.append((t, "punch_big" if ex.get("big") else "punch")); t += ex.get("dur", 0.0)
+        if CAST.get(ex["who"], {}).get("look", {}).get("armor"): sfx.append((t, "clang"))
     elif kind == "hp":
         hp_ev.setdefault(ex["who"], []).append((t, ex["to"]))
     elif kind == "banner":
@@ -1294,6 +1295,17 @@ for (st, kind) in sfx:
         nz = np.diff(rng.normal(0, 1, len(tt_)), prepend=0) * 0.6
         env = np.minimum(1, tt_ / 0.05) * np.minimum(1, (1.6 - tt_) / 0.4)
         add((sig * 0.6 + nz) * env * 0.09, st)
+    if kind == "clang":       # metal hit: inharmonic partials + click
+        tt_ = np.arange(int(0.9 * SR)) / SR
+        sig = sum(np.sin(2 * np.pi * f_ * tt_) * np.exp(-tt_ / d_) * g_ for f_, d_, g_ in ((523, 0.35, 1), (1187, 0.22, 0.7), (1931, 0.15, 0.5), (2788, 0.08, 0.4), (3610, 0.05, 0.3)))
+        add(sig * 0.12 + np.convolve(rng.normal(0, 1, len(tt_)), np.ones(3) / 3, "same") * np.exp(-tt_ / 0.01) * 0.5, st)
+    if kind == "roar":        # big monster roar: low saw + filtered noise, tremolo
+        tt_ = np.arange(int(1.5 * SR)) / SR
+        f_ = 72 + 18 * np.sin(tt_ * 5) - 20 * tt_
+        saw = 2 * ((np.cumsum(f_) / SR) % 1) - 1
+        nz = np.convolve(rng.normal(0, 1, len(tt_)), np.ones(40) / 40, "same") * 4
+        env = np.minimum(1, tt_ / 0.12) * np.minimum(1, (1.5 - tt_) / 0.5) * (0.75 + 0.25 * np.sin(tt_ * 2 * np.pi * 11))
+        add(np.tanh((saw * 0.7 + nz) * 1.8) * env * 0.3, st)
     if kind == "growl":
         tt_ = np.arange(int(1.0 * SR)) / SR
         add(np.sin(2 * np.pi * (55 + 25 * np.sin(tt_ * 9)) * tt_) * (0.5 + 0.5 * np.sin(tt_ * 23)) * np.exp(-tt_ / 0.6) * 0.35, st)
@@ -2363,6 +2375,7 @@ def draw_bg(sc, tt):
     if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
+    if sc in ("site", "site_breach"): draw_site(tt, sc == "site_breach"); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -2900,6 +2913,8 @@ def taper(pts, w0, w1, fill, lw=6):
 
 def bez(a, b, c, n=12):
     return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]) for t in (i / (n - 1) for i in range(n))]
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "creatures_real.py")).read())   # realistic creatures, facility, hit FX
 
 def beast(who, tt):
     cfg = CAST[who]; lk = cfg["look"]
@@ -3933,7 +3948,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -3958,13 +3973,14 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else reptile(who, tt) if kd == "reptile" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
     if mode_at(weathers, tt) == "confetti": draw_confetti(tt)
     if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, float(mode_at(darks, tt))); ctx.paint()
     pov_overlay(tt)
+    if getattr(ep, "GRADE", False): cine_grade(tt, red=sc.endswith("breach"))
     for ln in lines:
         if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3:
             if getattr(ep, "SUBS", False) and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
@@ -3990,6 +4006,12 @@ for fi in frame_list:
     for ln in lines:
         if ln["kind"] == "choice" and ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3: choice_card(ln, tt)
     for (it_, iw_, itx_, ib_) in impacts:
+        if getattr(ep, "IMPACT_STYLE", "") == "real":
+            if 0 <= tt - it_ < 0.4 and iw_ in HITPTS:
+                hx_, hy_ = HITPTS[iw_]
+                draw_real_impact((hx_ - zx) * zs + CX, (hy_ - zy) * zs + CY, (tt - it_) / 0.4, ib_, CAST[iw_].get("look", {}).get("armor", False), int(it_ * 100))
+                if tt - it_ < 0.05: ctx.set_source_rgba(1, 1, 1, 0.22); ctx.paint()
+            continue
         if 0 <= tt - it_ < 0.45 and anchors.get(iw_):
             ax_, ay_ = anchors[iw_]; px_, py_ = (ax_ - zx) * zs + CX, (ay_ - zy) * zs + CY + 170 * zs
             k_ = (tt - it_) / 0.45; sz_ = (1.4 if ib_ else 1.0) * (0.6 + 0.5 * min(1, k_ * 4))

@@ -44,6 +44,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - **SCP fights** (owner asked, Dec 2026): allowed because the SCP Wiki is CC BY-SA 3.0 — draw OUR versions from the text,
   credit the author + link in the description and say the video is CC BY-SA 3.0; never SCP-173 (image not CC).
   Done: `episodes/kc_scp_682_096.py` (682 adapts and beats 096). Ask how it performed before the next one.
+  The owner called the cartoon (`kind="kid"`/`"beast"`) version "bad animation" and asked for **realistic**: SCP/monster
+  fights now use the realistic 2D look — `kind="lanky"` / `kind="reptile"` (`cartoon/creatures_real.py`), scene
+  `site`/`site_breach`, `GRADE = True`, `IMPACT_STYLE = "real"`, `SUBS = True` (no speech bubbles, no comic "POW!").
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 
