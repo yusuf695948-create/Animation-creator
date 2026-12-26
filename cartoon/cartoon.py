@@ -3934,6 +3934,7 @@ def fight_hud(tt):
             ctx.restore()
 
 def title(tt):
+    if not "".join(TITLE).strip(): return          # no hook title (e.g. cover frames)
     for (a_, v_) in fight_on[::-1]:
         if tt >= a_:
             if v_: return

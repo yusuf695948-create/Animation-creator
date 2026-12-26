@@ -243,6 +243,9 @@ with no banners and no HUD (lunge, parry, slashes, 106 goes for the guard again,
   `HIT(who, "pillar")` (column of fire, 1.1 s). `("enter", who, …, {"dash": True})` moves without a walk cycle
   (lunges / knockbacks). `("tag", who, "YOU", {"dur": 3})` puts a bouncing "YOU ▼" marker over a character.
 - Voice blends: `("am_michael:0.6+am_fenrir:0.4", 1.0)` mixes Kokoro voice styles.
+- Cover (9:16): `python3 cartoon/cartoon.py episodes/thumb_scp_rescue_001.py --png 1.0` then
+  `python3 make_thumb.py thumb_scp_rescue_001.1.0.png thumbnail_scp_rescue_001.jpg "WHO SAVES YOU?" "SCP-001 vs SCP-106"`
+  (make_thumb.py makes a 1080x1920 Shorts cover with the text at the top when the frame is portrait).
 - Credits (CC BY-SA 3.0): SCP-106 & SCP-682 — Dr Gears; SCP-096 — Dr Dan; SCP-001 "The Gate Guardian" & SCP-2317 — Dr Clef;
   SCP-3812 — djkaktus; SCP-2845 — Djoric.
 
