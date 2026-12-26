@@ -1286,6 +1286,14 @@ for (st, kind) in sfx:
     if kind == "ring":
         for i, f in enumerate([1318.5, 1568, 1318.5, 1568, 1318.5, 1568, 2093, 1568] * 2):
             add(bell(f, 0.18, 0.06, 0.07), st + i * 0.12)
+    if kind == "scream":                    # long shrill wail (SCP-096 style)
+        tt_ = np.arange(int(1.6 * SR)) / SR
+        fr = 620 + 520 * np.minimum(1, tt_ / 0.5) + 45 * np.sin(2 * np.pi * 7 * tt_)
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        sig = np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)
+        nz = np.diff(rng.normal(0, 1, len(tt_)), prepend=0) * 0.6
+        env = np.minimum(1, tt_ / 0.05) * np.minimum(1, (1.6 - tt_) / 0.4)
+        add((sig * 0.6 + nz) * env * 0.09, st)
     if kind == "growl":
         tt_ = np.arange(int(1.0 * SR)) / SR
         add(np.sin(2 * np.pi * (55 + 25 * np.sin(tt_ * 9)) * tt_) * (0.5 + 0.5 * np.sin(tt_ * 23)) * np.exp(-tt_ / 0.6) * 0.35, st)
@@ -2315,12 +2323,46 @@ def draw_lab(tt, dark):
     for i in range(-700, W + 700, 150): line([(i, 1400), (i - 90, H + 500)], 4, c_((0.34, 0.22, 0.13)))
     line([(-700, 1400), (W + 700, 1400)], 8, c_((0.3, 0.2, 0.12)))
 
+def draw_facility(tt, breach):
+    ctx.rectangle(-700, -700, W + 1400, H + 1400); col((0.47, 0.49, 0.53)); ctx.fill()
+    for i in range(-700, W + 700, 180): line([(i, 0), (i, 1400)], 4, (0.4, 0.42, 0.46))
+    for i in range(-700, W + 700, 180):
+        for j in (300, 700, 1100): circle(i + 20, j, 5, (0.38, 0.4, 0.44))
+    ctx.rectangle(-700, 1300, W + 1400, 60); col((0.95, 0.78, 0.1)); ctx.fill()                 # hazard band
+    ctx.save(); ctx.rectangle(-700, 1300, W + 1400, 60); ctx.clip()
+    for i in range(-760, W + 760, 70):
+        ctx.new_path(); ctx.move_to(i, 1360); ctx.line_to(i + 35, 1360); ctx.line_to(i + 95, 1300); ctx.line_to(i + 60, 1300); ctx.close_path(); col((0.12, 0.12, 0.14)); ctx.fill()
+    ctx.restore(); line([(-700, 1300), (W + 700, 1300)], 5); line([(-700, 1360), (W + 700, 1360)], 5)
+    for (dx, label) in ((-40, "CELL 096"), (620, "CELL 682")):                                    # containment doors
+        rrect(dx - 20, 520, 500, 780, 14); fill_stroke((0.33, 0.35, 0.39), lw=8)
+        if breach:
+            rrect(dx + 20, 560, 420, 740, 8); fill_stroke((0.07, 0.07, 0.09), lw=6)
+            if dx > 0:
+                for k_ in range(3): line([(dx + 120 + k_ * 70, 640), (dx + 200 + k_ * 70, 900)], 16, (0.55, 0.57, 0.6))
+                ctx.save(); ctx.translate(dx + 470, 1295); ctx.rotate(0.35); rrect(-30, -700, 60, 700, 8); fill_stroke((0.6, 0.62, 0.66), lw=6); ctx.restore()
+        else:
+            for s_ in (0, 1):
+                rrect(dx + 20 + s_ * 214, 560, 206, 740, 6); fill_stroke((0.62, 0.64, 0.68), lw=6)
+                for q_ in range(4): line([(dx + 50 + s_ * 214, 640 + q_ * 170), (dx + 196 + s_ * 214, 640 + q_ * 170)], 6, (0.5, 0.52, 0.56))
+        rrect(dx + 110, 440, 240, 64, 10); fill_stroke((0.15, 0.16, 0.18), lw=5)
+        txt(label, dx + 230, 472, 40, (1, 0.3, 0.25) if breach else (0.9, 0.9, 0.85))
+    for lx in (230, 880):                                                                        # alarm lights
+        rrect(lx - 40, 250, 80, 50, 12); fill_stroke((0.25, 0.25, 0.28), lw=5)
+        on_ = breach and int(tt * 3) % 2 == 0
+        circle(lx, 245, 36, (1, 0.15, 0.1) if on_ else (0.45, 0.12, 0.1), OUTL, 5)
+        if on_: circle(lx, 245, 120, (1, 0.1, 0.05), a=0.25)
+    ctx.rectangle(-700, 1360, W + 1400, H + 1400); col((0.27, 0.28, 0.31)); ctx.fill()
+    for i in range(-700, W + 700, 160): line([(i, 1360), (i - 120, H + 500)], 4, (0.22, 0.23, 0.26))
+    if breach:
+        ctx.set_source_rgba(1, 0.05, 0.05, 0.10 + 0.08 * (math.sin(tt * 6 * math.pi / 2) > 0)); ctx.paint()
+
 def draw_bg(sc, tt):
     if sc == "shelter": draw_shelter(tt); return
     if sc == "street_night": draw_street_night(tt); return
     if sc == "street_day": draw_street_day(tt); return
     if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
     if sc == "library": draw_library(tt); return
+    if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -2598,13 +2640,15 @@ def kid(who, tt, xo=None):
     elif emo == "hands_hips": arms = [(-0.9, 1.6), (0.9, -1.6)]
     elif emo == "shake": arms = [(-0.35, 0), (facing * (1.25 + 0.3 * math.sin(tt * 28)), -facing * 0.7)]
     elif emo in ("hold", "hold_shock", "hold_sad"): arms = [(-0.35, 0), (facing * 1.25, -facing * 0.7)]
+    elif emo == "cover": arms = [(-2.55, -0.55), (2.55, 0.55)]
     elif walking: arms = [(-0.3 - math.sin(tt * 9) * 0.35, 0), (0.3 - math.sin(tt * 9) * 0.35, 0)]
     else: arms = [(-0.3, 0.15), (0.3, -0.15)]
     hands = []
     for i, (a, bend) in enumerate(arms):
         sx = x + (-1 if i == 0 else 1) * 70
-        ex_, ey_ = sx + math.sin(a) * 70, sh + math.cos(a) * 70
-        hx, hy = ex_ + math.sin(a + bend) * 60, ey_ + math.cos(a + bend) * 60
+        al_ = lk.get("arm_len", 1.0)
+        ex_, ey_ = sx + math.sin(a) * 70 * al_, sh + math.cos(a) * 70 * al_
+        hx, hy = ex_ + math.sin(a + bend) * 60 * al_, ey_ + math.cos(a + bend) * 60 * al_
         limb([(sx, sh), (ex_, ey_), (hx, hy)], 30, lk["jacket"])
         circle(hx, hy, 22, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
         hands.append((hx, hy))
@@ -2742,8 +2786,12 @@ def kid(who, tt, xo=None):
         rrect(x + fx - 100, ey - 34, 200, 62, 28); fill_stroke(lk["domino"], lw=4)
         for s_ in (-1, 1):
             ctx.new_path(); ctx.move_to(x + fx + s_ * 98, ey - 20); ctx.line_to(x + fx + s_ * 125, ey - 40); ctx.line_to(x + fx + s_ * 100, ey + 6); ctx.close_path(); col(lk["domino"]); ctx.fill()
-    if not lk.get("hollow_eyes"): brows(x, ey, femo, facing)
-    if lk.get("hollow_eyes"):
+    if not lk.get("hollow_eyes") and not (lk.get("blank_eyes") and femo not in ("angry", "determined", "hurt")): brows(x, ey, femo, facing)
+    if lk.get("blank_eyes"):           # pale eyes with no pupils
+        for s_ in (-1, 1):
+            if femo == "ko": eye(x + s_ * 40 + fx, ey, "ko", False, 0)
+            else: ellipse(x + s_ * 40 + fx, ey, 19, 15 if femo in ("angry", "determined") else 24, (0.97, 0.97, 0.94), OUTL, 4)
+    elif lk.get("hollow_eyes"):
         for s_ in (-1, 1):
             ctx.new_path(); ctx.save(); ctx.translate(x + s_ * 40 + fx, ey + 2); ctx.rotate(s_ * 0.25); ctx.scale(24, 30); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
             col((0.06, 0.05, 0.06)); ctx.fill()
@@ -2786,6 +2834,11 @@ def kid(who, tt, xo=None):
     elif lk.get("doll") and m < 0.08:
         line([(x + fx - 24, hyc + 64), (x + fx + 24, hyc + 64)], 4)
         for k_ in range(5): line([(x + fx - 20 + k_ * 10, hyc + 56), (x + fx - 20 + k_ * 10, hyc + 72)], 3)
+    elif lk.get("scream") and emo in ("roar", "punch", "swing", "kick", "angry", "guard", "mean", "reach"):   # huge screaming mouth
+        mo_ = 0.85 + 0.15 * math.sin(tt * 30)
+        ellipse(x + fx, hyc + 66, 50, 66 * mo_, (0.32, 0.05, 0.08), OUTL, 5)
+        ellipse(x + fx, hyc + 66 + 36 * mo_, 30, 18, (0.75, 0.25, 0.3))
+        for k_ in range(6): circle(x + fx - 35 + k_ * 14, hyc + 66 - 56 * mo_ + abs(k_ - 2.5) * 6, 5, (0.98, 0.98, 0.95))
     elif not lk.get("ninja"): mouth_draw(x + fx * 1.2, hyc + (70 if lk.get("mustache") else 62), femo, m)
     if lk.get("clown"):
         circle(x + fx * 1.3, hyc + 32, 19, (0.9, 0.1, 0.15), OUTL, 4); circle(x + fx * 1.3 - 6, hyc + 26, 5, (1, 0.6, 0.6))
@@ -2811,6 +2864,12 @@ def kid(who, tt, xo=None):
         sx_ = x + 70
         limb([(sx_, sh), (x + 90, sh - 40), (x + 20 + fx, ey - 4)], 30, lk["jacket"])
         ellipse(x + 20 + fx, ey - 4, 48, 34, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
+    if emo == "cover":   # both hands over the face
+        for s_ in (-1, 1):
+            ellipse(x + s_ * 38 + fx, ey + 6, 44, 56, lk.get("mittens", (0.95, 0.3, 0.35)), OUTL, 5)
+            for q_ in range(3): line([(x + s_ * 38 + fx - 22 + q_ * 22, ey - 40), (x + s_ * 38 + fx - 22 + q_ * 22, ey - 12)], 3)
+        if lk.get("tears", True):
+            k = (tt * 1.3) % 1; ellipse(x + fx, ey + 64 + k * 50, 7, 11, (0.45, 0.75, 1.0), a=1 - k)
     if emo == "sad":   # tears
         for s_ in (-1, 1):
             k = (tt * 1.3 + (s_ + 1) * 0.3) % 1
@@ -2824,6 +2883,120 @@ def kid(who, tt, xo=None):
         line([(x - 110, dt + 60), (x + 110, dt + 60)], 3, (0.6, 0.38, 0.18))
     ctx.restore()
     return (x, GROUND - rowlift + (hyc - (280 if "tophat" in lk else 180 if "ranger_hat" in lk else 120) - GROUND) * sc)
+
+def taper(pts, w0, w1, fill, lw=6):
+    """Filled tapered stroke along a polyline (tails, necks)."""
+    L = []; R = []
+    n = len(pts)
+    for i, (px, py) in enumerate(pts):
+        qx, qy = pts[min(i + 1, n - 1)]; ox, oy = pts[max(i - 1, 0)]
+        dx, dy = qx - ox, qy - oy; d = math.hypot(dx, dy) or 1
+        w = (w0 + (w1 - w0) * i / max(1, n - 1)) / 2
+        L.append((px - dy / d * w, py + dx / d * w)); R.append((px + dy / d * w, py - dx / d * w))
+    ctx.new_path(); ctx.move_to(*L[0])
+    for p in L[1:]: ctx.line_to(*p)
+    for p in reversed(R): ctx.line_to(*p)
+    ctx.close_path(); fill_stroke(fill, lw=lw)
+
+def bez(a, b, c, n=12):
+    return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]) for t in (i / (n - 1) for i in range(n))]
+
+def beast(who, tt):
+    cfg = CAST[who]; lk = cfg["look"]
+    x, walking = char_x(who, tt)
+    if x < -600 or x > W + 600: return None
+    emo, since = emo_at(who, tt); m = speaking(who, tt)
+    f = walking or cfg.get("facing", -1)
+    sc = lk.get("scale", 1.0); body = lk.get("body", (0.42, 0.46, 0.28)); dk = tuple(v * 0.7 for v in body)
+    belly = lk.get("belly", (0.72, 0.68, 0.45)); el = min(1.0, (tt - since) / 0.18)
+    breath = math.sin(tt * 2.2 + len(who)) * 5
+    ko = emo == "ko"; lunge = 0; tilt = 0; drop = 0; shake = 0
+    if emo == "punch": lunge = f * 90 * math.sin(min(1, (tt - since) / 0.35) * math.pi)
+    if emo == "hit": tilt = -f * 0.1 * el; lunge = -f * 30 * el
+    if emo == "roar": shake = math.sin(tt * 40) * 4; tilt = -f * 0.06
+    if ko: drop = 95 * el; tilt = f * 0.05
+    ctx.save(); ctx.translate(x + lunge + shake, GROUND); ctx.scale(sc, sc); ctx.rotate(tilt); ctx.translate(0, drop)
+    by = -250 + breath * 0.4      # body centre (local coords, ground = 0)
+    ellipse(0, 6 - drop, 330, 30, (0.1, 0.1, 0.12), a=0.25)
+    # tail
+    wag = math.sin(tt * 3) * 25 + (f * -120 * math.sin(min(1, (tt - since) / 0.4) * math.pi) if emo == "swing" else 0)
+    taper(bez((-f * 190, by + 10), (-f * 380, by + 60 + wag * 0.4), (-f * 520, -50 + wag)), 120, 18, body)
+    for k_ in range(5):
+        tx_, ty_ = bez((-f * 190, by + 10), (-f * 380, by + 60 + wag * 0.4), (-f * 520, -50 + wag), 6)[k_]
+        ctx.new_path(); ctx.move_to(tx_ - 16, ty_ - 40 + k_ * 6); ctx.line_to(tx_, ty_ - 78 + k_ * 10); ctx.line_to(tx_ + 16, ty_ - 40 + k_ * 6); ctx.close_path(); fill_stroke(dk, lw=4)
+    # legs (far pair first, darker)
+    def leg(lx, near, ph):
+        lift_ = max(0, math.sin(tt * 8 + ph)) * 40 if walking else 0
+        reach_ = 0
+        if emo == "swing" and near and lx * f > 0: reach_ = 1 - abs(min(1, (tt - since) / 0.4) * 2 - 1)
+        h_ = 40 if ko else 0
+        c_ = body if near else dk
+        top_ = (lx, by + 60)
+        if reach_:
+            foot = (lx + f * 200 * reach_, by - 40 * reach_)
+            limb([top_, ((top_[0] + foot[0]) / 2, by + 10), foot], 74, c_)
+            for q_ in (-1, 0, 1): ctx.new_path(); ctx.move_to(foot[0] + f * 30, foot[1] + q_ * 20 - 6); ctx.line_to(foot[0] + f * 70, foot[1] + q_ * 26); ctx.line_to(foot[0] + f * 30, foot[1] + q_ * 20 + 6); ctx.close_path(); fill_stroke((0.95, 0.93, 0.85), lw=3)
+            return
+        foot = (lx + f * 10, -30 - lift_ - h_ * 0.4)
+        limb([top_, (lx - f * 20, -130 - lift_ * 0.6 + h_), foot], 80, c_)
+        ellipse(foot[0] + f * 14, foot[1] + 14, 58, 26, c_, OUTL, 5)
+        for q_ in (-1, 0, 1): ctx.new_path(); ctx.move_to(foot[0] + f * 50 + q_ * 18, foot[1] + 4); ctx.line_to(foot[0] + f * 78 + q_ * 18, foot[1] + 22); ctx.line_to(foot[0] + f * 44 + q_ * 18, foot[1] + 26); ctx.close_path(); fill_stroke((0.95, 0.93, 0.85), lw=3)
+    leg(-f * 110, False, 1.6); leg(f * 170, False, 0.0)
+    # body
+    ellipse(0, by, 270, 150, body, OUTL, 7)
+    ctx.save(); ctx.new_path(); ctx.save(); ctx.translate(0, by); ctx.scale(270, 150); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); ctx.clip()
+    ellipse(f * 20, by + 120, 230, 80, belly)
+    for k_ in range(6): line([(f * (-140 + k_ * 50), by + 60), (f * (-130 + k_ * 50), by + 140)], 3, tuple(v * 0.85 for v in belly))
+    for (sx_, sy_, ln_) in ((-60, -40, 70), (40, -80, 50), (110, 10, 60)):      # old scars
+        line([(f * sx_, by + sy_), (f * (sx_ + ln_), by + sy_ + 30)], 5, (0.75, 0.55, 0.45))
+        for q_ in range(3): line([(f * (sx_ + 15 + q_ * 18), by + sy_ + 2 + q_ * 8), (f * (sx_ + 8 + q_ * 18), by + sy_ + 22 + q_ * 8)], 3, (0.75, 0.55, 0.45))
+    ctx.restore(); ellipse(0, by, 270, 150, None, OUTL, 7)
+    # back spikes / adapted armour plates
+    for k_ in range(7):
+        a_ = math.pi * (1.15 + k_ * 0.11); px_, py_ = math.cos(a_) * 262 * -f, by + math.sin(a_) * 146
+        if lk.get("armor"):
+            ctx.save(); ctx.translate(px_, py_ + 18); ctx.rotate((a_ - 1.5 * math.pi) * -f)
+            rrect(-46, -40, 92, 64, 18); fill_stroke((0.6, 0.64, 0.7), lw=5); circle(-26, -18, 6, (0.85, 0.88, 0.92)); circle(26, -18, 6, (0.85, 0.88, 0.92))
+            ctx.restore()
+        ctx.new_path(); ctx.move_to(px_ - 22, py_ + 8); ctx.line_to(px_ + f * 6, py_ - 70 - (k_ % 2) * 18); ctx.line_to(px_ + 22, py_ + 8); ctx.close_path()
+        fill_stroke((0.82, 0.8, 0.7) if lk.get("armor") else dk, lw=4)
+    if lk.get("armor"):
+        for k_ in range(3): ellipse(f * (-80 + k_ * 90), by - 30 + abs(k_ - 1) * 25, 60, 34, (0.6, 0.64, 0.7), OUTL, 4)
+        gl_ = (tt * 0.7) % 1
+        if gl_ < 0.25: line([(f * (-160 + gl_ * 1200), by - 120), (f * (-120 + gl_ * 1200), by + 40)], 10, (1, 1, 1), 0.5)
+    leg(-f * 150, True, 0.0); leg(f * 130, True, 1.6)
+    # neck + head
+    hx_, hy_ = f * 330, by - 120 + (60 if ko else 0)
+    if emo == "roar": hy_ -= 40
+    taper([(f * 180, by - 40), (f * 260, by - 90), (hx_, hy_)], 150, 120, body)
+    jaw = 0.55 if emo in ("roar", "punch") else 0.28 if emo in ("angry", "mean", "guard", "swing") else 0.1 + m * 0.5
+    if ko: jaw = 0.15
+    ctx.save(); ctx.translate(hx_, hy_)
+    # lower jaw (rotates open)
+    ctx.save(); ctx.rotate(f * jaw * 0.8)
+    ctx.new_path(); ctx.move_to(-f * 40, 30); ctx.line_to(f * 170, 30); ctx.curve_to(f * 190, 40, f * 180, 70, f * 150, 72); ctx.line_to(-f * 50, 70); ctx.close_path(); fill_stroke(belly, lw=6)
+    for k_ in range(6): ctx.new_path(); ctx.move_to(f * (10 + k_ * 26), 30); ctx.line_to(f * (22 + k_ * 26), 4); ctx.line_to(f * (34 + k_ * 26), 30); ctx.close_path(); fill_stroke((0.98, 0.97, 0.9), lw=2.5)
+    ctx.restore()
+    if jaw > 0.2: ellipse(f * 90, 38, 80, 24 * jaw * 2, (0.45, 0.08, 0.1))
+    # upper skull + snout
+    ctx.save(); ctx.rotate(-f * jaw * 0.25)
+    ctx.new_path(); ctx.move_to(-f * 90, -70); ctx.curve_to(-f * 20, -110, f * 90, -90, f * 150, -40); ctx.curve_to(f * 205, -20, f * 210, 20, f * 185, 34)
+    ctx.line_to(-f * 60, 40); ctx.curve_to(-f * 110, 20, -f * 120, -40, -f * 90, -70); ctx.close_path(); fill_stroke(body, lw=6)
+    for k_ in range(6): ctx.new_path(); ctx.move_to(f * (20 + k_ * 26), 32); ctx.line_to(f * (32 + k_ * 26), 60); ctx.line_to(f * (44 + k_ * 26), 32); ctx.close_path(); fill_stroke((0.98, 0.97, 0.9), lw=2.5)
+    circle(f * 182, -6, 7, (0.15, 0.1, 0.1))                                   # nostril
+    for k_ in range(4): ctx.new_path(); ctx.move_to(-f * (60 - k_ * 30), -84 + k_ * 4); ctx.line_to(-f * (48 - k_ * 30), -128 + k_ * 6); ctx.line_to(-f * (36 - k_ * 30), -80 + k_ * 4); ctx.close_path(); fill_stroke(dk, lw=3)
+    # eyes: one big + two small, glowing
+    for (ex0, ey0, r_) in ((40, -40, 22), (-10, -55, 12), (82, -50, 10)):
+        if ko:
+            line([(f * ex0 - r_ * 0.7, ey0 - r_ * 0.7), (f * ex0 + r_ * 0.7, ey0 + r_ * 0.7)], 5); line([(f * ex0 + r_ * 0.7, ey0 - r_ * 0.7), (f * ex0 - r_ * 0.7, ey0 + r_ * 0.7)], 5)
+            continue
+        sq_ = 0.45 if emo == "hit" else 1.0
+        ctx.new_path(); ctx.save(); ctx.translate(f * ex0, ey0); ctx.scale(r_, r_ * sq_); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); fill_stroke((1, 0.82, 0.15), lw=4)
+        ellipse(f * ex0 + f * 3, ey0, r_ * 0.28, r_ * 0.8 * sq_, (0.1, 0.05, 0.02))
+    line([(-f * 30, -78), (f * 75, -66)], 9, dk)                                # heavy brow
+    ctx.restore(); ctx.restore()
+    ctx.restore()
+    return (x + lunge + f * 330 * sc, GROUND + (hy_ - 150) * sc)
 
 def cdog(who, tt, xo=None):
     cfg = CAST[who]; x, walking = char_x(who, tt) if xo is None else (xo, 0)
@@ -3672,7 +3845,7 @@ def sub_caption(ln, tt):
 def year_badge(tt):
     yr = year_at(tt)
     if not yr: return
-    if LANDSCAPE:                     # long videos: the time badge shows for a few seconds, then fades
+    if LANDSCAPE or hasattr(ep, "YEAR_HOLD"):   # long videos (or YEAR_HOLD set): the time badge shows for a few seconds, then hides
         t0_ = max(a_ for (a_, v_) in years if tt >= a_)
         if tt - t0_ > getattr(ep, "YEAR_HOLD", 4.0): return
     w_ = text_w(yr, 52) + 70; y_ = 30 if LANDSCAPE else 372
@@ -3760,7 +3933,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -3785,7 +3958,7 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)

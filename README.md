@@ -199,3 +199,14 @@ the boy escapes), `kc_grumpy_neighbor`, `kc_library_book`, `kc_music_box`, `kc_d
 `r204_london` (new student Oliver, British words; Grant is British too), `r204_asleep` (honesty test), `r204_secret_santa`,
 `r204_sweater`. Teen emotions `sleep` (closed eyes + floating Z's), `hold_happy`; teen look `sweater=(zigzag_color, tree_color)`.
 Props: `mug` (World's Okayest Teacher), `test_f` (F signed "Mom"), `slip` (Secret Santa name), `results` (vote tally).
+
+## SCP fight Short — `episodes/kc_scp_682_096.py` (KIDS-CLUB, Dec 2026)
+SCP-682 vs SCP-096, real fight (ROUND 1 / FIGHT! / K.O. banners, impacts, no health bars), 682 adapts and wins.
+- New kind `"beast"` — giant reptile (jaws, tail, spikes, scars); `look=dict(scale=, armor=True)` adds metal plates.
+  Emotions: `normal`, `roar`, `mean`, `angry`, `punch` (bite lunge), `swing` (claw swipe), `hit`, `ko`.
+- Kid look options: `arm_len=1.7`, `blank_eyes=True`, `scream=True` (huge mouth on roar/punch), emotion `cover` (hands over the face).
+- Scenes `facility` / `facility_breach` (containment doors, alarm lights, red pulse). SFX `scream`. `YEAR_HOLD = 3.5` hides the time badge.
+- Licensing: SCP Wiki text is CC BY-SA 3.0. Draw our own versions from the text, credit the authors in the description
+  (SCP-682 by Dr Gears, SCP-096 by Dr Dan, links to scp-wiki.wikidot.com) and state the video is CC BY-SA 3.0.
+  Never use SCP-173 (its well-known image is not CC licensed).
+

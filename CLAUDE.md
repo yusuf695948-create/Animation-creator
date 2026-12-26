@@ -41,6 +41,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   (do not turn on `fighthud`; keep impacts, ROUND 1 / FIGHT! / K.O. banners). Still no gore; the boy is not harmed
   (e.g. he escapes while the hero holds the villain off). Done in `episodes/kc_rescue_mummy.py` (Mummy beats Hercules);
   ask the owner how it performed before choosing who wins the next fight.
+- **SCP fights** (owner asked, Dec 2026): allowed because the SCP Wiki is CC BY-SA 3.0 — draw OUR versions from the text,
+  credit the author + link in the description and say the video is CC BY-SA 3.0; never SCP-173 (image not CC).
+  Done: `episodes/kc_scp_682_096.py` (682 adapts and beats 096). Ask how it performed before the next one.
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 
