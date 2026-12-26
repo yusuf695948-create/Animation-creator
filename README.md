@@ -222,7 +222,8 @@ Realistic 2D look (owner rejected the cartoon version) — `cartoon/creatures_re
 
 ## SCP slot rescue — `episodes/kc_scp_rescue_001.py` (KIDS-CLUB, Dec 2026)
 Both reels spin together: HUNTING YOU (SCP-106 / 682 / 096) and SAVES YOU (SCP-001 Gate Guardian / 3812 / 2845 / 2317).
-POV night guard, SCP-106 rises from a puddle, the Gate Guardian lands from above, real fight (no HUD), the Guardian wins.
+The night guard ("YOU") is dragged into SCP-106's puddle, the Gate Guardian lands from above and saves him; a fight
+with no banners and no HUD (lunge, parry, slashes, 106 goes for the guard again, fire-pillar finisher); narrator am_michael.
 - `kind="lanky"` + `look=dict(style="old")` — SCP-106 style: rotting dark skin, dripping black mucus, corrosive puddle;
   emotions `emerge` (rises out of the floor in 1.4 s) and `sink` (melts down in 1.3 s). `fx="goo"` = black splash on hits.
 - `kind="guardian"` — winged humanoid of light (4 wings, hood, radiant face, flaming sword). Emotions: `normal`, `guard`,
@@ -234,6 +235,14 @@ POV night guard, SCP-106 rises from a puddle, the Gate Guardian lands from above
 - Scene `snowsite` / `snowsite_breach`: realistic snowy night outside the facility — sky with moon and clouds, two fog
   layers of pines, concrete bunker with a sodium lamp, perimeter fence with barbed wire, floodlight tower (red beacon in breach),
   drifts and footprints, far snowfall behind the cast and near/blurred flakes over it (`snow_overlay`).
+- `kind="human"` — realistic person (night-guard uniform, cap, gloves, boots, flashlight with a beam, breath fog).
+  Emotions: `normal` (walks with the flashlight), `scared`, `fall`, `down`, `scoot`, `cower`, `sink` (dragged into a black
+  puddle), `freed`, `rise`, `relieved`. `look=dict(scale, skin, drop_x)` (drop_x = where the dropped flashlight lies).
+- More fight moves: lanky `puddle` (only the puddle spreads), `grab`, `lunge`, `melt` (burns and sinks);
+  guardian `parry` (contact 0.1 s), `dash`, `slam` (contact 0.42 s). Hit FX `HIT(who, "spark")` (parry, clang) and
+  `HIT(who, "pillar")` (column of fire, 1.1 s). `("enter", who, …, {"dash": True})` moves without a walk cycle
+  (lunges / knockbacks). `("tag", who, "YOU", {"dur": 3})` puts a bouncing "YOU ▼" marker over a character.
+- Voice blends: `("am_michael:0.6+am_fenrir:0.4", 1.0)` mixes Kokoro voice styles.
 - Credits (CC BY-SA 3.0): SCP-106 & SCP-682 — Dr Gears; SCP-096 — Dr Dan; SCP-001 "The Gate Guardian" & SCP-2317 — Dr Clef;
   SCP-3812 — djkaktus; SCP-2845 — Djoric.
 

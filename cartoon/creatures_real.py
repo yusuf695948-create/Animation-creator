@@ -138,6 +138,14 @@ def l_pose(who, emo, t, tt):
         p = _keys([(0, dict(L_STAND, lift=-760.0, nk=0.1)), (1.4, dict(L_STAND, lift=0.0, nk=0.3)), (1.7, L_STAND)], t)
     elif emo == "sink":      # melts back down into the floor
         p = _keys([(0, L_STAND), (0.25, dict(L_STAND, hip=(0, -300))), (1.3, dict(L_STAND, lift=-780.0, nk=0.9))], t)
+    elif emo == "puddle":    # hidden under the floor, only the black puddle spreads
+        p = dict(L_STAND, lift=-950.0)
+    elif emo == "grab":      # reaches for a victim, fingers twitching
+        p = dict(L_CROUCH, lean=0.78, nk=-0.05, hn=(365 + math.sin(tt * 9) * 14, -235 + math.cos(tt * 8) * 12), hf=(330 + math.sin(tt * 8 + 1) * 14, -205), jaw=0.9, trem=0.3)
+    elif emo == "lunge":     # dashes forward claws first (pair it with a dash MOVE)
+        p = _keys([(0, L_CROUCH), (0.12, dict(L_CROUCH, hip=(60, -270), lean=0.9, hn=(420, -330), hf=(390, -300), fn=(130, 0), ff=(-90, 0), jaw=1.0)), (0.55, L_CROUCH)], t)
+    elif emo == "melt":      # burns and melts into the floor, screaming
+        p = _keys([(0, dict(L_SCREAM, trem=1.0)), (0.5, dict(L_SCREAM, hip=(0, -300), trem=1.0)), (2.0, dict(L_SCREAM, lift=-820.0, trem=1.0))], t)
     else:
         p = dict(L_STAND)
     if emo in ("normal", "cover"):
@@ -228,6 +236,8 @@ def lanky(who, tt):
     if old:
         k_ = 1.0 if r["lift"] < -1 else 0.55
         if r["emo"] in ("emerge", "sink") or r["lift"] < -1: k_ = 1.0
+        if r["emo"] == "puddle": k_ = _ez(min(1.0, (tt - r["since"]) / 1.0))
+        if r["emo"] == "melt": k_ = max(0.0, 1.0 - max(0.0, tt - r["since"] - 2.0) / 0.8)
         goo_puddle(r["x"] + r["f"] * 20 * r["sc"], r["sc"], k_, tt)
     sx_ = r["sc"] * (1.0 + 2.3 * math.sin(min(1.0, r["rot"] / 1.47) * math.pi / 2))
     if r["lift"] > -300: soft_shadow(r["x"], GROUND + 4, 95 * sx_, 20 * r["sc"])
@@ -314,6 +324,11 @@ def lanky(who, tt):
                 circle(px_ - 2, py_, 1.8, (0.7, 0.65, 0.6), a=0.4 * (1 - k_))
     ctx.restore()
     if r["lift"] < -1: ctx.restore()
+    if r["emo"] == "melt":                                                     # holy fire eats him
+        a_ = max(0.0, 1.0 - max(0.0, tt - r["since"] - 1.7) / 0.6)
+        for i_, tq in enumerate((0.15, 0.5, 0.85)):
+            c_ = l_world(r, _lp(r["hip"], r["neck"], tq))
+            if c_[1] < GROUND + 10: _flames(c_[0], min(c_[1], GROUND - 20), 70 * r["sc"], 150 * r["sc"], tt, a_, i_)
     HITPTS[who] = l_world(r, _lp(r['hip'], r['neck'], 0.7))
     hx, hy = l_world(r, head)
     return (hx, hy - 120 - 170)
@@ -495,6 +510,13 @@ def reptile(who, tt):
 # ===================================================================== realistic hit effect
 def draw_real_impact(px, py, k, big, metal, seed, fx=None):
     rnd = random.Random(seed)
+    if fx == "spark": metal = True
+    if fx == "pillar":                                                         # column of holy fire from the ground
+        a_ = 1.0 - max(0.0, k - 0.5) / 0.5; hgt = 1100 * min(1.0, k * 5)
+        g = cairo.LinearGradient(0, py + 420, 0, py + 420 - hgt); g.add_color_stop_rgba(0, 1, 0.95, 0.7, 0.95 * a_); g.add_color_stop_rgba(0.5, 1, 0.6, 0.15, 0.7 * a_); g.add_color_stop_rgba(1, 1, 0.4, 0.05, 0)
+        ctx.new_path(); ctx.move_to(px - 120, py + 420); ctx.curve_to(px - 160, py + 100, px - 60, py + 420 - hgt * 0.7, px, py + 420 - hgt)
+        ctx.curve_to(px + 60, py + 420 - hgt * 0.7, px + 160, py + 100, px + 120, py + 420); ctx.close_path(); ctx.set_source(g); ctx.fill()
+        _flames(px, py + 330, 130, 260, k * 3, a_, seed); fx = "fire"
     s_ = 1.5 if big else 1.0
     if k < 0.25:
         g = cairo.RadialGradient(px, py, 0, px, py, 170 * s_)
@@ -674,6 +696,15 @@ def g_pose(who, emo, t, tt):
     elif emo == "descend":
         p = _keys([(0, dict(G_GUARD, lift=1900.0, wing=1.0, glow=1.6, hn=(120, -520), sa=-1.6)), (0.9, dict(G_GUARD, lift=0.0, wing=1.0, glow=1.6)),
                    (1.05, dict(G_KNEEL, wing=1.0, glow=1.6)), (1.5, dict(G_GUARD, wing=0.8, glow=1.2))], t)
+    elif emo == "parry":     # blocks with the blade (contact 0.1 s)
+        blk = dict(G_GUARD, hn=(175, -430), hf=(140, -410), sa=-1.8, lean=0.02)
+        p = _keys([(0, G_GUARD), (0.07, blk), (0.14, dict(blk, hip=(-35, -318), lean=-0.12, sa=-2.0, glow=1.4)), (0.5, blk)], t)
+    elif emo == "dash":      # flies forward low, sword trailing (pair it with a dash MOVE)
+        p = dict(G_GUARD, hip=(30, -300), lean=0.5, nk=-0.2, hn=(70, -250), hf=(-10, -260), sa=2.5, wing=1.0, glow=1.5)
+    elif emo == "slam":      # leaps and drives the sword into the ground (contact 0.42 s)
+        dn = dict(G_KNEEL, hip=(30, -215), lean=0.42, hn=(230, -215), hf=(200, -225), sa=0.95, wing=1.0, glow=1.9)
+        p = _keys([(0, G_GUARD), (0.25, dict(G_GUARD, lift=320.0, hip=(0, -345), lean=-0.08, hn=(60, -700), hf=(20, -690), sa=-1.57, wing=1.0, glow=1.5)),
+                   (0.42, dn), (1.4, dict(dn, wing=0.8, glow=1.4))], t)
     elif emo == "ascend":
         p = _keys([(0, G_GUARD), (0.3, dict(G_GUARD, hip=(0, -280), wing=1.0, glow=1.4)), (1.6, dict(G_STAND, lift=2400.0, wing=1.0, glow=1.6))], t)
     else: p = dict(G_STAND)
@@ -757,7 +788,7 @@ def guardian(who, tt):
     ctx.new_path(); ctx.arc(cw[0], cw[1], 720 * r["sc"], 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
     if r["lift"] < 400: soft_shadow(r["x"], GROUND + 4, 130 * r["sc"] * (1 - r["lift"] / 500), 22 * r["sc"], 0.5)
     em = r["emo"]
-    if em in ("punch", "swing"):                                                           # trail of fire behind the blade
+    if em in ("punch", "swing", "slam", "dash"):                                           # trail of fire behind the blade
         pts = [g_tip_world(who, tt - k * 0.012) for k in range(10)]
         if math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) > 150:
             for k in range(9):
@@ -1009,3 +1040,188 @@ def snow_overlay(tt):
     _flakes(tt, 90, 2, -40, W + 40, -40, H + 40, 4.5, 150, 0.8, wind=30)
     _flakes(tt, 16, 3, -80, W + 80, -80, H + 80, 11, 260, 0.45, wind=45, blur=True)
     ctx.set_source_rgba(0.2, 0.35, 0.6, 0.06); ctx.paint()                                   # cold tint
+
+# ===================================================================== HUMAN (realistic night guard, kind="human")
+# Normal human proportions, winter security uniform (cap, navy jacket with reflective band, gloves, boots), flashlight
+# with a light beam, breath fog in the cold. look: scale, skin, drop_x (where the dropped flashlight lies).
+# Emotions: normal, scared, fall (falls on his back), down (sitting in the snow), scoot, cower, sink (dragged into
+#           a black puddle, arms up), freed (pops out and lands sitting), rise (gets up), relieved (looks up).
+H_TH, H_SH, H_SP, H_NK, H_UA, H_FA = 150, 146, 182, 26, 118, 108
+H_STAND = dict(hip=(0, -290), lean=0.03, nk=0.05, hn=(70, -300), hf=(-18, -232), fn=(20, 0), ff=(-22, 0),
+               jaw=0.0, trem=0.0, rot=0.0, lift=0.0, fear=0.0, torch=1.0, aim=0.25)
+H_SCARED = dict(H_STAND, hip=(-8, -286), lean=-0.16, nk=-0.12, hn=(125, -385), hf=(85, -350), fn=(38, 0), ff=(-50, 0), jaw=0.7, fear=1.0, trem=0.6, aim=-0.05)
+H_DOWN = dict(H_STAND, hip=(0, -48), lean=-0.5, nk=0.35, hn=(-95, -8), hf=(-120, -6), fn=(200, 0), ff=(165, 0), jaw=0.6, fear=1.0, trem=0.4, torch=0.0)
+H_COWER = dict(H_DOWN, lean=-0.2, nk=0.55, hn=(55, -255), hf=(70, -235), jaw=0.5, trem=0.6)
+H_REACH = dict(H_STAND, lean=-0.05, nk=-0.35, hn=(60, -560), hf=(-40, -540), jaw=0.8, fear=1.0, trem=0.8, torch=0.0)
+H_RELIEF = dict(H_STAND, lean=-0.04, nk=-0.32, hn=(28, -228), hf=(-15, -232), jaw=0.25, fear=0.0, torch=0.0)
+
+def h_pose(who, emo, t, tt):
+    if emo == "scared": p = dict(H_SCARED)
+    elif emo == "fall":
+        p = _keys([(0, H_SCARED), (0.22, dict(H_SCARED, hip=(-30, -190), lean=-0.7, torch=0.0, hn=(40, -330), hf=(-20, -300))), (0.42, H_DOWN)], t)
+    elif emo == "down": p = dict(H_DOWN)
+    elif emo == "scoot":
+        p = dict(H_DOWN); s_ = math.sin(tt * 9); p["fn"] = (195 + 30 * s_, -max(0, s_) * 25); p["ff"] = (165 - 30 * s_, -max(0, -s_) * 25)
+    elif emo == "cower": p = dict(H_COWER)
+    elif emo == "sink":
+        p = _keys([(0, H_REACH), (1.6, dict(H_REACH, lift=-245.0))], t)
+        p["hn"] = (p["hn"][0] + math.sin(tt * 7) * 45, p["hn"][1] + math.cos(tt * 6) * 35)
+        p["hf"] = (p["hf"][0] + math.sin(tt * 6 + 2) * 45, p["hf"][1] + math.cos(tt * 7 + 1) * 35)
+    elif emo == "freed":
+        p = _keys([(0, dict(H_REACH, lift=-245.0)), (0.32, dict(H_SCARED, hip=(-25, -250), lean=-0.45, torch=0.0)), (0.62, H_DOWN)], t)
+    elif emo == "rise":
+        p = _keys([(0, H_DOWN), (0.45, dict(H_STAND, hip=(30, -190), lean=0.55, nk=0.0, hn=(120, -120), hf=(90, -110), fn=(60, 0), ff=(-40, 0), torch=0.0, fear=0.4)), (0.95, H_RELIEF)], t)
+    elif emo in ("relieved", "happy"): p = dict(H_RELIEF)
+    else: p = dict(H_STAND)
+    br = math.sin(tt * 2.4)
+    p["hip"] = (p["hip"][0], p["hip"][1] + br * 2.5); p["lean"] += br * 0.01
+    return p
+
+def h_rig(who, tt):
+    x, walking = char_x(who, tt); emo, since = emo_at(who, tt)
+    p = _prev_blend(who, tt, emo, since, h_pose, 0.14)
+    if walking and emo in ("normal", "scared", "relieved", "happy"):
+        ph = tt * 8.5
+        p = dict(p, hip=(8, -288 - abs(math.sin(ph)) * 9), lean=0.08,
+                 fn=(15 + math.cos(ph) * 75, -max(0, math.sin(ph)) * 38), ff=(15 + math.cos(ph + math.pi) * 75, -max(0, math.sin(ph + math.pi)) * 38),
+                 hf=(-10 + math.cos(ph) * 55, -235))
+    hip = p["hip"]; le = p["lean"]
+    neck = (hip[0] + math.sin(le) * H_SP, hip[1] - math.cos(le) * H_SP)
+    sh = (hip[0] + math.sin(le) * (H_SP - 20), hip[1] - math.cos(le) * (H_SP - 20))
+    ha = le + p["nk"]
+    head = (neck[0] + math.sin(ha) * (H_NK + 30), neck[1] - math.cos(ha) * (H_NK + 30))
+    shf = (sh[0] - 8, sh[1] - 3)
+    en, hn = _ik(sh, p["hn"], H_UA, H_FA, 1); ef, hf = _ik(shf, p["hf"], H_UA, H_FA, 1)
+    kn, fn = _ik(hip, p["fn"], H_TH, H_SH, -1); kf, ff = _ik((hip[0] - 6, hip[1]), p["ff"], H_TH, H_SH, -1)
+    f = walking or face_of(who, tt, CAST[who].get("facing", 1)); sc = CAST[who]["look"].get("scale", 1.0)
+    tr = p["trem"] * 3.5
+    return dict(x=x + _jit(tt, 3, tr), f=f, sc=sc, rot=0.0, jaw=p["jaw"], ha=ha, emo=emo, since=since, fear=p["fear"], torch=p["torch"], aim=p["aim"],
+                hip=hip, neck=neck, sh=sh, shf=shf, head=head, en=en, hn=hn, ef=ef, hf=hf, kn=kn, fn=fn, kf=kf, ff=ff,
+                dy=_jit(tt, 4, tr * 0.5), lift=p.get("lift", 0.0))
+
+HEADPTS = {}
+_JK, _PN, _BT, _GL = (0.15, 0.19, 0.28), (0.17, 0.18, 0.21), (0.06, 0.06, 0.07), (0.08, 0.08, 0.09)
+
+def _boot(ank, ft, c):
+    ctx.new_path(); ctx.move_to(ank[0] - 15, ank[1] - 18); ctx.line_to(ank[0] + 14, ank[1] - 18); ctx.curve_to(ank[0] + 18, ank[1] + 2, ft[0] + 40, ft[1] - 16, ft[0] + 46, ft[1] - 4)
+    ctx.line_to(ft[0] + 46, ft[1] + 2); ctx.line_to(ft[0] - 22, ft[1] + 2); ctx.curve_to(ft[0] - 24, ft[1] - 10, ank[0] - 20, ank[1] - 2, ank[0] - 15, ank[1] - 18); ctx.close_path()
+    grad_fill(tuple(v * 1.6 for v in c), c, ank[1] - 18, ft[1] + 2, lw=2.2)
+    line([(ft[0] - 22, ft[1] - 1), (ft[0] + 46, ft[1] - 1)], 4, (0.02, 0.02, 0.02))
+
+def _glove(el, h, c):
+    ang = math.atan2(h[1] - el[1], h[0] - el[0])
+    ctx.save(); ctx.translate(*h); ctx.rotate(ang)
+    ctx.new_path(); ctx.save(); ctx.scale(17, 12); ctx.arc(0.35, 0, 1, 0, 2 * math.pi); ctx.restore(); grad_fill(tuple(v * 2.2 for v in c), c, -12, 12, lw=1.8)
+    ctx.new_path(); ctx.move_to(2, -8); ctx.curve_to(10, -20, 20, -18, 18, -8); col(c); ctx.set_line_width(7); ctx.stroke()
+    ctx.restore()
+
+def _flashlight(h, ang, on):
+    d = (math.cos(ang), math.sin(ang)); q = (-d[1], d[0])
+    a_ = (h[0] - d[0] * 22, h[1] - d[1] * 22); b_ = (h[0] + d[0] * 26, h[1] + d[1] * 26); c_ = (h[0] + d[0] * 44, h[1] + d[1] * 44)
+    line([a_, b_], 14, (0.1, 0.1, 0.11)); line([a_, b_], 4, (0.35, 0.36, 0.4), 0.7)
+    ctx.new_path(); ctx.move_to(b_[0] + q[0] * 8, b_[1] + q[1] * 8); ctx.line_to(c_[0] + q[0] * 12, c_[1] + q[1] * 12); ctx.line_to(c_[0] - q[0] * 12, c_[1] - q[1] * 12)
+    ctx.line_to(b_[0] - q[0] * 8, b_[1] - q[1] * 8); ctx.close_path(); col((0.13, 0.13, 0.15)); ctx.fill()
+    line([(c_[0] + q[0] * 12, c_[1] + q[1] * 12), (c_[0] - q[0] * 12, c_[1] - q[1] * 12)], 5, (1, 0.97, 0.85) if on else (0.4, 0.4, 0.4))
+    return c_
+
+def _beam(src, ang, length, spread=0.17, a=0.32):
+    ctx.save(); ctx.set_operator(cairo.OPERATOR_ADD)
+    ctx.new_path(); ctx.move_to(*src)
+    ctx.line_to(src[0] + math.cos(ang - spread) * length, src[1] + math.sin(ang - spread) * length)
+    ctx.line_to(src[0] + math.cos(ang + spread) * length, src[1] + math.sin(ang + spread) * length); ctx.close_path()
+    g = cairo.RadialGradient(src[0], src[1], 0, src[0], src[1], length); g.add_color_stop_rgba(0, 1, 0.95, 0.8, a); g.add_color_stop_rgba(0.5, 1, 0.93, 0.75, a * 0.35); g.add_color_stop_rgba(1, 1, 0.9, 0.7, 0)
+    ctx.set_source(g); ctx.fill()
+    g = cairo.RadialGradient(src[0], src[1], 0, src[0], src[1], 60); g.add_color_stop_rgba(0, 1, 1, 0.95, 0.8); g.add_color_stop_rgba(1, 1, 0.95, 0.8, 0)
+    ctx.new_path(); ctx.arc(src[0], src[1], 60, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    ctx.restore()
+
+def human(who, tt):
+    r = h_rig(who, tt); lk = CAST[who]["look"]
+    if r["x"] < -500 or r["x"] > W + 500: return None
+    SK = lk.get("skin", (0.84, 0.63, 0.5)); SKD = tuple(v * 0.8 for v in SK)
+    sc, f = r["sc"], r["f"]
+    if r["emo"] in ("sink", "freed") or r["lift"] < -1:
+        k_ = 1.0 if r["emo"] == "sink" else max(0.0, 1 - (tt - r["since"]) / 0.7)
+        goo_puddle(r["x"], sc, k_, tt)
+    if r["lift"] > -100: soft_shadow(r["x"] + f * sc * (70 if r["hip"][1] > -120 else 0), GROUND + 4, (75 if r["hip"][1] < -120 else 140) * sc, 16 * sc)
+    if r["torch"] < 0.5:                                                          # the dropped flashlight lies in the snow
+        dx_ = lk.get("drop_x", r["x"] + f * sc * 230)
+        ctx.save(); ctx.translate(dx_, GROUND - 8); ctx.scale(sc, sc); lens = _flashlight((0, 0), -0.08 if f > 0 else math.pi + 0.08, True); ctx.restore()
+        _beam((dx_ + lens[0] * sc, GROUND - 8 + lens[1] * sc), -0.06 if f > 0 else math.pi + 0.06, 720 * sc, 0.12, 0.22)
+    if r["lift"] < -1:
+        ctx.save(); ctx.rectangle(-3000, -3000, W + 6000, GROUND + 8 + 3000); ctx.clip()
+    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(f * sc, sc); ctx.translate(0, -r["lift"])
+    hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
+    JD = tuple(v * 0.72 for v in _JK); PD = tuple(v * 0.75 for v in _PN)
+    rlimb([shf, r["ef"], r["hf"]], [30, 26, 22], JD, 2.2); _glove(r["ef"], r["hf"], _GL)                     # far arm
+    for (hp_, kk, ft, c_) in (((hip[0] - 6, hip[1]), r["kf"], r["ff"], PD), (hip, r["kn"], r["fn"], _PN)):    # legs
+        ank = _lp(kk, ft, 0.86)
+        rlimb([hp_, kk, ank], [50, 38, 30], c_, 2.2); _boot(ank, ft, _BT if c_ is _PN else tuple(v * 0.8 for v in _BT))
+    le = math.atan2(sh[0] - hip[0], -(sh[1] - hip[1])); ux, uy = math.cos(le), math.sin(le)
+    def tp(t, w): return (hip[0] + (neck[0] - hip[0]) * t + ux * w, hip[1] + (neck[1] - hip[1]) * t + uy * w)
+    body = [tp(-0.1, -40), tp(0.45, -38), tp(0.88, -44), tp(1.0, -22), tp(1.02, 22), tp(0.86, 46), tp(0.55, 46), tp(0.15, 42), tp(-0.1, 40)]
+    smooth_path(body); g = cairo.LinearGradient(*tp(0.5, -46), *tp(0.5, 48))
+    g.add_color_stop_rgb(0, *JD); g.add_color_stop_rgb(0.65, *tuple(min(1, v * 1.35) for v in _JK)); g.add_color_stop_rgb(1, *_JK)
+    ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.4); ctx.stroke()
+    for w_, c_ in ((11, (0.62, 0.66, 0.7)), (4, (0.93, 0.95, 0.97))): line([tp(0.56, -38), tp(0.56, 46)], w_, c_)          # reflective band
+    line([tp(0.02, -40), tp(0.02, 42)], 11, (0.05, 0.05, 0.06)); ctx.rectangle(*tp(0.0, 26), 14, 10); col((0.6, 0.6, 0.58)); ctx.fill()   # belt
+    ctx.rectangle(*tp(0.06, -36), 20, 34); col((0.1, 0.1, 0.11)); ctx.fill(); line([tp(0.2, -30), tp(0.32, -30)], 3, (0.1, 0.1, 0.11))   # radio
+    line([tp(0.05, 38), tp(0.98, 22)], 2, (0.08, 0.1, 0.14), 0.8)                                                        # zip
+    ctx.new_path(); ctx.move_to(*tp(0.92, -30)); ctx.line_to(*tp(1.12, -26)); ctx.line_to(*tp(1.08, 18)); ctx.line_to(*tp(0.95, 24)); ctx.close_path()  # collar
+    grad_fill(tuple(v * 1.2 for v in _JK), JD, tp(1.12, 0)[1], tp(0.92, 0)[1], lw=2)
+    rlimb([tp(0.96, 2), head], [26, 24], SKD, 2.0)
+    ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
+    j, fe = r["jaw"], r["fear"]
+    P = [(-30, -30), (-6, -42), (20, -38), (33, -22), (36, -10), (37, -4), (45, 8), (38, 12), (39, 17), (36, 20),
+         (38, 24 + 9 * j), (34, 34 + 9 * j), (20, 42 + 7 * j), (4, 40 + 4 * j), (-10, 32), (-24, 22), (-33, 4)]
+    smooth_path(P); g = cairo.RadialGradient(14, -10, 6, 4, 0, 52); g.add_color_stop_rgb(0, *tuple(min(1, v * 1.07) for v in SK)); g.add_color_stop_rgb(1, *SKD)
+    ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.6); ctx.stroke()
+    ellipse(-6, 4, 7, 11, SKD, EDGE, 2); arc_line(-6, 4, 4, -1.2, 1.2, 1.5, tuple(v * 0.6 for v in SK))                 # ear
+    ctx.new_path(); ctx.move_to(-33, -14); ctx.curve_to(-36, 0, -32, 14, -26, 18); ctx.line_to(-18, 8); ctx.line_to(-16, -16); ctx.close_path(); col((0.16, 0.1, 0.06)); ctx.fill()  # hair
+    if j > 0.05: ellipse(34, 22 + 4 * j, 3 + 2 * j, 2 + 5 * j, (0.18, 0.05, 0.05))                                   # open mouth
+    else: line([(30, 21), (37, 20)], 2.5, (0.45, 0.22, 0.2))
+    ew, eh = 6.5 + 1.5 * fe, 4.0 + 2.0 * fe
+    ellipse(23, -6, ew, eh, (0.97, 0.96, 0.94), (0.25, 0.15, 0.1), 1.4)
+    circle(25.5, -6, 3.2 - 0.8 * fe, (0.28, 0.17, 0.09)); circle(25.8, -6, 1.5 - 0.4 * fe, (0.02, 0.02, 0.02)); circle(26.5, -7.2, 0.9, (1, 1, 1))
+    line([(16, -10 - fe), (30, -9 - fe)], 2, (0.25, 0.15, 0.1))
+    line([(13, -16 - 7 * fe), (31, -18 - 2 * fe)], 4, (0.18, 0.11, 0.06))                                              # brow
+    circle(38.5, 9, 1.6, (0.3, 0.15, 0.12))                                                                            # nostril
+    ctx.new_path(); ctx.move_to(-37, -6); ctx.curve_to(-38, -42, -6, -60, 18, -54); ctx.curve_to(30, -50, 36, -38, 36, -26)   # cap
+    ctx.line_to(62, -20); ctx.curve_to(64, -16, 60, -13, 56, -13); ctx.line_to(30, -17); ctx.curve_to(0, -24, -24, -14, -37, -6); ctx.close_path()
+    grad_fill((0.2, 0.24, 0.34), (0.09, 0.11, 0.17), -60, -6, lw=2.4)
+    line([(-36, -10), (32, -22)], 3, (0.05, 0.06, 0.1), 0.8); ellipse(14, -38, 6, 7, (0.85, 0.7, 0.3), (0.4, 0.3, 0.1), 1.2)
+    ctx.restore()
+    rlimb([sh, r["en"], r["hn"]], [32, 28, 24], _JK, 2.2); _glove(r["en"], r["hn"], _GL)                       # near arm
+    lens_l = None
+    if r["torch"] >= 0.5: lens_l = _flashlight(r["hn"], r["aim"], True)
+    ctx.restore()
+    if r["lift"] < -1: ctx.restore()
+    if lens_l:
+        src = l_world(r, lens_l); ang = r["aim"] if f > 0 else math.pi - r["aim"]
+        _beam(src, ang, 820 * sc)
+    ca, sa_ = math.cos(r["ha"]), math.sin(r["ha"])
+    mth = l_world(r, (head[0] + 40 * ca - 20 * sa_, head[1] + 40 * sa_ + 20 * ca))
+    for q_ in range(2):                                                                                               # breath fog
+        k_ = ((tt + q_ * 1.1) % 2.2) / 1.2
+        if k_ < 1 and r["lift"] > -150:
+            rr_ = (10 + 40 * k_) * sc
+            g = cairo.RadialGradient(mth[0] + f * 50 * k_ * sc, mth[1] - 18 * k_ * sc, 0, mth[0] + f * 50 * k_ * sc, mth[1] - 18 * k_ * sc, rr_)
+            g.add_color_stop_rgba(0, 0.95, 0.97, 1, 0.45 * (1 - k_)); g.add_color_stop_rgba(1, 0.95, 0.97, 1, 0)
+            ctx.new_path(); ctx.arc(mth[0] + f * 50 * k_ * sc, mth[1] - 18 * k_ * sc, rr_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    HITPTS[who] = l_world(r, _lp(hip, neck, 0.6)); HEADPTS[who] = l_world(r, head)
+    hx, hy = HEADPTS[who]
+    return (hx, hy - 100 - 170)
+
+def _flames(cx_, cy_, w_, h_, tt, a=1.0, seed=0):
+    """A cluster of flame tongues (world coords)."""
+    rnd = random.Random(seed)
+    for k in range(14):
+        b = (cx_ + rnd.uniform(-w_, w_), cy_ + rnd.uniform(-h_ * 0.5, h_ * 0.5))
+        hh = (50 + 60 * abs(math.sin(tt * 11 + k * 1.9))) * (h_ / 200)
+        sw = math.sin(tt * 9 + k) * 12
+        for (cc, sz) in (((1, 0.4, 0.05), 1.0), ((1, 0.85, 0.3), 0.55)):
+            ctx.new_path(); ctx.move_to(b[0] - 18 * sz, b[1]); ctx.curve_to(b[0] - 16 * sz, b[1] - hh * 0.5 * sz, b[0] + sw - 5, b[1] - hh * 0.8 * sz, b[0] + sw, b[1] - hh * sz)
+            ctx.curve_to(b[0] + sw + 5, b[1] - hh * 0.8 * sz, b[0] + 16 * sz, b[1] - hh * 0.5 * sz, b[0] + 18 * sz, b[1]); ctx.close_path()
+            col(cc, 0.85 * a); ctx.fill()
+    g = cairo.RadialGradient(cx_, cy_, 0, cx_, cy_, max(w_, h_) * 1.6); g.add_color_stop_rgba(0, 1, 0.6, 0.15, 0.45 * a); g.add_color_stop_rgba(1, 1, 0.4, 0.05, 0)
+    ctx.new_path(); ctx.arc(cx_, cy_, max(w_, h_) * 1.6, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()

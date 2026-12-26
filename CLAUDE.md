@@ -48,11 +48,18 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   fights now use the realistic 2D look — `kind="lanky"` / `kind="reptile"` (`cartoon/creatures_real.py`), scene
   `site`/`site_breach`, `GRADE = True`, `IMPACT_STYLE = "real"`, `SUBS = True` (no speech bubbles, no comic "POW!").
   SCP slot rescue (owner: "spin — which SCP saves ME; the savers = the strongest, universe-destroying SCPs"):
-  `episodes/kc_scp_rescue_001.py` — reels HUNTING YOU (106/682/096) + SAVES YOU (001 Gate Guardian/3812/2845/2317), POV night
-  guard with a flashlight (`("torch", …)` steps), SCP-106 vs the Gate Guardian, the savior wins. Only use SCPs whose author
+  `episodes/kc_scp_rescue_001.py` — reels HUNTING YOU (106/682/096) + SAVES YOU (001 Gate Guardian/3812/2845/2317), a night
+  guard ("YOU") with a flashlight, SCP-106 vs the Gate Guardian, the savior wins. Only use SCPs whose author
   you verified, and list every SCP shown (reel cards too) with its author in the description.
   The owner then asked for a "more realistic location with falling snow" for it — scene `snowsite`/`snowsite_breach`
   (night forest, perimeter fence, floodlight, bunker, layered snowfall). Snow is OK here because the owner asked.
+  Owner feedback on it (v2): **no ROUND 1 / FIGHT! / K.O. banners** — just a cool fight (dashes, parries with sparks,
+  knockbacks, a fire-pillar finisher); **show who is being saved** on screen (a realistic night guard `kind="human"` marked
+  with a "YOU" tag, `("tag", who, "YOU", {"dur": ...})`); snow only when asked — **do not put snow in every video**.
+- **Voices:** the owner asked for a "normal AI voice". Kokoro quality grades: af_heart (A), af_bella (A-) are the best;
+  best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
+  Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:
+  `VOICES = {"narr": ("am_michael:0.6+am_fenrir:0.4", 1.0)}`.
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 
