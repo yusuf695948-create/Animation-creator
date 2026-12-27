@@ -329,6 +329,19 @@ def draw_prop(item, x, y, tt):
     if item == "wallet": wallet(x, y, tt); return
     ctx.save(); ctx.translate(x, y)
     if item.startswith("palm"): draw_palm(item, tt)
+    elif item == "photo096": photo096(tt)
+    elif item in ("spider", "spider_thread"):                                    # rubber / real spider; the real one hangs on a thread
+        if item == "spider_thread":
+            dy_ = track_at("spider", tt, -520.0); ctx.translate(0, dy_ + math.sin(tt * 2.5) * 6)
+            line([(0, -1600), (0, -16)], 2, (0.85, 0.85, 0.9), 0.9)
+        for sd_ in (-1, 1):
+            for k_ in range(4):
+                a_ = -0.9 + k_ * 0.55 + (math.sin(tt * 9 + k_) * 0.08 if item == "spider_thread" else 0)
+                kx_, ky_ = sd_ * (22 + 26 * math.cos(a_)), -14 + 26 * math.sin(a_)
+                line([(sd_ * 8, 0), (kx_, ky_ - 16), (kx_ + sd_ * 14, ky_ + 14)], 6, (0.08, 0.07, 0.08))
+        ellipse(0, 6, 22, 20, (0.1, 0.09, 0.1), OUTL, 3); ellipse(0, -16, 14, 12, (0.14, 0.12, 0.13), OUTL, 3)
+        ellipse(-6, 0, 6, 4, (1, 1, 1), a=0.35)
+        for ex_ in (-5, 5): circle(ex_, -18, 3.2, (0.95, 0.25, 0.2) if item == "spider_thread" else (1, 1, 1))
     elif item == "cake":
         ellipse(0, 10, 70, 14, (1, 1, 1), OUTL, 4)
         rrect(-55, -50, 110, 58, 14); fill_stroke((1, 0.75, 0.82), lw=5)
@@ -2436,6 +2449,8 @@ def draw_bg(sc, tt):
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
     if sc in ("site", "site_breach"): draw_site(tt, sc == "site_breach"); return
+    if sc in ("sectorc", "sectorc_breach"):
+        draw_site(tt, sc.endswith("breach"), doors=(("C-07", 170, "closed"), ("106", 880, "goo" if sc.endswith("breach") else "closed")), sign="SECTOR C"); return
     if sc in ("snowsite", "snowsite_breach"): draw_snowsite(tt, sc == "snowsite_breach"); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
@@ -3148,7 +3163,7 @@ TPOSE = {   # emo -> (arms, face)
     "read": ("hold", "smug"), "oops": ("hold", "nervous"), "hold_shock": ("hold", "shock"), "pass": ("pass", "smug"), "reach": ("pass", "annoyed"),
     "write": ("write", "normal"), "write_nervous": ("write", "nervous"), "raise": ("raise", "happy"), "cross": ("cross", "annoyed"),
     "hands_hips": ("hands_hips", "annoyed"), "cheer": ("cheer", "joy"), "stare": ("rest", "shock"), "shy": ("rest", "blush"),
-    "sleep": ("rest", "sleep"), "hold_happy": ("hold", "happy"),
+    "sleep": ("rest", "sleep"), "hold_happy": ("hold", "happy"), "scream": ("hands_up", "nervous"),
 }
 
 def teen(who, tt):
@@ -3172,6 +3187,7 @@ def teen(who, tt):
     for ln in lines:
         if ln["who"] == who and ln["emo"] in ("shock", "joy", "cheer") and 0 <= tt - ln["t0"] < 0.35:
             jump = -math.sin((tt - ln["t0"]) / 0.35 * math.pi) * 22
+    if emo == "scream": jump = -abs(math.sin(tt * 15)) * 18                     # panicked bouncing
     desk_y = GROUND - 330
     if lk.get("desk_only"):
         dk = lk.get("desk_color", (0.86, 0.62, 0.37))
@@ -4010,7 +4026,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)

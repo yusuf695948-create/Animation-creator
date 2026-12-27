@@ -18,6 +18,7 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - **2D only.** The owner decided: no 3D (no Blender / `three_d/`, no blocky 3D) for new videos. The 3D code stays in the repo but is not used.
 - The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
   + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
+- Room 204 voices were upgraded (Dec 2026, "normal AI voice"): Tyler `am_puck`, Sam `am_fenrir` in `episodes/room204.py`.
 
 - **No more planet/space videos** (owner, Dec 2026) — no Venus/Neptune/space facts. Weird facts on other topics are OK, drawn in OUR OLD cartoon style (`kind="kid"`, Leo & friends,
   speech bubbles, caption box). The owner rejected the simple "toon" explainer look — do not use `kind="toon"`.
@@ -56,6 +57,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Owner feedback on it (v2): **no ROUND 1 / FIGHT! / K.O. banners** — just a cool fight (dashes, parries with sparks,
   knockbacks, a fire-pillar finisher); **show who is being saved** on screen (a realistic night guard `kind="human"` marked
   with a "YOU" tag, `("tag", who, "YOU", {"dur": ...})`); snow only when asked — **do not put snow in every video**.
+  Next SCP (Dec 2026): `episodes/kc_scp_096_106.py` — no savior/slots: a guard sees a real photo of 096, runs TOWARD the
+  106 breach (scene `sectorc`/`sectorc_breach`, no snow), 096 meets 106, 106 drags 096 into the floor; cold open + "10 MINUTES
+  EARLIER". Credits: SCP-096 by Dr Dan, SCP-106 & SCP-682 (door label) by Dr Gears. Ask how it did before the next SCP.
 - **Voices:** the owner asked for a "normal AI voice". Kokoro quality grades: af_heart (A), af_bella (A-) are the best;
   best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
   Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:

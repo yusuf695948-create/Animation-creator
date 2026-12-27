@@ -262,3 +262,18 @@ lights up ANYTHING!; twist: the mayor's palm was blank too; comeback "Can I trad
 - `INSERT_CAPS = True` redraws narration / lines as captions on top of an insert (otherwise the insert dims them).
 - Cover: `python3 cartoon/cartoon.py episodes/thumb_town_palm.py --png 1.0` then
   `python3 make_thumb.py thumb_town_palm.1.0.png thumbnail_town_palm.jpg "IN THIS TOWN..." "HIS PALM WAS BLANK"`.
+
+## SCP-096 vs SCP-106 — `episodes/kc_scp_096_106.py` (KIDS-CLUB, Dec 2026)
+A guard finds a photo of 096's face, 096 breaks out, he runs TOWARD the 106 breach so they meet; 106 drags 096 into the floor.
+- Scene `sectorc` / `sectorc_breach` (`draw_site(tt, breach, doors=..., sign=...)`): cells C-07 and 106; the breached 106 door is
+  covered in dripping black rot (`_blast_door` state `"goo"`).
+- `photo096` insert (Polaroid of our 096 drawing); human prop `PROP(guard, "photo")` holds the photo, `"none"` hides the flashlight.
+- Lanky emo `dragged` (pulled into a 106 puddle, thrashing). `YEAR_HOLD = 3.0` hides the "10 MINUTES EARLIER" badge after 3 s.
+- Credits (CC BY-SA 3.0): SCP-096 — Dr Dan; SCP-106, SCP-682 — Dr Gears. Cover: `episodes/thumb_scp_096_106.py`.
+
+## Room 204: spider — `episodes/r204_spider.py` (Dec 2026)
+Tyler "fears nothing", screams at Sam's rubber spider, then calmly catches a REAL one with Mr. Grant's mug ("Fake ones have no respect").
+- Props `spider` (rubber) and `spider_thread` (real, hangs on a thread; lower it with `("track", None, None, {"name": "spider", "to": 0.0, "dur": 1.4})`).
+  Put them on `kind="object"` cast members with `front=True` so desks don't hide them.
+- Teen emo `scream` (hands up, gritted teeth, bouncing). Cover: `episodes/thumb_r204_spider.py`.
+

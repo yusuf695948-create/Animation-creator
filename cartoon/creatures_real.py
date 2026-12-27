@@ -138,6 +138,9 @@ def l_pose(who, emo, t, tt):
         p = _keys([(0, dict(L_STAND, lift=-760.0, nk=0.1)), (1.4, dict(L_STAND, lift=0.0, nk=0.3)), (1.7, L_STAND)], t)
     elif emo == "sink":      # melts back down into the floor
         p = _keys([(0, L_STAND), (0.25, dict(L_STAND, hip=(0, -300))), (1.3, dict(L_STAND, lift=-780.0, nk=0.9))], t)
+    elif emo == "dragged":   # pulled down into the floor, thrashing and screaming
+        p = _keys([(0, dict(L_SCREAM, trem=1.0)), (0.4, dict(L_SCREAM, hip=(0, -310), trem=1.0)), (2.0, dict(L_SCREAM, lift=-860.0, trem=1.0))], t)
+        p["hn"] = (p["hn"][0] + math.sin(tt * 9) * 60, p["hn"][1] + math.cos(tt * 8) * 40); p["hf"] = (p["hf"][0] + math.sin(tt * 8 + 2) * 60, p["hf"][1])
     elif emo == "puddle":    # hidden under the floor, only the black puddle spreads
         p = dict(L_STAND, lift=-950.0)
     elif emo == "grab":      # reaches for a victim, fingers twitching
@@ -239,6 +242,7 @@ def lanky(who, tt):
         if r["emo"] == "puddle": k_ = _ez(min(1.0, (tt - r["since"]) / 1.0))
         if r["emo"] == "melt": k_ = max(0.0, 1.0 - max(0.0, tt - r["since"] - 2.0) / 0.8)
         goo_puddle(r["x"] + r["f"] * 20 * r["sc"], r["sc"], k_, tt)
+    elif r["emo"] == "dragged": goo_puddle(r["x"], r["sc"] * 1.2, min(1.0, (tt - r["since"]) / 0.4), tt)   # 106's rot opens under it
     sx_ = r["sc"] * (1.0 + 2.3 * math.sin(min(1.0, r["rot"] / 1.47) * math.pi / 2))
     if r["lift"] > -300: soft_shadow(r["x"], GROUND + 4, 95 * sx_, 20 * r["sc"])
     if r["lift"] < -1:
@@ -572,10 +576,19 @@ def _blast_door(cx_, label, state, tt):
         g = cairo.RadialGradient(cx_, y1 - 200, 20, cx_, y1 - 200, 420)
         g.add_color_stop_rgba(0, 0.55, 0.05, 0.04, 0.55 if state == "torn" else 0.25); g.add_color_stop_rgba(1, 0, 0, 0, 0)
         ctx.rectangle(x0, y0, x1 - x0, y1 - y0); ctx.set_source(g); ctx.fill()
+        if state == "goo":                                                               # corroded by SCP-106: black rot dripping down
+            for k_ in range(14):
+                rnd = random.Random(k_ * 7 + int(cx_)); gx_ = rnd.uniform(x0 - 60, x1 + 60); gl_ = rnd.uniform(80, 420) * (0.85 + 0.15 * math.sin(tt * 1.3 + k_))
+                ctx.new_path(); ctx.move_to(gx_ - 14, y0 - 50); ctx.curve_to(gx_ - 12, y0 + gl_ * 0.6, gx_ - 8, y0 + gl_, gx_, y0 + gl_ + 10)
+                ctx.curve_to(gx_ + 8, y0 + gl_, gx_ + 12, y0 + gl_ * 0.6, gx_ + 14, y0 - 50); ctx.close_path(); col((0.03, 0.02, 0.015), 0.85); ctx.fill()
+            for k_ in range(5):
+                rnd = random.Random(k_ + 99); ex_, ey_, er_ = rnd.uniform(x0 - 120, x1 + 120), rnd.uniform(y0, y1 - 100), rnd.uniform(30, 70)
+                g = cairo.RadialGradient(ex_, ey_, 0, ex_, ey_, er_); g.add_color_stop_rgba(0, 0.03, 0.02, 0.01, 0.8); g.add_color_stop_rgba(1, 0.05, 0.03, 0.02, 0)
+                ctx.new_path(); ctx.arc(ex_, ey_, er_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
         if state == "open":
             ctx.rectangle(x0 + 4, y0 + 4, 40, y1 - y0 - 4); grad_fill((0.36, 0.38, 0.41), (0.25, 0.26, 0.28), y0, y1, lw=3)
             ctx.rectangle(x1 - 44, y0 + 4, 40, y1 - y0 - 4); grad_fill((0.36, 0.38, 0.41), (0.25, 0.26, 0.28), y0, y1, lw=3)
-        else:
+        elif state == "torn":
             for k_ in range(4):                                                         # claw gouges on the frame and wall
                 a_ = (x1 + 20 + k_ * 26, y0 + 40 + k_ * 12); b_ = (x1 + 120 + k_ * 26, y0 + 380 + k_ * 12)
                 line([a_, b_], 14, (0.06, 0.06, 0.07)); line([(a_[0] + 5, a_[1]), (b_[0] + 5, b_[1])], 3, (0.6, 0.62, 0.66), 0.7)
@@ -593,7 +606,7 @@ def _blast_door(cx_, label, state, tt):
     rrect(cx_ - 120, y0 - 150, 240, 70, 6); grad_fill((0.1, 0.1, 0.11), (0.05, 0.05, 0.06), y0 - 150, y0 - 80, lw=3)
     txt("CELL " + label, cx_, y0 - 115, 36, (1, 0.3, 0.25) if state != "closed" else (0.85, 0.86, 0.82))
 
-def draw_site(tt, breach):
+def draw_site(tt, breach, doors=None, sign=None):
     ctx.rectangle(-800, -800, W + 1600, H + 1600)
     g = cairo.LinearGradient(0, 0, 0, 1360); g.add_color_stop_rgb(0, 0.08, 0.085, 0.1); g.add_color_stop_rgb(0.55, 0.2, 0.21, 0.23); g.add_color_stop_rgb(1, 0.26, 0.27, 0.29)
     ctx.set_source(g); ctx.fill()
@@ -607,8 +620,10 @@ def draw_site(tt, breach):
         g = cairo.RadialGradient(sx_, sy_, 0, sx_, sy_, r_); g.add_color_stop_rgba(0, 0.02, 0.02, 0.02, 0.22); g.add_color_stop_rgba(1, 0, 0, 0, 0)
         ctx.new_path(); ctx.arc(sx_, sy_, r_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
     _pipe(170, 34); _pipe(250, 20, (0.36, 0.2, 0.16))
-    _blast_door(170, "096", "open" if breach else "closed", tt)
-    _blast_door(880, "682", "torn" if breach else "closed", tt)
+    for (lb_, cx_, st_) in (doors or (("096", 170, "open" if breach else "closed"), ("682", 880, "torn" if breach else "closed"))):
+        _blast_door(cx_, lb_, st_, tt)
+    if sign:                                                                             # sector sign on the wall
+        rrect(395, 250, 290, 96, 8); grad_fill((0.85, 0.68, 0.1), (0.7, 0.54, 0.06), 250, 346, lw=4); txt(sign, 540, 298, 54, (0.08, 0.08, 0.08))
     ctx.rectangle(-800, 1290, W + 1600, 70)                                               # hazard band
     col((0.78, 0.6, 0.07)); ctx.fill()
     ctx.save(); ctx.rectangle(-800, 1290, W + 1600, 70); ctx.clip()
@@ -1192,8 +1207,11 @@ def human(who, tt):
     line([(-36, -10), (32, -22)], 3, (0.05, 0.06, 0.1), 0.8); ellipse(14, -38, 6, 7, (0.85, 0.7, 0.3), (0.4, 0.3, 0.1), 1.2)
     ctx.restore()
     rlimb([sh, r["en"], r["hn"]], [32, 28, 24], _JK, 2.2); _glove(r["en"], r["hn"], _GL)                       # near arm
-    lens_l = None
-    if r["torch"] >= 0.5: lens_l = _flashlight(r["hn"], r["aim"], True)
+    lens_l = None; held = prop_at(who, tt)
+    if r["torch"] >= 0.5 and held == "photo":                                     # holds a photo up to his face
+        ctx.save(); ctx.translate(*r["hn"]); ctx.rotate(-0.25); ctx.rectangle(-6, -58, 52, 62); col((0.95, 0.94, 0.9)); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke()
+        ctx.rectangle(-1, -53, 42, 44); col((0.12, 0.12, 0.13)); ctx.fill(); ctx.restore()
+    elif r["torch"] >= 0.5 and held != "none": lens_l = _flashlight(r["hn"], r["aim"], True)
     ctx.restore()
     if r["lift"] < -1: ctx.restore()
     if lens_l:
@@ -1225,3 +1243,21 @@ def _flames(cx_, cy_, w_, h_, tt, a=1.0, seed=0):
             col(cc, 0.85 * a); ctx.fill()
     g = cairo.RadialGradient(cx_, cy_, 0, cx_, cy_, max(w_, h_) * 1.6); g.add_color_stop_rgba(0, 1, 0.6, 0.15, 0.45 * a); g.add_color_stop_rgba(1, 1, 0.4, 0.05, 0)
     ctx.new_path(); ctx.arc(cx_, cy_, max(w_, h_) * 1.6, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+
+
+def photo096(tt):
+    """Insert prop: a Polaroid of SCP-096's face (our drawing — drawings don't trigger it)."""
+    ctx.save(); ctx.rotate(-0.06 + 0.01 * math.sin(tt * 2))
+    ctx.rectangle(-120, -140, 240, 290); col((0.95, 0.94, 0.9)); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(4); ctx.stroke()
+    ctx.rectangle(-100, -120, 200, 200); g = cairo.RadialGradient(0, -20, 10, 0, -20, 150); g.add_color_stop_rgb(0, 0.32, 0.31, 0.3); g.add_color_stop_rgb(1, 0.06, 0.06, 0.07)
+    ctx.set_source(g); ctx.fill()
+    ctx.save(); ctx.rectangle(-100, -120, 200, 200); ctx.clip()
+    ctx.new_path(); ctx.save(); ctx.translate(0, -30); ctx.scale(52, 78); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()      # long pale face
+    g = cairo.RadialGradient(-10, -50, 5, 0, -30, 90); g.add_color_stop_rgb(0, 0.92, 0.91, 0.88); g.add_color_stop_rgb(1, 0.6, 0.6, 0.58); ctx.set_source(g); ctx.fill()
+    for ex_ in (-20, 20): ellipse(ex_, -55, 11, 15, (0.04, 0.04, 0.05))
+    ctx.new_path(); ctx.move_to(-22, -10); ctx.curve_to(-26, 40, -12, 75, 0, 78); ctx.curve_to(12, 75, 26, 40, 22, -10); ctx.close_path(); col((0.05, 0.03, 0.03)); ctx.fill()
+    rnd = random.Random(int(tt * 20))
+    for _ in range(40): circle(rnd.uniform(-100, 100), rnd.uniform(-120, 80), rnd.uniform(0.8, 2.2), (1, 1, 1), a=0.12)   # film grain
+    ctx.restore()
+    txt("SCP-096", 0, 118, 30, (0.75, 0.12, 0.1))
+    ctx.restore()
