@@ -325,10 +325,49 @@ def draw_palm(item, tt):
         g = cairo.RadialGradient(0, 15, 2, 0, 15, 60); g.add_color_stop_rgba(0, 1, 1, 1, a_); g.add_color_stop_rgba(1, 1, 1, 1, 0)
         ctx.new_path(); ctx.arc(0, 15, 60, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
 
+INS_T0 = [0.0]      # start time of the insert being drawn (props can animate from it)
+
+def draw_sms(item, tt):
+    """Phone screen with one text message: 'sms:line 1|line 2|...'; sender = ep.SMS_FROM. Typing dots first, then the bubble."""
+    lines_ = item[4:].split("|"); lt = tt - INS_T0[0]
+    rrect(-160, -300, 320, 600, 44); col((0.08, 0.08, 0.1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(6); ctx.stroke()
+    rrect(-146, -284, 292, 568, 34); col((0.95, 0.96, 0.98)); ctx.fill()
+    rrect(-40, -276, 80, 18, 9); col((0.08, 0.08, 0.1)); ctx.fill()                                  # notch
+    ctx.rectangle(-146, -250, 292, 92); col((0.9, 0.91, 0.94)); ctx.fill()
+    circle(-100, -204, 30, (0.85, 0.25, 0.3)); txt("R", -100, -204, 34, (1, 1, 1))
+    gl_ = (int(tt * 7) % 9 == 0)                                                                   # glitch flicker on the name
+    for dx_, c_ in (((-3, (1, 0.2, 0.3)), (3, (0.2, 0.8, 1))) if gl_ else ()): txt(getattr(ep, "SMS_FROM", "UNKNOWN"), -56 + dx_, -214, 30, c_, anchor="l", alpha=0.7)
+    txt(getattr(ep, "SMS_FROM", "UNKNOWN"), -56, -214, 30, (0.1, 0.1, 0.14), anchor="l")
+    txt("now", -56, -180, 22, (0.5, 0.5, 0.56), anchor="l")
+    if lt < 0.55:                                                                                  # typing...
+        rrect(-126, -130, 110, 60, 30); col((0.86, 0.87, 0.9)); ctx.fill()
+        for i_ in range(3): circle(-98 + i_ * 27, -100, 8, (0.45, 0.45, 0.5), a=0.4 + 0.6 * (int(lt * 8 + i_) % 3 == 0))
+        return
+    fs_ = 27; w_ = max(text_w(l_, fs_) for l_ in lines_) + 44; h_ = len(lines_) * 38 + 30
+    k_ = max(0.05, min(1.0, (lt - 0.55) / 0.15))
+    ctx.save(); ctx.translate(-126, -130); ctx.scale(k_, k_)
+    rrect(0, 0, w_, h_, 26); col((0.86, 0.87, 0.9)); ctx.fill()
+    for i_, l_ in enumerate(lines_):
+        hot = l_.isupper() and len(l_) > 3
+        txt(l_, 22, 34 + i_ * 38, fs_, (0.85, 0.15, 0.2) if hot else (0.08, 0.08, 0.1), anchor="l")
+    ctx.restore()
+    txt("Delivered", 120, -130 + h_ + 26, 20, (0.55, 0.55, 0.6), anchor="r")
+
+def draw_clockd(item, tt):
+    """Digital wall clock 'clockd:10:15' (colon blinks)."""
+    t_ = item[7:]
+    rrect(-200, -95, 400, 190, 26); col((0.12, 0.12, 0.14)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(6); ctx.stroke()
+    rrect(-176, -72, 352, 144, 16); col((0.03, 0.03, 0.04)); ctx.fill()
+    shown = t_ if int(tt * 2) % 2 == 0 else t_.replace(":", " ")
+    for a_, sz_ in ((0.25, 104), (1.0, 96)): txt(shown, 0, 4, sz_, (1, 0.2, 0.2), alpha=a_)
+    txt("AM", 150, 52, 22, (1, 0.35, 0.3))
+
 def draw_prop(item, x, y, tt):
     if item == "wallet": wallet(x, y, tt); return
     ctx.save(); ctx.translate(x, y)
     if item.startswith("palm"): draw_palm(item, tt)
+    elif item.startswith("sms:"): draw_sms(item, tt)
+    elif item.startswith("clockd:"): draw_clockd(item, tt)
     elif item == "photo096": photo096(tt)
     elif item in ("spider", "spider_thread"):                                    # rubber / real spider; the real one hangs on a thread
         if item == "spider_thread":
@@ -4084,6 +4123,7 @@ for fi in frame_list:
             ins_on = True; k_ = ease(min((tt - a_) / 0.25, (a_ + d_ - tt) / 0.25))
             ctx.set_source_rgba(0.03, 0.03, 0.08, 0.6 * k_); ctx.paint()
             z_ = s_ * (0.8 + 0.2 * k_)
+            INS_T0[0] = a_
             ctx.save(); ctx.translate(W / 2, H / 2 + dy_ + (1 - k_) * 300); ctx.scale(z_, z_); draw_prop(it_, 0, 0, tt); ctx.restore()
     if ins_on and getattr(ep, "SUBS", False):   # subtitles stay readable over an insert
         for ln in lines:

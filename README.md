@@ -280,3 +280,11 @@ Tyler "fears nothing", screams at Sam's rubber spider, then calmly catches a REA
   Put them on `kind="object"` cast members with `front=True` so desks don't hide them.
 - Teen emo `scream` (hands up, gritted teeth, bouncing). Cover: `episodes/thumb_r204_spider.py`.
 
+## Room 204 series: "Texts from 2036" — `episodes/r204_future_1.py` (Part 1 of 5, Dec 2026)
+Ryan gets texts from "RYAN (2036)": he catches Mr. Grant's mug at 10:15, then learns Room 204 will be gone in 5 days.
+The 5-part plan is in the file header. End card: `END_TITLE = "PART 2 AT 1,000 VIEWS"`.
+- Phone text insert: `("insert", None, "sms:line 1|line 2", {...})`, sender name from `SMS_FROM`; typing dots first,
+  ALL-CAPS lines are red. `INS_T0[0]` = start time of the insert being drawn (for prop animations).
+- Digital clock insert: `"clockd:10:15"`. Objects can spin while moving: `look=dict(spin=True)` (the flying mug).
+- Cover: `episodes/thumb_r204_future_1.py` → `make_thumb.py ... "A TEXT FROM 2036?!" "PART 1"`.
+

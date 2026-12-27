@@ -19,6 +19,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - The owner liked the flat school-comedy style (reference: "Седьмой | The Seventh" on TikTok). Use `kind="teen"`
   + `class_flat` for that look, with our OWN characters and plots — never copy that show's characters, names or episodes.
 - Room 204 voices were upgraded (Dec 2026, "normal AI voice"): Tyler `am_puck`, Sam `am_fenrir` in `episodes/room204.py`.
+- **Room 204 series "TEXTS FROM 2036"** (owner asked, Dec 2026: an adventure story in 5 parts; Part 1 now, the next part only
+  if the previous one reaches the view goal on its end card — "PART 2 AT 1,000 VIEWS"). The full 5-part plan is at the top of
+  `episodes/r204_future_1.py` — keep later parts consistent with it (Sam is secretly the sender; clue: he rolled the pencil).
+  Each part = a complete mini-adventure + a hook. Narrator `af_heart`, Ryan `am_michael`, future Ryan "am_michael:0.5+am_fenrir:0.5".
+  This overrides the old "no Part 1 cliffhangers" rule for this series only; ask the owner for Part 1's views before Part 2.
 
 - **No more planet/space videos** (owner, Dec 2026) — no Venus/Neptune/space facts. Weird facts on other topics are OK, drawn in OUR OLD cartoon style (`kind="kid"`, Leo & friends,
   speech bubbles, caption box). The owner rejected the simple "toon" explainer look — do not use `kind="toon"`.
