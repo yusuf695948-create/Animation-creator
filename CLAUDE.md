@@ -68,6 +68,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Owner asked "why do the two SCPs look alike?" — 106 had been the 096 `lanky` body recolored. **Every SCP needs its OWN
   body/silhouette**: 096 = `kind="lanky"` (tall, pale, very long arms), 106 = `kind="oldman"` (human height, hunched, hump,
   rotting dark skin, clawed hands, big bald head, grin), 682 = `kind="reptile"`, 001 = `kind="guardian"`.
+- **Folklore monster fights** (owner: "El Silbón, he's popular now", Dec 2026): `episodes/kc_silbon_chupa.py` — El Silbón vs
+  the Chupacabra (both folklore, free to use), realistic 2D look like the SCP Shorts, scene `llanos` (Venezuelan plains at
+  night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
+  `kind="chupa"` (spines, tail, red eyes); SFX `silbon` / `silbon_far` (do-re-mi-fa-sol-la-si whistle), `bones`, `hiss`.
+  Silbón wins (sack). Ask how it did; next opponents could be other legends (La Llorona, El Cucuy...), not copyrighted ones.
 - **Voices:** the owner asked for a "normal AI voice". Kokoro quality grades: af_heart (A), af_bella (A-) are the best;
   best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
   Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:

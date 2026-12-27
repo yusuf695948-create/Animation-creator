@@ -288,3 +288,12 @@ The 5-part plan is in the file header. End card: `END_TITLE = "PART 2 AT 1,000 V
 - Digital clock insert: `"clockd:10:15"`. Objects can spin while moving: `look=dict(spin=True)` (the flying mug).
 - Cover: `episodes/thumb_r204_future_1.py` → `make_thumb.py ... "A TEXT FROM 2036?!" "PART 1"`.
 
+## El Silbón vs Chupacabra — `episodes/kc_silbon_chupa.py` (KIDS-CLUB, Dec 2026)
+Folklore fight in the realistic 2D look (no banners): the Chupacabra hears a whistle "far away" — so El Silbón is right
+behind it; it can't hurt a ghost; Silbón grows and puts it in his sack (it peeks out, gets tapped back in).
+- Scene `llanos`: night plains, big moon, moriche palms, ranch house with a lit window, fence, fog, grass, fireflies.
+- `kind="silbon"` (lanky rig, `s_pose`): straw hat, glowing eyes, rags, bony hands, sack of bones. Tracks: `grow` (size),
+  `ghost` (fade in/out), `sack` (wiggle), `sackhead` (captured head peeks out).
+- `kind="chupa"` (oldman rig): spines, tail, scales, big red eyes, fangs, three claws.
+- SFX: `silbon` (near), `silbon_far` (soft with echoes), `bones`, `hiss`. Cover: `episodes/thumb_silbon_chupa.py`.
+

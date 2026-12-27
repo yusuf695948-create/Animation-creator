@@ -1425,6 +1425,27 @@ for (st, kind) in sfx:
         for i in range(14):
             f0 = rng.uniform(300, 520); tt_ = np.arange(int(0.11 * SR)) / SR
             add(np.sin(2 * np.pi * f0 * tt_) * np.sin(np.pi * tt_ / 0.11) * 0.05, st + i * 0.12 + rng.uniform(0, 0.04))
+    if kind in ("silbon", "silbon_far"):                     # do-re-mi-fa-sol-la-si, a breathy human whistle with glides
+        far_ = kind == "silbon_far"; notes_ = [1047, 1175, 1319, 1397, 1568, 1760, 1976]; nd_ = 0.27
+        nl = int((len(notes_) * nd_ + 0.5) * SR); tt_ = np.arange(nl) / SR
+        idx_ = np.minimum(len(notes_) - 1, (tt_ / nd_).astype(int)); fr_ = np.array(notes_, float)[idx_]
+        fr_ = np.convolve(fr_, np.ones(int(0.04 * SR)) / int(0.04 * SR), "same"); fr_[-int(0.5 * SR):] *= np.linspace(1, 0.94, int(0.5 * SR))
+        fr_ *= 1 + 0.012 * np.sin(2 * np.pi * 5.5 * tt_)
+        ph_ = 2 * np.pi * np.cumsum(fr_) / SR
+        env_ = np.minimum(1, tt_ / 0.05) * np.minimum(1, (tt_[-1] - tt_) / 0.35) * (0.75 + 0.25 * np.abs(np.sin(np.pi * tt_ / nd_)))
+        wv_ = np.sin(ph_) + 0.08 * np.sin(2 * ph_) + 0.05 * rng.normal(0, 1, nl) * np.sin(ph_)
+        wv_ *= env_
+        if far_:
+            wv_ = np.convolve(wv_, np.ones(8) / 8, "same") * 0.45
+            for dl_, g_ in ((0.17, 0.35), (0.34, 0.18), (0.52, 0.09)): add(wv_ * g_, st + dl_, 0.1)
+        add(wv_, st, 0.1 if far_ else 0.16)
+    if kind == "bones":                                          # dry bones rattling in a sack
+        for i in range(16):
+            dl = int(0.025 * SR); t0_ = st + rng.uniform(0, 0.7); f_ = rng.uniform(700, 1600); x_ = np.arange(dl) / SR
+            add(np.sin(2 * np.pi * f_ * x_) * np.exp(-x_ / 0.006) * 0.25 + rng.normal(0, 1, dl) * np.exp(-x_ / 0.003) * 0.12, t0_)
+    if kind == "hiss":                                           # reptile hiss
+        nl = int(0.8 * SR); tt_ = np.arange(nl) / SR; nz_ = np.diff(rng.normal(0, 1, nl + 1))
+        add(nz_ * np.minimum(1, tt_ / 0.05) * np.exp(-np.maximum(0, tt_ - 0.4) / 0.15) * (0.7 + 0.3 * np.sin(2 * np.pi * 23 * tt_)) * 0.18, st)
     if kind == "whistle":
         tt_ = np.arange(int(0.7 * SR)) / SR
         add(np.sin(2 * np.pi * 2900 * tt_ + 6 * np.sin(2 * np.pi * 35 * tt_)) * np.minimum(1, tt_ / 0.02) * np.exp(-np.maximum(0, tt_ - 0.5) / 0.05) * 0.12, st)
@@ -2364,7 +2385,7 @@ def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
     else:                     # realistic creatures: card_fit = (scale, focus x, focus y) in world coordinates
         fs_, fx_, fy_ = CAST[who].get("card_fit", (0.95, 0, GROUND - 372))
         ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(fs_ * sc_, fs_ * sc_); ctx.translate(-fx_, -fy_)
-        {"lanky": lanky, "oldman": oldman, "reptile": reptile, "guardian": guardian, "icon": scp_icon}[kd_](who, tt); ctx.restore()
+        {"lanky": lanky, "oldman": oldman, "silbon": silbon, "chupa": chupa, "reptile": reptile, "guardian": guardian, "icon": scp_icon}[kd_](who, tt); ctx.restore()
     ctx.restore()
     pulse = 1 + (0.08 * math.sin(tt * 10) if landed else 0)
     rrect(x0, y0, cw, ch, 30 * sc_); col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width((9 if center else 4) * pulse); ctx.stroke()
@@ -2491,6 +2512,7 @@ def draw_bg(sc, tt):
     if sc in ("sectorc", "sectorc_breach"):
         draw_site(tt, sc.endswith("breach"), doors=(("C-07", 170, "closed"), ("106", 880, "goo" if sc.endswith("breach") else "closed")), sign="SECTOR C"); return
     if sc in ("snowsite", "snowsite_breach"): draw_snowsite(tt, sc == "snowsite_breach"); return
+    if sc == "llanos": draw_llanos(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -4065,7 +4087,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -4090,7 +4112,7 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
