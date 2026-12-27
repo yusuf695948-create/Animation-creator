@@ -252,3 +252,13 @@ with no banners and no HUD (lunge, parry, slashes, 106 goes for the guard again,
 - Credits (CC BY-SA 3.0): SCP-106 & SCP-682 — Dr Gears; SCP-096 — Dr Dan; SCP-001 "The Gate Guardian" & SCP-2317 — Dr Clef;
   SCP-3812 — djkaktus; SCP-2845 — Djoric.
 
+## "In this town..." — `episodes/kc_town_palm.py` (KIDS-CLUB, Dec 2026)
+"In this town, on your tenth birthday, your palm shows your future job." Leo's palm is blank, Jake laughs; little Max
+crashes his bike and the "labeled" kids say it's not their job; Leo fixes it; his palm flickers through every job and
+lights up ANYTHING!; twist: the mayor's palm was blank too; comeback "Can I trade?" — "Nope!". ~40 s.
+- Palm close-ups: `("insert", None, "palm:WORD", {"dur", "scale", "dy"})`. `palm` = light skin, `palmL` = Leo, `palmO` =
+  old man; `"palmL:"` = blank (faint shimmer), `"palmL:A|B|C"` flickers through words, a word ending in `!` gets golden rays.
+  Also works as an object prop (`kind="object"`, `PROP(who, "palmL:")`) — used on the cover.
+- `INSERT_CAPS = True` redraws narration / lines as captions on top of an insert (otherwise the insert dims them).
+- Cover: `python3 cartoon/cartoon.py episodes/thumb_town_palm.py --png 1.0` then
+  `python3 make_thumb.py thumb_town_palm.1.0.png thumbnail_town_palm.jpg "IN THIS TOWN..." "HIS PALM WAS BLANK"`.

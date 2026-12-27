@@ -285,10 +285,51 @@ def draw_bike(mode, tt):
         for (sx_, sy_) in ((-300, -4), (-60, 0), (100, -2), (300, -6), (330, 0), (20, 4)):
             line([(sx_, sy_), (sx_ + 18, sy_ - 4)], 6, grey); circle(sx_, sy_, 6, grey, OUTL, 2)
 
+PALM_SKIN = {"palm": (1.0, 0.84, 0.72), "palmL": (0.62, 0.42, 0.3), "palmO": (1.0, 0.82, 0.7)}
+PALM_SLEEVE = {"palm": (1.0, 0.55, 0.72), "palmL": (0.2, 0.7, 0.45), "palmO": (0.25, 0.3, 0.5)}
+def draw_palm(item, tt):
+    """Open palm with a glowing word ("In this town" job palms). item = "palm:WORD", "palmL:" (Leo, blank),
+    "palmL:A|B|C" (words flicker through), "palmL:ANYTHING!" (golden rays). palm = light skin, palmL = Leo, palmO = old man."""
+    kd, _, words = item.partition(":")
+    sk = PALM_SKIN.get(kd, PALM_SKIN["palm"]); sl = PALM_SLEEVE.get(kd, PALM_SLEEVE["palm"])
+    lit = words.strip() != ""; big = words.endswith("!")
+    if big:                                                      # golden rays behind the hand
+        for k in range(16):
+            a_ = k / 16 * 2 * math.pi + tt * 0.6
+            ctx.new_path(); ctx.move_to(0, 10); ctx.line_to(math.cos(a_ - 0.09) * 330, 10 + math.sin(a_ - 0.09) * 330)
+            ctx.line_to(math.cos(a_ + 0.09) * 330, 10 + math.sin(a_ + 0.09) * 330); ctx.close_path(); col((1, 0.86, 0.3), 0.3); ctx.fill()
+    if lit:
+        g = cairo.RadialGradient(0, 10, 5, 0, 10, 170); g.add_color_stop_rgba(0, 1, 0.9, 0.45, 0.55 + 0.15 * math.sin(tt * 6)); g.add_color_stop_rgba(1, 1, 0.8, 0.3, 0)
+        ctx.new_path(); ctx.arc(0, 10, 170, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    rrect(-52, 96, 104, 74, 12); fill_stroke(sl, lw=4)                                   # sleeve
+    rrect(-38, 64, 76, 44, 14); fill_stroke(sk, lw=4)                                    # wrist
+    for (fx_, L_) in ((-39, 64), (-13, 78), (13, 74), (39, 58)):                         # fingers
+        rrect(fx_ - 12, -38 - L_, 24, L_ + 30, 12); fill_stroke(sk, lw=4)
+        line([(fx_ - 7, -30 - L_ * 0.55), (fx_ + 7, -30 - L_ * 0.55)], 2, tuple(v * 0.78 for v in sk))
+    ctx.save(); ctx.translate(-50, 34); ctx.rotate(-0.85); rrect(-12, -74, 24, 84, 12); fill_stroke(sk, lw=4); ctx.restore()   # thumb
+    rrect(-56, -50, 112, 132, 42); fill_stroke(sk, lw=4)                                 # palm
+    dk = tuple(v * 0.8 for v in sk)
+    ctx.new_path(); ctx.move_to(-44, -14); ctx.curve_to(-10, -4, 20, -10, 46, -26); col(dk); ctx.set_line_width(2.5); ctx.stroke()
+    ctx.new_path(); ctx.move_to(-46, 4); ctx.curve_to(-14, 16, 6, 30, 10, 66); col(dk); ctx.set_line_width(2.5); ctx.stroke()
+    if lit:
+        opts = words.split("|"); w_ = opts[int(tt * 6) % len(opts)] if len(opts) > 1 else words
+        size = min(34, 34 * 98 / max(1, text_w(w_, 34)))
+        txt(w_, 0, 22, size, (1, 0.9, 0.35), 6, (0.45, 0.22, 0.05))
+        for k in range(6):                                                               # sparkles
+            a_ = k / 6 * 2 * math.pi + tt * 1.5; r_ = 95 + 15 * math.sin(tt * 4 + k)
+            sx_, sy_, ss_ = math.cos(a_) * r_, 10 + math.sin(a_) * r_ * 1.1, 5 + 3 * abs(math.sin(tt * 5 + k))
+            ctx.new_path(); ctx.move_to(sx_, sy_ - ss_ * 2); ctx.line_to(sx_ + ss_ * 0.5, sy_); ctx.line_to(sx_, sy_ + ss_ * 2); ctx.line_to(sx_ - ss_ * 0.5, sy_); ctx.close_path()
+            col((1, 0.95, 0.6), 0.9); ctx.fill()
+    else:                                                                                # blank: a faint shimmer that dies out
+        a_ = 0.35 * (0.5 + 0.5 * math.sin(tt * 3))
+        g = cairo.RadialGradient(0, 15, 2, 0, 15, 60); g.add_color_stop_rgba(0, 1, 1, 1, a_); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+        ctx.new_path(); ctx.arc(0, 15, 60, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+
 def draw_prop(item, x, y, tt):
     if item == "wallet": wallet(x, y, tt); return
     ctx.save(); ctx.translate(x, y)
-    if item == "cake":
+    if item.startswith("palm"): draw_palm(item, tt)
+    elif item == "cake":
         ellipse(0, 10, 70, 14, (1, 1, 1), OUTL, 4)
         rrect(-55, -50, 110, 58, 14); fill_stroke((1, 0.75, 0.82), lw=5)
         rrect(-40, -90, 80, 44, 12); fill_stroke((1, 0.92, 0.95), lw=5)
@@ -4031,6 +4072,10 @@ for fi in frame_list:
     if ins_on and getattr(ep, "SUBS", False):   # subtitles stay readable over an insert
         for ln in lines:
             if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3 and ln["kind"] in ("narr", "say"): sub_caption(ln, tt)
+    elif ins_on and getattr(ep, "INSERT_CAPS", False):   # narration / lines as captions on top of an insert
+        for ln in lines:
+            if ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3 and ln["kind"] in ("narr", "say"):
+                big_caption(ln, tt) if (BIGCAP and ln["kind"] == "narr") else caption(ln, tt)
     for ln in lines:
         if ln["kind"] == "rule" and ln["t0"] - 0.06 <= tt < ln["t1"] + 1.5: rule_card(ln, tt)
     for ln in lines:

@@ -60,6 +60,12 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
   Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:
   `VOICES = {"narr": ("am_michael:0.6+am_fenrir:0.4", 1.0)}`.
+- **"In this town..." format** (owner: popular on YouTube): the first line is "In this town, [unusual rule]..." over a wide
+  shot, then the hero breaks the rule's pattern, a twist, a moral and a comeback line; ~40 s, our cartoon style.
+  Done: `episodes/kc_town_palm.py` (your palm shows your future job — Leo's is blank; the mayor's was blank too).
+  Next ones need a NEW rule and twist (don't reuse palms/jobs).
+- **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
+  last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
   twists or formats; check `episodes/` before choosing a story.
 
