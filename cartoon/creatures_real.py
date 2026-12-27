@@ -337,6 +337,153 @@ def lanky(who, tt):
     hx, hy = l_world(r, head)
     return (hx, hy - 120 - 170)
 
+# ===================================================================== OLD MAN (SCP-106 style) — own body, not the 096 skeleton
+# SCP Wiki: "an elderly humanoid, with a general appearance of advanced decomposition", black corrosive mucus.
+# Human height, hunched with a hump, normal-length arms with clawed hands, big bald wrinkled head, wide grin, pinpoint eyes.
+O_TH, O_SH, O_SP, O_NK, O_UA, O_FA = 124, 120, 152, 20, 112, 104
+O_K = 0.7          # attack poses are the lanky ones scaled down to this body
+
+def o_pose(who, emo, t, tt):
+    if emo in ("normal", "stand"):
+        p = dict(L_STAND, hip=(0, -234), lean=0.55, nk=-0.3, hn=(92, -118), hf=(52, -132), fn=(30, 0), ff=(-38, 0), jaw=0.0)
+    elif emo in ("mean", "angry", "guard", "determined", "reach"):
+        p = dict(L_STAND, hip=(8, -214), lean=0.74, nk=-0.6, hn=(185, -215), hf=(135, -250), fn=(58, 0), ff=(-58, 0), jaw=0.2)
+    else:
+        p = dict(l_pose(who, emo, t, tt))
+        for k_ in ("hip", "hn", "hf", "fn", "ff"): p[k_] = (p[k_][0] * O_K, p[k_][1] * O_K)
+        p["lean"] += 0.22; p["nk"] -= 0.2; p["lift"] = p.get("lift", 0.0) * 0.8
+    if emo in ("normal", "stand", "mean", "angry", "guard", "determined", "reach"):     # twitching claws, wheezing sway
+        p["hn"] = (p["hn"][0] + math.sin(tt * 3.1) * 7, p["hn"][1] + math.cos(tt * 2.6) * 6)
+        p["hf"] = (p["hf"][0] + math.sin(tt * 2.7 + 1) * 6, p["hf"][1])
+        p["hip"] = (p["hip"][0], p["hip"][1] + math.sin(tt * 1.7) * 3)
+    return p
+
+def o_rig(who, tt):
+    x, walking = char_x(who, tt); emo, since = emo_at(who, tt)
+    p = _prev_blend(who, tt, emo, since, o_pose)
+    if walking:     # slow shamble
+        ph = tt * 6
+        p = dict(p, hip=(5, -224 - abs(math.sin(ph)) * 8), lean=0.6, nk=-0.35, rot=0.0, cover=0.0,
+                 fn=(15 + math.cos(ph) * 60, -max(0, math.sin(ph)) * 30), ff=(15 + math.cos(ph + math.pi) * 60, -max(0, math.sin(ph + math.pi)) * 30),
+                 hn=(110 + math.cos(ph + math.pi) * 25, -150), hf=(80 + math.cos(ph) * 25, -165))
+    hip = p["hip"]; le = p["lean"]
+    neck = (hip[0] + math.sin(le) * O_SP, hip[1] - math.cos(le) * O_SP)
+    sh = (hip[0] + math.sin(le) * (O_SP - 22), hip[1] - math.cos(le) * (O_SP - 22))
+    ha = le + p["nk"]
+    head = (neck[0] + math.sin(ha) * (O_NK + 36), neck[1] - math.cos(ha) * (O_NK + 36))
+    shf = (sh[0] - 14, sh[1] - 4)
+    en, hn = _ik(sh, p["hn"], O_UA, O_FA, 1); ef, hf = _ik(shf, p["hf"], O_UA, O_FA, 1)
+    kn, fn = _ik(hip, p["fn"], O_TH, O_SH, -1); kf, ff = _ik((hip[0] - 8, hip[1]), p["ff"], O_TH, O_SH, -1)
+    f = walking or face_of(who, tt, CAST[who].get("facing", 1)); sc = CAST[who]["look"].get("scale", 1.0)
+    tr = p["trem"] * 5
+    return dict(x=x + _jit(tt, 1, tr), f=f, sc=sc, rot=p["rot"], jaw=p["jaw"], cover=0.0, ha=ha, emo=emo, since=since,
+                hip=hip, neck=neck, sh=sh, shf=shf, head=head, en=en, hn=hn, ef=ef, hf=hf, kn=kn, fn=fn, kf=kf, ff=ff,
+                dy=_jit(tt, 2, tr * 0.6), lift=p.get("lift", 0.0))
+
+def _claw_hand(el, h, c):
+    ang = math.atan2(h[1] - el[1], h[0] - el[0])
+    for k_ in (-0.55, -0.2, 0.15, 0.5):                                     # short gnarled fingers, hooked claws
+        a_ = ang + k_; L_ = 40 if abs(k_) < 0.3 else 32
+        mid = (h[0] + math.cos(a_) * L_ * 0.55, h[1] + math.sin(a_) * L_ * 0.55)
+        tip = (h[0] + math.cos(a_ + 0.45) * L_, h[1] + math.sin(a_ + 0.45) * L_)
+        rlimb([h, mid, tip], [8, 6.5, 4.5], c, 1.8)
+        cl = (tip[0] + math.cos(a_ + 1.0) * 13, tip[1] + math.sin(a_ + 1.0) * 13)
+        line([tip, cl], 4, (0.62, 0.56, 0.42)); line([tip, cl], 1.5, (0.9, 0.85, 0.7), 0.6)
+    ctx.save(); ctx.translate(*h); ctx.rotate(ang); ctx.new_path(); ctx.save(); ctx.scale(20, 13); ctx.arc(0.3, 0, 1, 0, 2 * math.pi); ctx.restore()
+    col(c); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke(); ctx.restore()
+
+def _o_leg(hip, k, ft, c):
+    ank = (ft[0] - 6, ft[1] - 22)
+    rlimb([hip, k, ank], [36, 24, 15], c, 2.4); _knob(k, 14, c)
+    ctx.new_path(); ctx.move_to(ank[0] - 14, ank[1] - 6); ctx.curve_to(ank[0] + 12, ank[1] - 4, ft[0] + 46, ft[1] - 12, ft[0] + 56, ft[1] + 1)
+    ctx.line_to(ft[0] - 20, ft[1] + 2); ctx.curve_to(ft[0] - 22, ft[1] - 10, ank[0] - 18, ank[1] + 6, ank[0] - 14, ank[1] - 6); ctx.close_path()
+    col(c); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.4); ctx.stroke()
+
+def oldman(who, tt):
+    r = o_rig(who, tt); lk = CAST[who]["look"]
+    if r["x"] < -500 or r["x"] > W + 500: return None
+    SK = lk.get("skin", (0.21, 0.16, 0.11)); SF = tuple(v * 0.7 for v in SK)
+    k_ = 0.6
+    if r["emo"] in ("emerge", "sink") or r["lift"] < -1: k_ = 1.0
+    if r["emo"] == "puddle": k_ = _ez(min(1.0, (tt - r["since"]) / 1.0))
+    goo_puddle(r["x"] + r["f"] * 15 * r["sc"], r["sc"], k_, tt)
+    if r["lift"] > -250: soft_shadow(r["x"], GROUND + 4, 92 * r["sc"], 20 * r["sc"])
+    if r["lift"] < -1:
+        ctx.save(); ctx.rectangle(-3000, -3000, W + 6000, GROUND + 8 + 3000); ctx.clip()
+    if r["emo"] in ("punch", "swing", "lunge"):                               # swipe trails
+        for key in (("hn",) if r["emo"] == "punch" else ("hf",) if r["emo"] == "swing" else ("hn", "hf")):
+            pts = [l_world(o_rig(who, tt - q * 0.011), o_rig(who, tt - q * 0.011)[key]) for q in range(9)]
+            if math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) > 100:
+                for q in range(8): line([pts[q], pts[q + 1]], 24 * (1 - q / 8) * r["sc"], (0.75, 0.7, 0.6), 0.4 * (1 - q / 8))
+    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * r["sc"], r["sc"]); ctx.translate(230 * math.sin(r["rot"]), -r["lift"]); ctx.rotate(-r["rot"])
+    hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
+    # far limbs
+    rlimb([shf, r["ef"], r["hf"]], [24, 17, 12], SF, 2.2); _knob(r["ef"], 10, SF); _claw_hand(r["ef"], r["hf"], SF)
+    _o_leg((hip[0] - 8, hip[1]), r["kf"], r["ff"], SF)
+    # hunched torso with a hump
+    le = math.atan2(sh[0] - hip[0], -(sh[1] - hip[1])); ux, uy = math.cos(le), math.sin(le)
+    def tp(t, w): return (hip[0] + (neck[0] - hip[0]) * t + ux * w, hip[1] + (neck[1] - hip[1]) * t + uy * w)
+    back = [tp(0.0, -36), tp(0.25, -40), tp(0.5, -52), tp(0.72, -62), tp(0.9, -54), tp(1.02, -22)]
+    front = [tp(1.0, 22), tp(0.84, 42), tp(0.64, 42), tp(0.44, 34), tp(0.24, 38), tp(0.04, 36)]
+    smooth_path(back + front)
+    g = cairo.LinearGradient(*tp(0.5, -60), *tp(0.5, 44)); g.add_color_stop_rgb(0, *tuple(v * 0.55 for v in SK)); g.add_color_stop_rgb(0.6, *SK); g.add_color_stop_rgb(1, *tuple(v * 0.8 for v in SK))
+    ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.6); ctx.stroke()
+    for q in range(7): _knob(tp(0.2 + q * 0.11, -50 - 9 * math.sin(q / 6 * math.pi)), 5, tuple(v * 1.15 for v in SK))   # spine ridge on the hump
+    for q in range(7):                                                       # sagging skin folds
+        a_ = tp(0.12 + q * 0.12, 36 - q % 2 * 14); b_ = tp(0.17 + q * 0.12, -16 + q % 3 * 8)
+        ctx.new_path(); ctx.move_to(*a_); ctx.curve_to(*_lp(a_, b_, 0.3), *_lp(a_, b_, 0.6), *b_); col((0.05, 0.03, 0.02), 0.65); ctx.set_line_width(2.8); ctx.stroke()
+    for (t_, w_, r_) in ((0.3, 16, 9), (0.58, -20, 7), (0.78, 22, 10), (0.45, -38, 6)):          # open sores
+        ellipse(*tp(t_, w_), r_, r_ * 0.7, (0.36, 0.2, 0.1), a=0.9); ellipse(*tp(t_, w_), r_ * 0.5, r_ * 0.35, (0.55, 0.32, 0.15), a=0.8)
+    line([tp(0.15, -30), tp(0.85, -50)], 6, (0.95, 0.9, 0.8), 0.1)                                # wet sheen
+    # head: big, bald, wrinkled, wide grin
+    rlimb([tp(0.9, 0), head], [24, 20], SK, 2.4)
+    ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
+    j = r["jaw"]
+    ctx.new_path(); ctx.save(); ctx.translate(4, 0); ctx.scale(40, 45); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+    g = cairo.RadialGradient(-10, -20, 4, 4, 0, 52); g.add_color_stop_rgb(0, *tuple(min(1, v * 1.35) for v in SK)); g.add_color_stop_rgb(1, *tuple(v * 0.6 for v in SK))
+    ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(3); ctx.stroke()
+    ellipse(-30, 6, 8, 12, tuple(v * 0.75 for v in SK), EDGE, 2)                                     # rotten ear
+    for q in range(3):                                                                             # forehead wrinkles
+        ctx.new_path(); ctx.move_to(-8, -36 + q * 7); ctx.curve_to(2, -40 + q * 7, 16, -38 + q * 7, 26, -31 + q * 7); col((0.05, 0.03, 0.02), 0.8); ctx.set_line_width(2.2); ctx.stroke()
+    ctx.new_path(); ctx.move_to(8, -18); ctx.curve_to(18, -24, 34, -22, 44, -14); col((0.04, 0.03, 0.02)); ctx.set_line_width(6); ctx.stroke()   # heavy brow
+    for (ex_, ey_, s_) in ((22, -6, 1.0), (37, -4, 0.75)):                                          # sunken sockets, pinpoint glowing eyes
+        ellipse(ex_, ey_, 11 * s_, 10 * s_, (0.02, 0.01, 0.01))
+        g_ = cairo.RadialGradient(ex_ + 1, ey_, 0, ex_ + 1, ey_, 10 * s_); g_.add_color_stop_rgba(0, 1, 0.9, 0.55, 0.95); g_.add_color_stop_rgba(1, 1, 0.6, 0.2, 0)
+        ctx.new_path(); ctx.arc(ex_ + 1, ey_, 10 * s_, 0, 2 * math.pi); ctx.set_source(g_); ctx.fill()
+        circle(ex_ + 1, ey_, 2.0 * s_, (1, 0.97, 0.85))
+    ellipse(44, 8, 3, 4, (0.02, 0.01, 0.01))                                                       # nose hole
+    for q in range(3): arc_line(14, 14, 12 + q * 5, 0.3, 1.5, 1.8, (0.05, 0.03, 0.02))             # sunken cheek lines
+    dj = 34 * j                                                                                    # wide grin; jaw drops when roaring
+    ctx.new_path(); ctx.move_to(2, 20); ctx.curve_to(14, 24, 32, 22, 46, 13)
+    ctx.curve_to(44, 26 + dj, 30, 36 + dj, 16, 36 + dj * 0.9); ctx.curve_to(8, 34 + dj * 0.8, 3, 28, 2, 20); ctx.close_path()
+    col((0.04, 0.01, 0.01)); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke()
+    for q in range(7):                                                                             # yellowed teeth, top and bottom
+        bx_ = 6 + q * 5.6; by_ = 21 + 0.4 * q - 0.18 * q * q
+        ctx.new_path(); ctx.move_to(bx_ - 2.6, by_); ctx.line_to(bx_, by_ + 7); ctx.line_to(bx_ + 2.6, by_); ctx.close_path(); col((0.85, 0.78, 0.55)); ctx.fill()
+        ly_ = 33 + dj * 0.9 - 0.3 * q - (0.12 * q * q if q > 3 else 0)
+        ctx.new_path(); ctx.move_to(bx_ - 2.4, ly_); ctx.line_to(bx_ + 0.4, ly_ - 6); ctx.line_to(bx_ + 2.6, ly_); ctx.close_path(); col((0.78, 0.7, 0.48)); ctx.fill()
+    ellipse(-6, -16, 6, 4, (0.36, 0.2, 0.1), a=0.85)                                               # sore on the scalp
+    ctx.restore()
+    # near limbs + rags
+    _o_leg(hip, r["kn"], r["fn"], SK)
+    ctx.new_path(); a0, a1 = tp(0.3, -42), tp(0.3, 40); ctx.move_to(*a0); ctx.line_to(*a1)     # tattered loincloth
+    for q in range(9):
+        bx_ = a1[0] - (a1[0] - a0[0]) * q / 8; ctx.line_to(bx_ + (6 if q % 2 else -4), hip[1] + (62 if q % 2 else 40) + (q * 7) % 13)
+    ctx.close_path(); grad_fill((0.17, 0.15, 0.13), (0.08, 0.07, 0.06), a0[1], hip[1] + 70, lw=2.2)
+    rlimb([sh, r["en"], r["hn"]], [26, 19, 13], SK, 2.4); _knob(r["en"], 11, SK); _claw_hand(r["en"], r["hn"], SK)
+    for i_, src in enumerate((r["hn"], r["hf"], tp(0.05, 14), (head[0] + 16, head[1] + 40), r["en"], tp(0.7, 40))):   # dripping black mucus
+        for q in range(2):
+            k2 = (tt * 0.9 + i_ * 0.37 + q * 0.5) % 1
+            px_, py_ = src[0] + (i_ % 3 - 1) * 4, src[1] + 6 + k2 * k2 * 110
+            ctx.new_path(); ctx.move_to(src[0] - 5, src[1]); ctx.curve_to(src[0] - 5, py_ - 10, px_ - 6, py_ - 4, px_, py_ + 6)
+            ctx.curve_to(px_ + 6, py_ - 4, src[0] + 5, py_ - 10, src[0] + 5, src[1]); ctx.close_path()
+            col((0.02, 0.015, 0.01), 0.9 * (1 - k2 * 0.6)); ctx.fill()
+    ctx.restore()
+    if r["lift"] < -1: ctx.restore()
+    HITPTS[who] = l_world(r, _lp(r["hip"], r["neck"], 0.7))
+    hx, hy = l_world(r, head)
+    return (hx, hy - 120 - 120)
+
 # ===================================================================== REPTILE (SCP-682 style)
 R_BASE = dict(sx=0.0, sy=0.0, pitch=0.0, na=-0.34, ne=150.0, ja=0.08, paw=(0.0, 0.0), trem=0.0, kneel=0.0, eye=1.0)
 R_MEAN = dict(R_BASE, sy=20.0, pitch=0.03, na=-0.2, ne=140.0, ja=0.32, trem=0.3)

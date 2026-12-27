@@ -268,6 +268,9 @@ A guard finds a photo of 096's face, 096 breaks out, he runs TOWARD the 106 brea
 - Scene `sectorc` / `sectorc_breach` (`draw_site(tt, breach, doors=..., sign=...)`): cells C-07 and 106; the breached 106 door is
   covered in dripping black rot (`_blast_door` state `"goo"`).
 - `photo096` insert (Polaroid of our 096 drawing); human prop `PROP(guard, "photo")` holds the photo, `"none"` hides the flashlight.
+- SCP-106 has its own body: `kind="oldman"` (`cartoon/creatures_real.py`, `o_rig` / `oldman`) — human height, hunched with a hump,
+  rotting skin, rags, clawed hands, big bald head with a grin and pinpoint eyes. Same emos as `lanky` (emerge, sink, puddle,
+  mean, roar, punch, swing, hit, lunge, grab…; attack poses are the lanky ones scaled by `O_K`). Use it instead of `lanky` + `style="old"`.
 - Lanky emo `dragged` (pulled into a 106 puddle, thrashing). `YEAR_HOLD = 3.0` hides the "10 MINUTES EARLIER" badge after 3 s.
 - Credits (CC BY-SA 3.0): SCP-096 — Dr Dan; SCP-106, SCP-682 — Dr Gears. Cover: `episodes/thumb_scp_096_106.py`.
 

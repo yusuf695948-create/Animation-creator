@@ -20,7 +20,7 @@ VOICES = {"narr": ("am_michael", 1.02)}
 CAST = {
     "guard": dict(kind="human", x=540, voice="am_puck", speed=1.05, facing=-1, front=True, z=5, emo="scared", look=dict(scale=1.1, drop_x=-999)),
     "s096": dict(kind="lanky", x=150, voice="am_fenrir", facing=1, front=True, z=1, emo="roar", look=dict(scale=1.2)),
-    "s106": dict(kind="lanky", x=930, voice="am_fenrir", facing=-1, front=True, z=0, emo="mean", look=dict(scale=1.25, style="old", fx="goo")),
+    "s106": dict(kind="oldman", x=930, voice="am_fenrir", facing=-1, front=True, z=0, emo="mean", look=dict(scale=1.35)),
 }
 def HIT(who, fx="", big=True): return ("impact", None, None, {"who": who, "text": fx, "big": big})
 def DASH(who, a, b, dur=0.2): return ("enter", who, None, {"from": a, "to": b, "dur": dur, "wait": False, "dash": True})
