@@ -310,3 +310,12 @@ hammer comes back and hits Wukong → three hair clones, Thor's lightning hits a
 ## Unused extras (Dec 2026)
 - Scene `falls` (waterfall mountain, peach trees), `kind="erlang"` (warrior rig, third eye track `eye3`, glaive),
   `kind="hound"` (dog: normal/run/bark/bite), wukong emotions `temple`/`pop`. The video they were made for was cancelled.
+
+## La Llorona vs El Cucuy — `episodes/kc_llorona_cucuy.py` (KIDS-CLUB, Dec 2026)
+Folklore fight, realistic 2D, no banners: El Cucuy crawls out from under a bridge, hears crying, his claws pass through the
+ghost, he melts into shadow and strikes from behind, she turns (hollow eyes), wails (shockwave) and drags him into the river.
+- Scene `river`: moon, adobe houses with lit windows, bell tower, willows, stone bridge, river with moon reflection, reeds, mist.
+- `kind="llorona"`: emotions normal (weeping), float, scream, reveal, reach, drag, hit, dash; tracks `ghost_<who>`, `lift_<who>`.
+- `kind="cucuy"` (oldman rig): shaggy fur, red eyes, fanged grin; tracks `shade_<who>` (alpha), `sink_<who>` (into the water).
+- SFX `wail`, `splash`. Cover: `episodes/thumb_llorona_cucuy.py`.
+

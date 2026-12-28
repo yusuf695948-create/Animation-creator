@@ -73,6 +73,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
   `kind="chupa"` (spines, tail, red eyes); SFX `silbon` / `silbon_far` (do-re-mi-fa-sol-la-si whistle), `bones`, `hiss`.
   Silbón wins (sack). Ask how it did; next opponents could be other legends (La Llorona, El Cucuy...), not copyrighted ones.
+  Next: `episodes/kc_llorona_cucuy.py` — La Llorona vs El Cucuy (scene `river`: Mexican village river at night; kinds
+  `llorona` (floating ghost, tracks "ghost_<who>", "lift_<who>") and `cucuy` (shaggy shadow monster, tracks "shade_<who>",
+  "sink_<who>"); SFX `wail`, `splash`). La Llorona wins (drags him into the river). Ask how it did.
 - **Anime requests** (a subscriber asked for Goku, Dec 2026): Goku / Dragon Ball are copyrighted — never draw them. Use the
   public-domain legend instead: Sun Wukong, the Monkey King ("Journey to the West") — `episodes/kc_wukong_thor.py`
   (Monkey King vs Thor from the Norse myths; Wukong wins with the hair clones + the growing staff). Kinds `wukong` / `thor`
