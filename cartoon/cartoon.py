@@ -329,15 +329,17 @@ INS_T0 = [0.0]      # start time of the insert being drawn (props can animate fr
 
 def draw_sms(item, tt):
     """Phone screen with one text message: 'sms:line 1|line 2|...'; sender = ep.SMS_FROM. Typing dots first, then the bubble."""
-    lines_ = item[4:].split("|"); lt = tt - INS_T0[0]
+    body_ = item[4:]; who_ = getattr(ep, "SMS_FROM", "UNKNOWN")
+    if body_.startswith("@") and ";" in body_: who_, body_ = body_[1:].split(";", 1)            # "sms:@NAME;line|line" = another sender
+    lines_ = body_.split("|"); lt = tt - INS_T0[0]
     rrect(-160, -300, 320, 600, 44); col((0.08, 0.08, 0.1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(6); ctx.stroke()
     rrect(-146, -284, 292, 568, 34); col((0.95, 0.96, 0.98)); ctx.fill()
     rrect(-40, -276, 80, 18, 9); col((0.08, 0.08, 0.1)); ctx.fill()                                  # notch
     ctx.rectangle(-146, -250, 292, 92); col((0.9, 0.91, 0.94)); ctx.fill()
-    circle(-100, -204, 30, (0.85, 0.25, 0.3)); txt("R", -100, -204, 34, (1, 1, 1))
+    circle(-100, -204, 30, (0.85, 0.25, 0.3)); txt(who_.replace("MR. ", "")[:1], -100, -204, 34, (1, 1, 1))
     gl_ = (int(tt * 7) % 9 == 0)                                                                   # glitch flicker on the name
-    for dx_, c_ in (((-3, (1, 0.2, 0.3)), (3, (0.2, 0.8, 1))) if gl_ else ()): txt(getattr(ep, "SMS_FROM", "UNKNOWN"), -56 + dx_, -214, 30, c_, anchor="l", alpha=0.7)
-    txt(getattr(ep, "SMS_FROM", "UNKNOWN"), -56, -214, 30, (0.1, 0.1, 0.14), anchor="l")
+    for dx_, c_ in (((-3, (1, 0.2, 0.3)), (3, (0.2, 0.8, 1))) if gl_ else ()): txt(who_, -56 + dx_, -214, 30, c_, anchor="l", alpha=0.7)
+    txt(who_, -56, -214, 30, (0.1, 0.1, 0.14), anchor="l")
     txt("now", -56, -180, 22, (0.5, 0.5, 0.56), anchor="l")
     if lt < 0.55:                                                                                  # typing...
         rrect(-126, -130, 110, 60, 30); col((0.86, 0.87, 0.9)); ctx.fill()

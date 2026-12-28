@@ -319,3 +319,8 @@ ghost, he melts into shadow and strikes from behind, she turns (hollow eyes), wa
 - `kind="cucuy"` (oldman rig): shaggy fur, red eyes, fanged grin; tracks `shade_<who>` (alpha), `sink_<who>` (into the water).
 - SFX `wail`, `splash`. Cover: `episodes/thumb_llorona_cucuy.py`.
 
+## Room 204: wrong group chat — `episodes/r204_group_chat.py` (channel 2, Dec 2026)
+Tyler texts a joke about Mr. Grant's tie to the class chat (which Grant made); Grant replies "It IS a pizza tie"; pop quiz —
+Ryan counted the slices during the lesson ("see me after class"). The `sms:` insert now takes another sender:
+`"sms:@MR. GRANT;line|line"`. Cover: `episodes/thumb_r204_group_chat.py`.
+
