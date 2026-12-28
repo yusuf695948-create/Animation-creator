@@ -802,6 +802,63 @@ def draw_peak(tt):
     if fl_ > 0.01:
         ctx.rectangle(-900, -900, W + 1800, H + 1800); col((0.85, 0.9, 1.0), 0.12 * fl_); ctx.fill()
 
+# ===================================================================== FLOWER-FRUIT MOUNTAIN (scene "falls"): waterfall, cliffs, peach trees
+def _peach_tree(x, base, s_, tt):
+    rlimb([(x, base), (x + 10 * s_, base - 120 * s_), (x - 20 * s_, base - 220 * s_)], [26 * s_, 20 * s_, 14 * s_], (0.3, 0.2, 0.14), 2)
+    rlimb([(x + 10 * s_, base - 120 * s_), (x + 80 * s_, base - 190 * s_)], [16 * s_, 10 * s_], (0.3, 0.2, 0.14), 2)
+    rnd = random.Random(int(x))
+    for k_ in range(14):
+        cx_, cy_ = x + rnd.uniform(-120, 130) * s_, base - rnd.uniform(170, 300) * s_
+        circle(cx_, cy_, rnd.uniform(40, 60) * s_, (0.25 + rnd.uniform(0, 0.08), 0.42 + rnd.uniform(0, 0.1), 0.2), a=0.95)
+    for k_ in range(10):
+        cx_, cy_ = x + rnd.uniform(-110, 120) * s_, base - rnd.uniform(160, 290) * s_
+        circle(cx_, cy_, rnd.uniform(26, 40) * s_, (0.98, 0.7, 0.78), a=0.9)                    # blossoms
+    for k_ in range(5):
+        cx_, cy_ = x + rnd.uniform(-90, 100) * s_, base - rnd.uniform(160, 260) * s_
+        circle(cx_, cy_, 12 * s_, (1, 0.6, 0.45), EDGE, 1.5); circle(cx_ - 3 * s_, cy_ - 4 * s_, 4 * s_, (1, 0.85, 0.75))   # peaches
+
+def draw_falls(tt):
+    ctx.rectangle(-900, -900, W + 1800, H + 1800)
+    g = cairo.LinearGradient(0, -300, 0, 1300); g.add_color_stop_rgb(0, 0.35, 0.55, 0.85); g.add_color_stop_rgb(0.6, 0.95, 0.75, 0.55); g.add_color_stop_rgb(1, 1, 0.85, 0.6)
+    ctx.set_source(g); ctx.fill()
+    g = cairo.RadialGradient(300, 700, 20, 300, 700, 600); g.add_color_stop_rgba(0, 1, 0.95, 0.75, 0.8); g.add_color_stop_rgba(1, 1, 0.85, 0.6, 0)
+    ctx.new_path(); ctx.arc(300, 700, 600, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    for (cx_, cy_, sp_) in ((200, 250, 10), (800, 400, 7), (-200, 500, 12)):
+        x_ = (cx_ + tt * sp_ + 900) % (W + 1800) - 900
+        for q in range(4): circle(x_ + q * 70, cy_ + math.sin(q) * 15, 60 - q * 6, (1, 0.97, 0.92), a=0.8)
+    for (x_, h_, w_, c_) in ((-300, 560, 280, (0.55, 0.6, 0.7)), (40, 420, 220, (0.6, 0.65, 0.74)), (1250, 600, 300, (0.55, 0.6, 0.7)), (1500, 400, 220, (0.6, 0.65, 0.74))):
+        _karst(x_, 1300, w_, h_, c_, int(x_))
+    CL = (0.42, 0.36, 0.3); CLD = (0.25, 0.21, 0.18)                                              # big cliff with the waterfall
+    ctx.new_path(); ctx.move_to(250, 1420); ctx.curve_to(260, 1000, 330, 520, 470, 420); ctx.line_to(760, 400); ctx.curve_to(900, 520, 980, 1000, 1000, 1420); ctx.close_path()
+    g = cairo.LinearGradient(250, 0, 1000, 0); g.add_color_stop_rgb(0, *CLD); g.add_color_stop_rgb(0.5, *CL); g.add_color_stop_rgb(1, *CLD); ctx.set_source(g); ctx.fill()
+    for q in range(8): line([(300 + q * 90, 560 + (q % 3) * 120), (320 + q * 85, 1380)], 3, CLD, 0.5)
+    wx0, wx1 = 520, 720                                                                           # the water curtain
+    g = cairo.LinearGradient(wx0, 0, wx1, 0); g.add_color_stop_rgba(0, 0.75, 0.88, 1, 0.85); g.add_color_stop_rgba(0.5, 0.95, 0.98, 1, 0.95); g.add_color_stop_rgba(1, 0.7, 0.85, 1, 0.85)
+    ctx.new_path(); ctx.move_to(wx0, 410); ctx.line_to(wx1, 405); ctx.line_to(wx1 + 30, 1400); ctx.line_to(wx0 - 30, 1400); ctx.close_path(); ctx.set_source(g); ctx.fill()
+    for q in range(14):
+        x_ = wx0 + q * 15 - 5; o_ = (tt * 700 + q * 137) % 300
+        for y_ in range(int(410 + o_ - 300), 1400, 300): line([(x_, max(410, y_)), (x_ + 3, min(1400, y_ + 160))], 3, (1, 1, 1), 0.55)
+    for q in range(10):                                                                           # mist at the base
+        x_ = 450 + q * 40 + math.sin(tt * 2 + q) * 20; r_ = 80 + 25 * math.sin(tt * 3 + q * 2)
+        circle(x_, 1380 + math.sin(q) * 20, r_, (1, 1, 1), a=0.35)
+    for (x_, b_, s_) in ((-40, 1440, 1.6), (1100, 1440, 1.5), (180, 1430, 1.0), (930, 1430, 0.95)):
+        _peach_tree(x_, b_, s_, tt)
+    TOP = 1420
+    ctx.new_path(); ctx.move_to(-900, TOP + 20); ctx.curve_to(-200, TOP - 10, 300, TOP + 5, 540, TOP); ctx.curve_to(900, TOP - 5, 1300, TOP + 10, W + 900, TOP + 30)
+    ctx.line_to(W + 900, H + 900); ctx.line_to(-900, H + 900); ctx.close_path()
+    g = cairo.LinearGradient(0, TOP, 0, H); g.add_color_stop_rgb(0, 0.45, 0.58, 0.3); g.add_color_stop_rgb(0.2, 0.42, 0.4, 0.32); g.add_color_stop_rgb(1, 0.22, 0.2, 0.17)
+    ctx.set_source(g); ctx.fill()
+    rnd = random.Random(4)
+    for _ in range(60):
+        x_, y_ = rnd.uniform(-600, W + 600), rnd.uniform(TOP + 5, TOP + 60)
+        for b_ in (-1, 0, 1): line([(x_ + b_ * 5, y_), (x_ + b_ * 10 + math.sin(tt * 2 + x_) * 4, y_ - rnd.uniform(14, 30))], 2.5, (0.3, 0.5, 0.2), 0.9)
+    for _ in range(20):
+        x_, y_ = rnd.uniform(-600, W + 600), rnd.uniform(TOP + 60, H)
+        ellipse(x_, y_, rnd.uniform(10, 26), rnd.uniform(5, 11), (0.5, 0.46, 0.4), (0.2, 0.18, 0.15), 1.5)
+    for k_ in range(18):                                                                          # falling petals
+        x_ = (k_ * 191 + tt * 40) % (W + 400) - 200; y_ = (k_ * 263 + tt * 90) % 1500 + 200
+        ellipse(x_ + math.sin(tt * 3 + k_) * 20, y_, 6, 3.5, (1, 0.75, 0.82), a=0.85)
+
 # ===================================================================== WARRIORS: Sun Wukong (kind "wukong") and Thor (kind "thor")
 # Our own designs from the old texts: Sun Wukong ("Journey to the West", 16th c.) — golden fur, fiery golden eyes, golden
 # headband, pheasant-feather cap, golden mail, tiger-skin kilt, cloud boots, iron staff with gold bands that grows/shrinks.
@@ -939,14 +996,86 @@ def _hammer(h, wa, glow, tt, sc_=1.0):
             line([(cx_, cy_), (cx_ + math.cos(a_) * L_ * 0.5 + rnd.uniform(-15, 15), cy_ + math.sin(a_) * L_ * 0.5), (cx_ + math.cos(a_) * L_, cy_ + math.sin(a_) * L_)], 3, (0.75, 0.85, 1), 0.9 * glow)
     return (cx_, cy_)
 
+def _glaive(h, wa, glow):
+    """Erlang Shen's three-pointed, double-edged blade on a long shaft (grip 40% from the back)."""
+    d = (math.cos(wa), math.sin(wa)); q = (-d[1], d[0]); L = 560
+    b_ = (h[0] - d[0] * L * 0.4, h[1] - d[1] * L * 0.4); e_ = (h[0] + d[0] * L * 0.6, h[1] + d[1] * L * 0.6)
+    if glow > 0.05: line([b_, e_], 40, (0.7, 0.85, 1), 0.2 * glow)
+    line([b_, e_], 15, EDGE); line([b_, e_], 11, (0.18, 0.15, 0.25)); circle(b_[0], b_[1], 9, (0.85, 0.7, 0.3), EDGE, 2)
+    line([_lp(b_, e_, 0.97), e_], 22, (0.85, 0.7, 0.3))
+    def blade(off, ln, wd):
+        bx_, by_ = e_[0] + q[0] * off, e_[1] + q[1] * off; tx_, ty_ = bx_ + d[0] * ln, by_ + d[1] * ln
+        ctx.new_path(); ctx.move_to(bx_ + q[0] * wd, by_ + q[1] * wd); ctx.line_to(tx_, ty_); ctx.line_to(bx_ - q[0] * wd, by_ - q[1] * wd); ctx.close_path()
+        g = cairo.LinearGradient(bx_ + q[0] * wd, by_ + q[1] * wd, bx_ - q[0] * wd, by_ - q[1] * wd); g.add_color_stop_rgb(0, 0.55, 0.58, 0.66); g.add_color_stop_rgb(0.5, 0.97, 0.98, 1); g.add_color_stop_rgb(1, 0.5, 0.53, 0.6)
+        ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.2); ctx.stroke()
+    line([(e_[0] + q[0] * 34, e_[1] + q[1] * 34), (e_[0] - q[0] * 34, e_[1] - q[1] * 34)], 12, (0.85, 0.7, 0.3))
+    blade(30, 70, 8); blade(-30, 70, 8); blade(0, 140, 15)
+
+def hound(who, tt):
+    """Erlang's celestial hound: a lean black-and-white hunting dog. Emotions: normal/sit, run (or walking), bark, bite."""
+    x, walking = char_x(who, tt); emo, since = emo_at(who, tt); lk = CAST[who]["look"]
+    if x < -500 or x > W + 500: return None
+    f = walking or face_of(who, tt, CAST[who].get("facing", 1)); sc = lk.get("scale", 1.0)
+    run = walking or emo in ("run", "bite"); ph = tt * 16
+    BK, WH = (0.1, 0.1, 0.12), (0.9, 0.9, 0.88)
+    soft_shadow(x, GROUND + 4, 120 * sc, 16 * sc)
+    ctx.save(); ctx.translate(x, GROUND); ctx.scale(f * sc, sc)
+    by = -150 - (abs(math.sin(ph)) * 14 if run else 0); jaw = 1.0 if emo in ("bark", "bite") and (emo == "bite" or math.sin(tt * 18) > 0) else 0.0
+    def leg(hx_, ph_, c_):
+        sw_ = math.sin(ph_) * 55 if run else 0; lf_ = max(0, math.cos(ph_)) * 30 if run else 0
+        rlimb([(hx_, by + 10), (hx_ + sw_ * 0.5, by + 80 - lf_ * 0.5), (hx_ + sw_, -lf_)], [24, 15, 11], c_, 2)
+        ellipse(hx_ + sw_ + 8, -6 - lf_, 15, 7, c_, EDGE, 1.5)
+    leg(-70, ph + math.pi, tuple(v * 0.7 for v in BK)); leg(70, ph + 0.5, tuple(v * 0.7 for v in BK))
+    tw_ = math.sin(tt * 10) * 20                                                                  # tail
+    rlimb([(-105, by - 10), (-160, by - 50 + tw_), (-200, by - 60 + tw_ * 1.5)], [14, 9, 4], BK, 2)
+    ctx.new_path(); ctx.move_to(-110, by - 30); ctx.curve_to(-60, by - 55, 60, by - 50, 100, by - 40); ctx.curve_to(120, by, 90, by + 40, 50, by + 30)
+    ctx.curve_to(0, by + 50, -70, by + 40, -110, by + 20); ctx.curve_to(-125, by, -122, by - 22, -110, by - 30); ctx.close_path()
+    g = cairo.LinearGradient(0, by - 55, 0, by + 50); g.add_color_stop_rgb(0, 0.2, 0.2, 0.23); g.add_color_stop_rgb(0.6, *BK); g.add_color_stop_rgb(1, 0.05, 0.05, 0.06)
+    ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.4); ctx.stroke()
+    ellipse(70, by + 18, 34, 20, WH)                                                              # white chest
+    leg(-50, ph, BK); leg(90, ph + math.pi + 0.5, BK)
+    hx_, hy_ = 125, by - 60                                                                       # head
+    rlimb([(90, by - 30), (hx_, hy_)], [40, 30], BK, 2)
+    ctx.save(); ctx.translate(hx_, hy_)
+    ctx.new_path(); ctx.move_to(-10, -30); ctx.line_to(-28, -78); ctx.line_to(8, -36); ctx.close_path(); col(BK); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke()   # ear
+    ctx.new_path(); ctx.save(); ctx.scale(36, 30); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col(BK); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.2); ctx.stroke()
+    ctx.new_path(); ctx.move_to(20, -12); ctx.line_to(78, -4); ctx.curve_to(84, 0, 82, 8, 74, 8); ctx.line_to(26, 14); ctx.close_path(); col(BK); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke()   # snout
+    ellipse(30, -2, 18, 10, WH, None, 0, 0.9)
+    if jaw > 0:
+        ctx.new_path(); ctx.move_to(26, 12); ctx.line_to(72, 10); ctx.line_to(60, 36); ctx.close_path(); col((0.35, 0.05, 0.07)); ctx.fill()
+        for q in range(4): line([(34 + q * 9, 11), (36 + q * 9, 18)], 3, (1, 1, 0.95))
+    circle(78, -2, 5, (0.02, 0.02, 0.02))
+    g = cairo.RadialGradient(10, -10, 0, 10, -10, 12); g.add_color_stop_rgba(0, 1, 0.8, 0.3, 1); g.add_color_stop_rgba(1, 1, 0.6, 0.1, 0)
+    ctx.new_path(); ctx.arc(10, -10, 12, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); circle(11, -10, 3, (0.1, 0.05, 0))
+    ctx.restore(); ctx.restore()
+    HITPTS[who] = (x, GROUND + by * sc)
+    return (x + f * hx_ * sc, GROUND + (hy_ - 80) * sc)
+
 def w_tip_world(who, tt):
     r = w_rig(who, tt); kd = CAST[who]["kind"]
-    L = (95 if kd == "thor" else 520 * track_at("staff", tt, 1.0) * 0.65)
+    L = (95 if kd == "thor" else 400 if kd == "erlang" else 520 * track_at("staff", tt, 1.0) * 0.65)
     return l_world(r, (r["hn"][0] + math.cos(r["wa"]) * L, r["hn"][1] + math.sin(r["wa"]) * L))
 
 def warrior(who, tt):
-    r = w_rig(who, tt); lk = CAST[who]["look"]; kd = CAST[who]["kind"]; WK = kd == "wukong"
+    r = w_rig(who, tt); lk = CAST[who]["look"]; kd = CAST[who]["kind"]; WK = kd == "wukong"; ER = kd == "erlang"
     em = r["emo"]
+    if WK and em == "temple":                                                                    # 72 transformations: a little temple...
+        k_ = (tt - r["since"]) / 0.45; tx_ = r["x"]; f_ = r["f"]; sc_ = r["sc"]
+        ctx.save(); ctx.translate(tx_, GROUND); ctx.scale(sc_, sc_)
+        fx_ = -f_ * 170; sw_ = math.sin(tt * 2) * 4                                              # ...his tail sticks up BEHIND it as a "flagpole"
+        rlimb([(fx_, 0), (fx_ + sw_, -260), (fx_ + sw_ * 1.5, -470)], [14, 11, 8], (0.62, 0.43, 0.22), 2)
+        ctx.new_path(); ctx.move_to(fx_ + sw_ * 1.5, -470); ctx.line_to(fx_ + sw_ * 1.5 + 90 * (-f_) * -1, -440 + math.sin(tt * 6) * 8); ctx.line_to(fx_ + sw_ * 1.5, -405); ctx.close_path(); col((0.75, 0.15, 0.1)); ctx.fill()
+        ctx.rectangle(-150, -40, 300, 40); grad_fill((0.6, 0.58, 0.55), (0.4, 0.38, 0.36), -40, 0, lw=2.5)             # base
+        for px_ in (-115, 115): ctx.rectangle(px_ - 14, -260, 28, 220); grad_fill((0.8, 0.18, 0.12), (0.55, 0.1, 0.08), -260, -40, lw=2)   # red pillars
+        ctx.rectangle(-100, -250, 200, 210); grad_fill((0.45, 0.3, 0.2), (0.3, 0.2, 0.13), -250, -40, lw=2)
+        ctx.rectangle(-40, -170, 80, 130); col((0.12, 0.07, 0.05)); ctx.fill()                       # door
+        ctx.new_path(); ctx.move_to(-210, -240); ctx.curve_to(-150, -270, -90, -300, 0, -330); ctx.curve_to(90, -300, 150, -270, 210, -240); ctx.line_to(170, -262); ctx.line_to(-170, -262); ctx.close_path()   # roof
+        grad_fill((0.2, 0.45, 0.35), (0.1, 0.25, 0.2), -330, -240, lw=2.5)
+        for (ex_, ey_) in ((-22, -110), (22, -110)): circle(ex_, ey_, 7, (1, 0.8, 0.2))               # the windows look like golden eyes...
+        ctx.restore()
+        if k_ < 1: _puff(tx_, GROUND - 250 * sc_, k_, sc_)
+        HITPTS[who] = (tx_, GROUND - 200 * sc_)
+        return (tx_, GROUND - 420 * sc_)
     if r["x"] < -700 or r["x"] > W + 700: return None
     if em == "poof":
         k_ = (tt - r["since"]) / 0.45
@@ -971,6 +1100,9 @@ def warrior(who, tt):
     else:
         SK = (0.86, 0.66, 0.54); SKD = tuple(v * 0.8 for v in SK); BEARD = (0.72, 0.26, 0.1); TUN = (0.2, 0.25, 0.36); TUND = tuple(v * 0.7 for v in TUN)
         CLK = (0.36, 0.25, 0.16); IRON = (0.3, 0.31, 0.35); TW = 50
+        if ER:      # Erlang Shen: silver armour, white-blue cape, black hair, gold gauntlets, third eye
+            SK = (0.92, 0.76, 0.64); SKD = tuple(v * 0.82 for v in SK); BEARD = (0.07, 0.06, 0.08); TUN = (0.66, 0.69, 0.76); TUND = tuple(v * 0.68 for v in TUN)
+            CLK = (0.82, 0.86, 0.95); IRON = (0.78, 0.62, 0.28); TW = 44
     # cape / cloak behind
     sw_ = math.sin(tt * 4) * 14
     if WK:
@@ -981,7 +1113,7 @@ def warrior(who, tt):
     else:
         ctx.new_path(); ctx.move_to(*tp(1.0, -40)); ctx.curve_to(*tp(0.5, -110), -120 + sw_, -60, -110 + sw_, -10)
         ctx.line_to(-20 + sw_ * 0.5, -20); ctx.curve_to(*tp(0.2, -20), *tp(0.6, 10), *tp(1.0, 30)); ctx.close_path(); grad_fill(CLK, tuple(v * 0.55 for v in CLK), -460, 0, lw=2.2)
-        for q in range(6): line([_lp((-110 + sw_, -10), (-20 + sw_ * 0.5, -20), q / 5), _lp((-110 + sw_, 4), (-20 + sw_ * 0.5, -6), q / 5)], 6, (0.25, 0.17, 0.1))
+        for q in range(0 if ER else 6): line([_lp((-110 + sw_, -10), (-20 + sw_ * 0.5, -20), q / 5), _lp((-110 + sw_, 4), (-20 + sw_ * 0.5, -6), q / 5)], 6, (0.25, 0.17, 0.1))
     # far arm
     if WK:
         rlimb([shf, r["ef"], r["hf"]], [26, 22, 18], FURD, 2.2); rlimb([_lp(r["ef"], r["hf"], 0.3), _lp(r["ef"], r["hf"], 0.8)], [22, 20], ARMD, 2)
@@ -997,9 +1129,9 @@ def warrior(who, tt):
             _boot(ank, ft, (0.15, 0.12, 0.1) if near else (0.1, 0.08, 0.07))
             ctx.new_path(); ctx.move_to(ft[0] + 40, ft[1] - 6); ctx.curve_to(ft[0] + 60, ft[1] - 10, ft[0] + 62, ft[1] - 30, ft[0] + 50, ft[1] - 34); col((0.95, 0.75, 0.25)); ctx.set_line_width(5); ctx.stroke()
         else:
-            c_ = (0.3, 0.27, 0.24) if near else (0.22, 0.2, 0.18)
+            c_ = ((0.18, 0.22, 0.4) if near else (0.12, 0.15, 0.28)) if ER else (0.3, 0.27, 0.24) if near else (0.22, 0.2, 0.18)
             rlimb([hp_, kk, ank], [56, 44, 34], c_, 2.2)
-            for q in range(4): line([_lp(kk, ank, 0.25 + q * 0.17), _lp(kk, ank, 0.33 + q * 0.17)], 30, (0.45, 0.36, 0.25) if near else (0.32, 0.26, 0.18), 0.8)   # leg wraps
+            for q in range(4): line([_lp(kk, ank, 0.25 + q * 0.17), _lp(kk, ank, 0.33 + q * 0.17)], 30, ((0.75, 0.77, 0.83) if near else (0.5, 0.52, 0.58)) if ER else (0.45, 0.36, 0.25) if near else (0.32, 0.26, 0.18), 0.8)   # leg wraps / greaves
             _boot(ank, ft, (0.28, 0.18, 0.1) if near else (0.2, 0.13, 0.08))
     # torso
     body = [tp(-0.1, -TW), tp(0.45, -TW + 2), tp(0.88, -TW - 6), tp(1.0, -TW * 0.5), tp(1.02, TW * 0.55), tp(0.86, TW + 8), tp(0.55, TW + 6), tp(0.15, TW + 2), tp(-0.1, TW)]
@@ -1022,10 +1154,13 @@ def warrior(who, tt):
         line([tp(0.98, -TW * 0.4), tp(0.98, TW * 0.6)], 14, RED)                                  # red scarf at the neck
     else:
         line([tp(0.62, -TW), tp(0.97, TW * 0.4)], 4, TUND, 0.8)                                  # tunic seams
-        for w_, c_ in ((26, (0.3, 0.2, 0.12)), (18, (0.45, 0.3, 0.17))): line([tp(0.1, -TW - 2), tp(0.1, TW + 4)], w_, c_)   # power belt
+        if ER:
+            for q in range(4): line([tp(0.3 + q * 0.17, -TW), tp(0.3 + q * 0.17, TW + 4)], 2.5, TUND, 0.8)                  # armour plates
+            circle(*tp(0.72, TW * 0.2), 14, (0.85, 0.7, 0.3), EDGE, 2)                                                    # chest disc
+        for w_, c_ in (((26, (0.6, 0.45, 0.15)), (18, (0.9, 0.75, 0.35))) if ER else ((26, (0.3, 0.2, 0.12)), (18, (0.45, 0.3, 0.17)))): line([tp(0.1, -TW - 2), tp(0.1, TW + 4)], w_, c_)   # belt
         b_ = tp(0.1, TW - 6); ctx.save(); ctx.translate(*b_); ctx.rectangle(-14, -16, 28, 32); col((0.9, 0.72, 0.3)); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2); ctx.stroke(); ctx.restore()
         ctx.new_path(); ctx.move_to(*tp(1.05, -TW - 14)); ctx.curve_to(*tp(1.2, -10), *tp(1.15, 30), *tp(0.95, TW + 10)); ctx.line_to(*tp(0.85, TW - 5)); ctx.line_to(*tp(0.85, -TW)); ctx.close_path()   # fur collar
-        grad_fill((0.55, 0.42, 0.3), CLK, tp(1.2, 0)[1], tp(0.85, 0)[1], lw=2)
+        grad_fill((0.85, 0.88, 0.94) if ER else (0.55, 0.42, 0.3), TUND if ER else CLK, tp(1.2, 0)[1], tp(0.85, 0)[1], lw=2)
     # neck + head
     if WK: rlimb([tp(0.95, 0), head], [24, 22], FURD, 2)
     else: rlimb([tp(0.95, 0), head], [34, 32], SKD, 2)
@@ -1064,21 +1199,39 @@ def warrior(who, tt):
         ctx.new_path(); ctx.move_to(-22, -36); ctx.curve_to(-20, -56, 14, -60, 20, -38); ctx.close_path(); col((0.15, 0.1, 0.08)); ctx.fill()   # small cap
         circle(0, -50, 6, (0.98, 0.78, 0.25))
     else:
-        ctx.new_path(); ctx.move_to(-20, -44); ctx.curve_to(-62, -30, -70, 30, -60, 100); ctx.curve_to(-40, 104, -26, 90, -22, 60); ctx.line_to(-14, 0); ctx.close_path()   # long red hair
-        grad_fill(BEARD, tuple(v * 0.6 for v in BEARD), -40, 100, lw=2)
+        if not ER: ctx.new_path(); ctx.move_to(-20, -44); ctx.curve_to(-62, -30, -70, 30, -60, 100); ctx.curve_to(-40, 104, -26, 90, -22, 60); ctx.line_to(-14, 0); ctx.close_path()   # long red hair
+        if not ER: grad_fill(BEARD, tuple(v * 0.6 for v in BEARD), -40, 100, lw=2)
+        else:
+            ctx.new_path(); ctx.move_to(-20, -44); ctx.curve_to(-55, -30, -55, 20, -40, 46); ctx.curve_to(-30, 40, -24, 20, -16, 0); ctx.close_path(); grad_fill(BEARD, (0.02, 0.02, 0.03), -40, 46, lw=2)
         P = [(-30, -30), (-6, -44), (20, -40), (33, -24), (36, -10), (38, -4), (46, 8), (39, 12), (40, 17), (37, 20), (39, 24 + 9 * j), (35, 34 + 9 * j), (20, 42 + 7 * j), (4, 40 + 4 * j), (-10, 32), (-24, 22), (-33, 4)]
         smooth_path(P); g = cairo.RadialGradient(14, -10, 6, 4, 0, 52); g.add_color_stop_rgb(0, *SK); g.add_color_stop_rgb(1, *SKD); ctx.set_source(g); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(2.6); ctx.stroke()
         ctx.new_path(); ctx.move_to(-36, -12); ctx.curve_to(-40, -50, 10, -64, 34, -30); ctx.curve_to(20, -38, 0, -36, -16, -22); ctx.line_to(-24, 6); ctx.close_path(); grad_fill(BEARD, tuple(v * 0.7 for v in BEARD), -60, 6, lw=2)   # hair top
         ellipse(23, -6, 6.5, 4.2, (0.97, 0.96, 0.94), (0.25, 0.15, 0.1), 1.4); circle(25.5, -6, 3.2, (0.25, 0.45, 0.75)); circle(25.8, -6, 1.5, (0.02, 0.02, 0.02)); circle(26.5, -7.2, 0.9, (1, 1, 1))
-        line([(12, -17), (34, -15)], 6, tuple(v * 0.8 for v in BEARD))                            # heavy brow
+        line([(12, -17), (34, -15)], 4 if ER else 6, tuple(v * 0.8 for v in BEARD) if not ER else (0.05, 0.04, 0.05))  # brow
+        if ER:
+            e3 = track_at("eye3", tt, 0.0)                                                         # the vertical third eye
+            if e3 > 0.01:
+                ctx.save(); ctx.set_operator(cairo.OPERATOR_ADD)
+                for k_ in range(10):
+                    a_ = k_ / 10 * 2 * math.pi + tt; L_ = (90 + 40 * math.sin(tt * 5 + k_)) * e3
+                    line([(22, -30), (22 + math.cos(a_) * L_, -30 + math.sin(a_) * L_)], 5, (1, 0.6, 0.2), 0.35 * e3)
+                g = cairo.RadialGradient(22, -30, 0, 22, -30, 60 * e3 + 1); g.add_color_stop_rgba(0, 1, 0.8, 0.4, 0.9 * e3); g.add_color_stop_rgba(1, 1, 0.4, 0.1, 0)
+                ctx.new_path(); ctx.arc(22, -30, 60 * e3 + 1, 0, 2 * math.pi); ctx.set_source(g); ctx.fill(); ctx.restore()
+            ctx.save(); ctx.translate(22, -31); ctx.scale(3.5, 8.5); ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+            col((1, 0.85, 0.4) if e3 > 0.1 else (0.85, 0.2, 0.15)); ctx.fill_preserve(); col(EDGE); ctx.set_line_width(1.4); ctx.stroke()
+            circle(22, -31, 1.8, (0.1, 0.02, 0.0))
         circle(39.5, 9, 1.8, (0.3, 0.15, 0.12))
-        bj = 12 * j                                                                               # big braided beard
-        ctx.new_path(); ctx.move_to(-10, 6); ctx.curve_to(4, 20, 26, 18, 44, 18); ctx.curve_to(48, 40 + bj, 40, 80 + bj, 24, 112 + bj); ctx.curve_to(16, 96 + bj, 6, 80 + bj, -6, 60); ctx.curve_to(-16, 40, -18, 20, -10, 6); ctx.close_path()
-        grad_fill(BEARD, tuple(v * 0.65 for v in BEARD), 0, 110, lw=2.2)
-        for q in range(4): line([(4 + q * 8, 30 + q * 4 + bj * 0.5), (14 + q * 6, 70 + q * 8 + bj)], 2, tuple(v * 0.55 for v in BEARD), 0.7)
-        circle(24, 100 + bj, 6, (0.85, 0.7, 0.3), EDGE, 1.5)                                       # braid ring
+        bj = 12 * j
+        if not ER: ctx.new_path(); ctx.move_to(-10, 6); ctx.curve_to(4, 20, 26, 18, 44, 18); ctx.curve_to(48, 40 + bj, 40, 80 + bj, 24, 112 + bj); ctx.curve_to(16, 96 + bj, 6, 80 + bj, -6, 60); ctx.curve_to(-16, 40, -18, 20, -10, 6); ctx.close_path()
+        if not ER: grad_fill(BEARD, tuple(v * 0.65 for v in BEARD), 0, 110, lw=2.2)
+        for q in range(0 if ER else 4): line([(4 + q * 8, 30 + q * 4 + bj * 0.5), (14 + q * 6, 70 + q * 8 + bj)], 2, tuple(v * 0.55 for v in BEARD), 0.7)
+        if not ER: circle(24, 100 + bj, 6, (0.85, 0.7, 0.3), EDGE, 1.5)                                       # braid ring
         if j > 0.05: ellipse(38, 24 + 5 * j, 4 + 2 * j, 2 + 6 * j, (0.2, 0.05, 0.05))
-        line([(22, 18), (46, 16)], 5, tuple(v * 0.8 for v in BEARD))                              # moustache
+        if not ER: line([(22, 18), (46, 16)], 5, tuple(v * 0.8 for v in BEARD))                              # moustache
+        if ER:                                                                                   # silver crown + topknot
+            ellipse(-14, -50, 16, 13, BEARD, EDGE, 2)
+            ctx.new_path(); ctx.move_to(-30, -38); ctx.line_to(-24, -66); ctx.line_to(-8, -52); ctx.line_to(6, -74); ctx.line_to(16, -50); ctx.line_to(30, -62); ctx.line_to(32, -36); ctx.close_path(); grad_fill((0.95, 0.85, 0.5), (0.7, 0.55, 0.2), -74, -36, lw=2)
+            line([(14, 14), (30, 15)], 2.5, (0.55, 0.3, 0.25))
     ctx.restore()
     # near arm + weapon
     if WK:
@@ -1091,7 +1244,8 @@ def warrior(who, tt):
     else:
         rlimb([sh, r["en"], r["hn"]], [38, 34, 28], SK, 2.2); rlimb([sh, _lp(sh, r["en"], 0.6)], [44, 38], TUN, 2.2)
         for q in range(2): line([_lp(r["en"], r["hn"], 0.35 + q * 0.2), _lp(r["en"], r["hn"], 0.45 + q * 0.2)], 34, (0.4, 0.27, 0.15), 0.9)   # bracer
-        if track_at("hammer_out", tt, 0.0) < 0.5: _hammer(r["hn"], r["wa"], r["glow"], tt)
+        if ER: _glaive(r["hn"], r["wa"], r["glow"])
+        elif track_at("hammer_out", tt, 0.0) < 0.5: _hammer(r["hn"], r["wa"], r["glow"], tt)
         _glove(r["en"], r["hn"], IRON)
     ctx.restore()
     if not WK:
@@ -1104,6 +1258,8 @@ def warrior(who, tt):
         b_ = track_at("bolt", tt, 0.0)
         if b_ > 0.01:
             _bolt(track_at("bolt_x", tt, 540) + 40, -300, track_at("bolt_x", tt, 540), track_at("bolt_y", tt, GROUND - 300), int(tt * 14), b_)
+    if em == "pop" and tt - r["since"] < 0.45:
+        c_ = l_world(r, _lp(hip, neck, 0.5)); _puff(c_[0], c_[1], (tt - r["since"]) / 0.45, sc)
     HITPTS[who] = l_world(r, _lp(hip, neck, 0.6))
     hx, hy = l_world(r, head)
     return (hx, hy - 130 * sc)

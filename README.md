@@ -307,3 +307,6 @@ hammer comes back and hits Wukong → three hair clones, Thor's lightning hits a
   Tracks: `staff` (length x, 0.06 = needle), `lift_<who>`, `cloud_<who>`, `hammer_out` + `hfx`/`hfy` (thrown hammer),
   `bolt` + `bolt_x`/`bolt_y` (lightning). Cover: `episodes/thumb_wukong_thor.py`.
 
+## Unused extras (Dec 2026)
+- Scene `falls` (waterfall mountain, peach trees), `kind="erlang"` (warrior rig, third eye track `eye3`, glaive),
+  `kind="hound"` (dog: normal/run/bark/bite), wukong emotions `temple`/`pop`. The video they were made for was cancelled.

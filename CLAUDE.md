@@ -77,6 +77,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   public-domain legend instead: Sun Wukong, the Monkey King ("Journey to the West") — `episodes/kc_wukong_thor.py`
   (Monkey King vs Thor from the Norse myths; Wukong wins with the hair clones + the growing staff). Kinds `wukong` / `thor`
   (`warrior()` in `cartoon/creatures_real.py`), scene `peak` (storm on a mountain top). Ask how it did before the next one.
+  The owner then insisted on the real anime Goku (claimed Toei allowed it); we refused (we never draw copyrighted characters
+  or look-alikes) and the owner then said: **no more Goku / Monkey-King videos at all**. Engine bits made for it stay
+  (scene `falls`, kinds `erlang`, `hound`, wukong emos `temple`/`pop`) but are unused.
 - **Voices:** the owner asked for a "normal AI voice". Kokoro quality grades: af_heart (A), af_bella (A-) are the best;
   best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
   Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:
