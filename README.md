@@ -297,3 +297,13 @@ behind it; it can't hurt a ghost; Silbón grows and puts it in his sack (it peek
 - `kind="chupa"` (oldman rig): spines, tail, scales, big red eyes, fangs, three claws.
 - SFX: `silbon` (near), `silbon_far` (soft with echoes), `bones`, `hiss`. Cover: `episodes/thumb_silbon_chupa.py`.
 
+## Monkey King vs Thor — `episodes/kc_wukong_thor.py` (KIDS-CLUB, Dec 2026)
+A subscriber asked for Goku; we used the public-domain legend he came from (Sun Wukong) vs Thor of the Norse myths.
+Cold open (giant staff, Thor down) → Thor lands in a lightning bolt → Wukong flies in on a golden cloud → fight → the
+hammer comes back and hits Wukong → three hair clones, Thor's lightning hits a copy → "Grow!" giant staff → needle in the ear.
+- Scene `peak`: storm sky (track `skyflash`), karst peaks above a sea of clouds, rocky summit, broken pillars, blowing dust.
+- `kind="wukong"` / `kind="thor"` (`warrior()`): own rig `w_rig` with fight emotions (guard, punch, swing, kick, hit, fall,
+  down, rise, roar, throw, dash, block, parry, blow, slam, slammed, ear, pop, poof).
+  Tracks: `staff` (length x, 0.06 = needle), `lift_<who>`, `cloud_<who>`, `hammer_out` + `hfx`/`hfy` (thrown hammer),
+  `bolt` + `bolt_x`/`bolt_y` (lightning). Cover: `episodes/thumb_wukong_thor.py`.
+

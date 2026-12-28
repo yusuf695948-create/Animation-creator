@@ -73,6 +73,10 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
   `kind="chupa"` (spines, tail, red eyes); SFX `silbon` / `silbon_far` (do-re-mi-fa-sol-la-si whistle), `bones`, `hiss`.
   Silbón wins (sack). Ask how it did; next opponents could be other legends (La Llorona, El Cucuy...), not copyrighted ones.
+- **Anime requests** (a subscriber asked for Goku, Dec 2026): Goku / Dragon Ball are copyrighted — never draw them. Use the
+  public-domain legend instead: Sun Wukong, the Monkey King ("Journey to the West") — `episodes/kc_wukong_thor.py`
+  (Monkey King vs Thor from the Norse myths; Wukong wins with the hair clones + the growing staff). Kinds `wukong` / `thor`
+  (`warrior()` in `cartoon/creatures_real.py`), scene `peak` (storm on a mountain top). Ask how it did before the next one.
 - **Voices:** the owner asked for a "normal AI voice". Kokoro quality grades: af_heart (A), af_bella (A-) are the best;
   best male voices are am_michael, am_fenrir, am_puck (C+). Avoid am_onyx (D) and slowed-down voices (speed < 0.95).
   Narrator for SCP/fight Shorts: `am_michael` at 1.0; monsters growl with SFX instead of talking. Blends work too:
