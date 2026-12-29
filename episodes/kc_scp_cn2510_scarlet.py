@@ -4,12 +4,14 @@
 # (SCP-001, Tufto's Proposal: "a red creature of immense size, wearing a golden crown") is kind="scarlet", scene "redrealm".
 # Story: cold open on a grey world and a crumbling crown -> "3 MINUTES EARLIER" -> the King breaks into our world ->
 # 2510 begins -> every blow fades to grey -> "a god is just another anomaly" -> the King turns normal and crumbles. No gore.
+# Looks (owner sent fan-art references, Dec 2026): OUR OWN designs in that spirit — ABSS half dark / half gold with a yin-yang
+# core, horns and rings; the King in red armour with a tall crown and many watching eyes. Never copy the reference art.
 # Credits for the YouTube description (both CC BY-SA 3.0):
 #   SCP-CN-2510 "Metanormalcy" by zhugan and Dr-wengwan — https://scp-wiki.wikidot.com/scp-cn-2510
 #   SCP-001 "Tufto's Proposal — The Scarlet King" by Tufto — https://scp-wiki.wikidot.com/tuftos-proposal
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); from common_cast import *; from steps import *
 OUT = os.environ.get("EP_OUT", "kc_scp_cn2510_scarlet.mp4")
-TITLE = ["THE SCARLET KING vs SCP-CN-2510", "can a god survive?"]
+TITLE = ["THE SCARLET KING vs ABSS", "SCP-CN-2510: can a god survive?"]
 PART = ""; END_TITLE = "WHO'S NEXT?"; NEXT = "COMMENT + FOLLOW"
 BG = "redrealm"; ZOOM0 = (1.0, 560, 1200); START_T = 0.0; MUSIC0 = "spooky"
 GRADE = True; IMPACT_STYLE = "real"; SUBS = True; YEAR_HOLD = 2.5
@@ -44,7 +46,7 @@ SCRIPT = [
     FLASH, SFX("boom"), EMO("king", "roar"), SFX("roar"), PAUSE(0.6),
     # ---- 2510 begins
     MUSIC("spooky"), TR("appear_meta", 0.0, 0.01), PLACE("meta", 900), TR("appear_meta", 1.0, 1.2), SFX("glitch"), TR("grey", 0.25, 1.5),
-    CUT(*META), N("But something was already here. *SCP-CN-2510.*", tts="But something was already here. S C P, C N, twenty five ten."),
+    CUT(*META), N("But something was already here. *ABSS.* SCP-CN-2510.", tts="But something was already here. A B S S. S C P, C N, twenty five ten."),
     N("Metanormalcy. The moment every anomaly... becomes *normal.*", tts="Metanormalcy. The moment every anomaly... becomes normal."),
     # ---- the fight
     MUSIC("battle"), CUT(*TWO), FACE("king", 1), EMO("king", "roar"), SFX("roar"), PAUSE(0.5),
@@ -59,6 +61,6 @@ SCRIPT = [
     CUT(*WIDE), TR("grey", 1.0, 2.0), TR("fade_king", 1.0, 3.2), EMO("king", "ko"), SFX("glitch"), SFX("bones"), PAUSE(1.6),
     N("The Scarlet King can't be killed... but he can be made *NORMAL.*", tts="The Scarlet King can't be killed... but he can be made normal.", end_sting=True),
     PLACE("king", -999), CUT(1.3, 820, 1100),
-    N("Who could survive 2510? *Comment!*", tts="Who could survive twenty five ten? Comment!"),
+    N("Who could survive ABSS? *Comment!*", tts="Who could survive A B S S? Comment!"),
     *END,
 ]

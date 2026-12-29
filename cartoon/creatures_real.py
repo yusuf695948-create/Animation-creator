@@ -2728,57 +2728,70 @@ def _scarlet(who, tt):
     r = l_rig(who, tt)
     if r["x"] < -900 or r["x"] > W + 900: return None
     hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
-    cw = l_world(r, _lp(hip, neck, 0.6))
-    g = cairo.RadialGradient(cw[0], cw[1], 30, cw[0], cw[1], 760 * r["sc"])                              # red aura
+    cw = l_world(r, _lp(hip, neck, 0.6)); sc = r["sc"]
+    g = cairo.RadialGradient(cw[0], cw[1], 30, cw[0], cw[1], 760 * sc)                                   # red aura
     g.add_color_stop_rgba(0, 1, 0.1, 0.05, 0.35); g.add_color_stop_rgba(1, 0.6, 0, 0, 0)
-    ctx.new_path(); ctx.arc(cw[0], cw[1], 760 * r["sc"], 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
-    if r["lift"] < 400: soft_shadow(r["x"], GROUND + 4, 220 * r["sc"], 30 * r["sc"], 0.6)
-    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * r["sc"], r["sc"]); ctx.translate(0, -r["lift"])
+    ctx.new_path(); ctx.arc(cw[0], cw[1], 760 * sc, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    hx0, hy0 = l_world(r, head)
+    for k_ in range(7):                                                                                  # watching eyes behind him
+        a_ = math.pi + 0.35 + k_ * (math.pi - 0.7) / 6; R_ = 380 * sc
+        ex, ey = hx0 + math.cos(a_) * R_, hy0 + 60 * sc + math.sin(a_) * R_ * 0.8
+        bl = 1.0 if (tt * 0.7 + k_ * 0.37) % 3.0 > 0.12 else 0.15                                         # blink
+        ctx.save(); ctx.translate(ex, ey); ctx.scale(sc, sc * bl)
+        ctx.new_path(); ctx.move_to(-62, 0); ctx.curve_to(-30, -40, 30, -40, 62, 0); ctx.curve_to(30, 40, -30, 40, -62, 0); ctx.close_path()
+        col((1, 0.75, 0.35)); ctx.fill_preserve(); col((0.35, 0.02, 0.02)); ctx.set_line_width(4); ctx.stroke()
+        ctx.new_path(); ctx.arc(0, 0, 26, 0, 2 * math.pi); col((0.85, 0.08, 0.06)); ctx.fill()
+        ctx.save(); ctx.scale(0.25, 1); ctx.new_path(); ctx.arc(0, 0, 22, 0, 2 * math.pi); col((0.05, 0, 0)); ctx.fill(); ctx.restore()
+        circle(8, -9, 5, (1, 1, 1)); ctx.restore()
+    if r["lift"] < 400: soft_shadow(r["x"], GROUND + 4, 220 * sc, 30 * sc, 0.6)
+    ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * sc, sc); ctx.translate(0, -r["lift"])
     le = math.atan2(sh[0] - hip[0], -(sh[1] - hip[1])); ux, uy = math.cos(le), math.sin(le)
     def tp(t, w): return (hip[0] + (neck[0] - hip[0]) * t + ux * w, hip[1] + (neck[1] - hip[1]) * t + uy * w)
-    # tattered black-red cape behind
-    cape = [tp(0.95, -70), tp(0.95, 60), (hip[0] + 150, GROUND - 30 - hip[1] * 0 + 0), (hip[0] + 40 + 20 * math.sin(tt * 2), 10), (hip[0] - 120, 0), (hip[0] - 220 + 25 * math.sin(tt * 1.7), -40)]
-    cape = [tp(0.95, -70), tp(0.95, 60), (hip[0] + 160, -20), (hip[0] + 30 + 20 * math.sin(tt * 2), 8), (hip[0] - 130, -4), (hip[0] - 240 + 25 * math.sin(tt * 1.7), -50)]
-    smooth_path(cape); g = cairo.LinearGradient(0, tp(0.95, 0)[1], 0, 0); g.add_color_stop_rgb(0, 0.2, 0.0, 0.02); g.add_color_stop_rgb(1, 0.05, 0.0, 0.0)
-    ctx.set_source(g); ctx.fill_preserve(); col(SK_E); ctx.set_line_width(3); ctx.stroke()
-    rlimb([shf, r["ef"], r["hf"]], [58, 46, 34], SK_DK, 2.5, SK_E); _claws(r["ef"], r["hf"], SK_DK, 1.6)               # far arm
-    rlimb([(hip[0] - 8, hip[1]), r["kf"], r["ff"]], [70, 52, 34], SK_DK, 2.5, SK_E)                                   # far leg
-    rlimb([hip, r["kn"], r["fn"]], [74, 56, 36], SK_RED, 2.5, SK_E)                                                   # near leg
-    for ft in (r["ff"], r["fn"]): ellipse(ft[0] + 20, ft[1] - 8, 46, 14, SK_DK, SK_E, 2)
-    body = [tp(0.0, -70), tp(0.45, -76), tp(0.9, -96), tp(1.02, -40), tp(1.02, 50), tp(0.9, 104), tp(0.5, 86), tp(0.0, 74)]
-    smooth_path(body); g = cairo.LinearGradient(*tp(0.5, -90), *tp(0.5, 100)); g.add_color_stop_rgb(0, *SK_DK); g.add_color_stop_rgb(0.55, 0.9, 0.16, 0.1); g.add_color_stop_rgb(1, *SK_RED)
-    ctx.set_source(g); ctx.fill_preserve(); col(SK_E); ctx.set_line_width(3); ctx.stroke()
-    for k_ in range(3): line([tp(0.3 + k_ * 0.18, -50), tp(0.3 + k_ * 0.18, 60)], 3, SK_E, 0.45)                   # ribs / muscle lines
-    line([tp(0.15, -72), tp(0.15, 76)], 16, (0.75, 0.55, 0.15)); line([tp(0.15, -72), tp(0.15, 76)], 5, (1, 0.85, 0.35))   # golden belt
-    rlimb([tp(0.95, 10), head], [56, 48], SK_RED, 2.5, SK_E)
+    cape = [tp(0.95, -80), tp(0.95, 70), (hip[0] + 170, -20), (hip[0] + 60 + 20 * math.sin(tt * 2), 8), (hip[0] - 40, -30), (hip[0] - 140, 6), (hip[0] - 250 + 25 * math.sin(tt * 1.7), -50)]
+    smooth_path(cape); g = cairo.LinearGradient(0, tp(0.95, 0)[1], 0, 0); g.add_color_stop_rgb(0, 0.55, 0.05, 0.04); g.add_color_stop_rgb(1, 0.22, 0.0, 0.02)
+    ctx.set_source(g); ctx.fill_preserve(); col((1, 0.7, 0.3)); ctx.set_line_width(3); ctx.stroke()
+    ARM, ARD, ARE, GL = (0.86, 0.2, 0.1), (0.5, 0.07, 0.05), (0.2, 0.02, 0.02), (1, 0.72, 0.3)
+    rlimb([shf, r["ef"], r["hf"]], [54, 44, 34], ARD, 2.5, ARE); _claws(r["ef"], r["hf"], ARD, 1.6)
+    rlimb([(hip[0] - 8, hip[1]), r["kf"], r["ff"]], [64, 50, 34], ARD, 2.5, ARE)
+    rlimb([hip, r["kn"], r["fn"]], [68, 54, 36], ARM, 2.5, ARE)
+    for kp in (r["kn"],): ctx.new_path(); ctx.move_to(kp[0] - 30, kp[1] - 10); ctx.line_to(kp[0] + 40, kp[1] - 34); ctx.line_to(kp[0] + 20, kp[1] + 20); ctx.close_path(); col(ARM); ctx.fill_preserve(); col(GL); ctx.set_line_width(2.5); ctx.stroke()
+    for ft in (r["ff"], r["fn"]): ellipse(ft[0] + 20, ft[1] - 8, 46, 14, ARD, ARE, 2)
+    body = [tp(0.0, -64), tp(0.45, -70), tp(0.92, -110), tp(1.04, -40), tp(1.04, 50), tp(0.92, 118), tp(0.5, 80), tp(0.0, 70)]
+    smooth_path(body); g = cairo.LinearGradient(*tp(0.5, -90), *tp(0.5, 110)); g.add_color_stop_rgb(0, *ARD); g.add_color_stop_rgb(0.55, 0.95, 0.28, 0.14); g.add_color_stop_rgb(1, *ARM)
+    ctx.set_source(g); ctx.fill_preserve(); col(ARE); ctx.set_line_width(3); ctx.stroke()
+    for k_ in range(5):                                                                                # chevron armour plates
+        t_ = 0.2 + k_ * 0.15; a_, m_, b_ = tp(t_, -55), tp(t_ - 0.07, 6), tp(t_, 66)
+        ctx.new_path(); ctx.move_to(*a_); ctx.line_to(*m_); ctx.line_to(*b_); col(GL, 0.85); ctx.set_line_width(4); ctx.stroke()
+    gm = tp(0.66, 6); ctx.new_path(); ctx.move_to(gm[0], gm[1] - 34); ctx.line_to(gm[0] + 22, gm[1]); ctx.line_to(gm[0], gm[1] + 34); ctx.line_to(gm[0] - 22, gm[1]); ctx.close_path()
+    col((1, 0.2, 0.15)); ctx.fill_preserve(); col(GL); ctx.set_line_width(3); ctx.stroke()
+    for sd in (-1, 1):                                                                                 # spiked pauldrons
+        pc = tp(0.97, sd * 84); ctx.new_path(); ctx.move_to(pc[0] - 50, pc[1] + 20); ctx.line_to(pc[0] + sd * 10, pc[1] - 70); ctx.line_to(pc[0] + 55, pc[1] + 18); ctx.close_path()
+        col(ARM if sd > 0 else ARD); ctx.fill_preserve(); col(GL); ctx.set_line_width(2.5); ctx.stroke()
+    rlimb([tp(0.95, 10), head], [46, 40], ARD, 2.5, ARE)
     ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
-    for sd in (-1, 1):                                                                                                 # horns
-        ctx.new_path(); ctx.move_to(sd * 30 - 10, -46); ctx.curve_to(sd * 70 - 10, -110, sd * 130 - 10, -120, sd * 150 - 10, -190)
-        ctx.curve_to(sd * 100 - 10, -140, sd * 60 - 10, -110, sd * 10 - 10, -60); ctx.close_path(); col((0.12, 0.04, 0.03)); ctx.fill_preserve(); col(SK_E); ctx.set_line_width(2); ctx.stroke()
-    ctx.new_path(); ctx.save(); ctx.scale(70, 66); ctx.arc(0.15, 0, 1, 0, 2 * math.pi); ctx.restore()
-    g = cairo.RadialGradient(20, -20, 4, 8, 0, 80); g.add_color_stop_rgb(0, 0.95, 0.22, 0.14); g.add_color_stop_rgb(1, *SK_DK); ctx.set_source(g); ctx.fill_preserve(); col(SK_E); ctx.set_line_width(3); ctx.stroke()
-    jw = r["jaw"]                                                                                                      # maw
-    ctx.new_path(); ctx.move_to(10, 22); ctx.curve_to(40, 26 + 40 * jw, 70, 24 + 30 * jw, 78, 14); ctx.curve_to(60, 30, 30, 30, 10, 22); ctx.close_path()
-    col((0.1, 0.0, 0.0)); ctx.fill()
-    for k_ in range(6):
-        tx_ = 18 + k_ * 10; ctx.new_path(); ctx.move_to(tx_, 22); ctx.line_to(tx_ + 4, 22 + 10 + 10 * jw); ctx.line_to(tx_ + 8, 22); ctx.close_path(); col((0.95, 0.9, 0.75)); ctx.fill()
-    for (ex_, s_) in ((34, 1.0), (64, 0.75)):                                                                          # burning eyes
-        g = cairo.RadialGradient(ex_, -12, 0, ex_, -12, 22 * s_); g.add_color_stop_rgba(0, 1, 1, 0.6, 1); g.add_color_stop_rgba(0.5, 1, 0.75, 0.1, 0.9); g.add_color_stop_rgba(1, 1, 0.4, 0, 0)
-        ctx.new_path(); ctx.arc(ex_, -12, 22 * s_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
-    # golden crown
-    cr = [(-60, -50), (-62, -100), (-40, -78), (-22, -122), (-2, -80), (16, -130), (34, -82), (54, -118), (66, -74), (70, -46)]
+    ctx.new_path(); ctx.move_to(-46, -40); ctx.line_to(56, -44); ctx.line_to(60, 30); ctx.line_to(30, 70); ctx.line_to(-10, 70); ctx.line_to(-46, 30); ctx.close_path()   # helm
+    g = cairo.LinearGradient(-46, 0, 60, 0); g.add_color_stop_rgb(0, *ARD); g.add_color_stop_rgb(1, *ARM); ctx.set_source(g); ctx.fill_preserve(); col(GL); ctx.set_line_width(3); ctx.stroke()
+    ctx.new_path(); ctx.move_to(-10, -6); ctx.line_to(60, -14); ctx.line_to(56, 10); ctx.line_to(-6, 14); ctx.close_path(); col((0.08, 0, 0)); ctx.fill()                     # visor slit
+    for (ex_, s_) in ((22, 1.0), (48, 0.8)):
+        g = cairo.RadialGradient(ex_, 0, 0, ex_, 0, 20 * s_); g.add_color_stop_rgba(0, 1, 0.9, 0.7, 1); g.add_color_stop_rgba(0.5, 1, 0.15, 0.05, 0.95); g.add_color_stop_rgba(1, 1, 0, 0, 0)
+        ctx.new_path(); ctx.arc(ex_, 0, 20 * s_, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    jw = r["jaw"]
+    for k_ in range(4): line([(4 + k_ * 12, 36 + 8 * jw), (4 + k_ * 12, 54 + 8 * jw)], 3, (1, 0.6, 0.3), 0.8)                      # grille
+    cr = [(-50, -40), (-62, -118), (-34, -74), (-18, -160), (2, -82), (16, -190), (32, -84), (50, -158), (62, -76), (82, -120), (60, -40)]   # tall crown
     ctx.new_path(); ctx.move_to(*cr[0])
     for p_ in cr[1:]: ctx.line_to(*p_)
-    ctx.curve_to(30, -36, -20, -36, -60, -50); ctx.close_path()
-    g = cairo.LinearGradient(-60, -130, 70, -40); g.add_color_stop_rgb(0, 1, 0.92, 0.45); g.add_color_stop_rgb(0.5, 0.95, 0.7, 0.15); g.add_color_stop_rgb(1, 0.6, 0.38, 0.05)
-    ctx.set_source(g); ctx.fill_preserve(); col((0.35, 0.2, 0.02)); ctx.set_line_width(3); ctx.stroke()
-    for gx_ in (-22, 16, 54): circle(gx_, -62, 8, (0.85, 0.05, 0.1), (0.35, 0.2, 0.02), 2)
+    ctx.close_path()
+    g = cairo.LinearGradient(-60, -190, 80, -40); g.add_color_stop_rgb(0, 1, 0.55, 0.3); g.add_color_stop_rgb(0.5, 0.9, 0.18, 0.08); g.add_color_stop_rgb(1, 0.5, 0.05, 0.03)
+    ctx.set_source(g); ctx.fill_preserve(); col(GL); ctx.set_line_width(3); ctx.stroke()
+    for (gx_, gy_) in ((16, -120), (-18, -100), (50, -100)):
+        ctx.new_path(); ctx.move_to(gx_, gy_ - 16); ctx.line_to(gx_ + 9, gy_); ctx.line_to(gx_, gy_ + 16); ctx.line_to(gx_ - 9, gy_); ctx.close_path(); col((1, 0.3, 0.3)); ctx.fill_preserve(); col(GL); ctx.set_line_width(2); ctx.stroke()
     ctx.restore()
-    rlimb([sh, r["en"], r["hn"]], [62, 50, 36], SK_RED, 2.5, SK_E); _claws(r["en"], r["hn"], SK_RED, 1.8)             # near arm
+    rlimb([sh, r["en"], r["hn"]], [58, 48, 36], ARM, 2.5, ARE); _claws(r["en"], r["hn"], ARM, 1.8)
+    for (a_, b_) in ((sh, r["en"]), (r["en"], r["hn"])): line([_lp(a_, b_, 0.3), _lp(a_, b_, 0.7)], 3, GL, 0.7)
     ctx.restore()
     HITPTS[who] = l_world(r, _lp(hip, neck, 0.65))
     hx, hy = l_world(r, head)
-    return (hx, hy - 200)
+    return (hx, hy - 260)
 
 def _claws(el, h, c, s):
     ang = math.atan2(h[1] - el[1], h[0] - el[0])
@@ -2788,45 +2801,71 @@ def _claws(el, h, c, s):
         ctx.new_path(); ctx.move_to(b_[0] - 5 * s, b_[1]); ctx.line_to(*tip); ctx.line_to(b_[0] + 5 * s, b_[1] + 4 * s); ctx.close_path(); col((0.15, 0.08, 0.05)); ctx.fill()
 
 def metanormal(who, tt):
-    """SCP-CN-2510 embodied: a calm faceless grey figure; its edges dissolve into horizontal static; grey ring behind."""
+    """ABSS / SCP-CN-2510 embodied (our design): half dark, half gold armoured figure, horned helm, yin-yang core,
+    orbiting rings with diamond nodes, long split cape."""
     r = l_rig(who, tt)
     if r["x"] < -900 or r["x"] > W + 900: return None
     hip, sh, shf, neck, head = r["hip"], r["sh"], r["shf"], r["neck"], r["head"]
     cw = l_world(r, _lp(hip, neck, 0.8)); sc = r["sc"]
     ap = track_at("appear_" + who, tt, 1.0)
+    DK, DK2, GD, GD2, LN = (0.1, 0.1, 0.2), (0.17, 0.17, 0.3), (0.98, 0.78, 0.32), (0.8, 0.55, 0.15), (1, 0.85, 0.45)
     ctx.push_group()
-    for k_ in range(3):                                                                              # slow grey rings
-        rr = (260 + 70 * k_) * sc
-        ctx.new_path(); ctx.arc(cw[0], cw[1] - 60 * sc, rr, 0, 2 * math.pi); col((0.85, 0.85, 0.85), 0.25 - 0.06 * k_); ctx.set_line_width(6 - k_ * 1.5); ctx.stroke()
-        a0 = tt * (0.4 + 0.2 * k_) * (1 if k_ % 2 else -1)
-        ctx.new_path(); ctx.arc(cw[0], cw[1] - 60 * sc, rr, a0, a0 + 0.9); col((1, 1, 1), 0.6); ctx.set_line_width(8 - 2 * k_); ctx.stroke()
-    g = cairo.RadialGradient(cw[0], cw[1], 20, cw[0], cw[1], 620 * sc); g.add_color_stop_rgba(0, 0.9, 0.9, 0.9, 0.35); g.add_color_stop_rgba(1, 0.6, 0.6, 0.6, 0)
-    ctx.new_path(); ctx.arc(cw[0], cw[1], 620 * sc, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
-    soft_shadow(r["x"], GROUND + 4, 120 * sc, 20 * sc, 0.35)
+    g = cairo.RadialGradient(cw[0], cw[1], 20, cw[0], cw[1], 640 * sc); g.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.3); g.add_color_stop_rgba(1, 0.4, 0.3, 0.6, 0)
+    ctx.new_path(); ctx.arc(cw[0], cw[1], 640 * sc, 0, 2 * math.pi); ctx.set_source(g); ctx.fill()
+    oc = (cw[0], cw[1] - 70 * sc)
+    for k_, (rx, ry, rot, spd) in enumerate(((330, 330, 0, 0.25), (420, 120, -0.25, -0.4), (380, 90, 0.5, 0.33))):   # orbiting rings
+        ctx.save(); ctx.translate(*oc); ctx.rotate(rot); ctx.scale(rx * sc, ry * sc)
+        ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col(LN, 0.75); ctx.set_line_width(3); ctx.stroke()
+        for n_ in range(6):
+            a_ = tt * spd + n_ * math.pi / 3; px = math.cos(a_) * rx * sc; py = math.sin(a_) * ry * sc
+            qx = oc[0] + px * math.cos(rot) - py * math.sin(rot); qy = oc[1] + px * math.sin(rot) + py * math.cos(rot)
+            ctx.new_path(); ctx.move_to(qx, qy - 13); ctx.line_to(qx + 8, qy); ctx.line_to(qx, qy + 13); ctx.line_to(qx - 8, qy); ctx.close_path(); col((1, 1, 1)); ctx.fill_preserve(); col(GD2); ctx.set_line_width(2); ctx.stroke()
+    soft_shadow(r["x"], GROUND + 4, 140 * sc, 22 * sc, 0.4)
     ctx.save(); ctx.translate(r["x"], GROUND + r["dy"]); ctx.scale(r["f"] * sc, sc); ctx.translate(0, -r["lift"])
-    LG, DG, EG = (0.82, 0.82, 0.83), (0.62, 0.62, 0.64), (0.35, 0.35, 0.37)
-    rlimb([shf, r["ef"], r["hf"]], [22, 16, 11], DG, 2, EG)
-    rlimb([(hip[0] - 6, hip[1]), r["kf"], r["ff"]], [30, 20, 12], DG, 2, EG)
-    rlimb([hip, r["kn"], r["fn"]], [32, 22, 13], LG, 2, EG)
     le = math.atan2(sh[0] - hip[0], -(sh[1] - hip[1])); ux, uy = math.cos(le), math.sin(le)
     def tp(t, w): return (hip[0] + (neck[0] - hip[0]) * t + ux * w, hip[1] + (neck[1] - hip[1]) * t + uy * w)
-    smooth_path([tp(0.0, -34), tp(0.5, -36), tp(0.95, -50), tp(1.02, 0), tp(0.95, 50), tp(0.5, 38), tp(0.0, 36)])
-    g = cairo.LinearGradient(*tp(0.5, -50), *tp(0.5, 50)); g.add_color_stop_rgb(0, *DG); g.add_color_stop_rgb(0.6, 0.95, 0.95, 0.95); g.add_color_stop_rgb(1, *LG)
-    ctx.set_source(g); ctx.fill_preserve(); col(EG); ctx.set_line_width(2); ctx.stroke()
-    rlimb([tp(0.95, 0), head], [20, 18], LG, 2, EG)
+    for sd, c_ in ((-1, DK), (1, GD2)):                                                                # split cape, angular folds
+        top = tp(0.95, sd * 40); pts = [top]
+        for k_ in range(5): pts.append((hip[0] + sd * (60 + k_ * 45) + 10 * math.sin(tt * 1.5 + k_), 40 - (k_ % 2) * 50))
+        pts.append((hip[0], 30))
+        ctx.new_path(); ctx.move_to(*pts[0])
+        for p_ in pts[1:]: ctx.line_to(*p_)
+        ctx.close_path(); col(c_); ctx.fill_preserve(); col(LN); ctx.set_line_width(2.5); ctx.stroke()
+        for k_ in range(4): line([top, (hip[0] + sd * (50 + k_ * 50), 20)], 1.6, LN, 0.6)
+    rlimb([shf, r["ef"], r["hf"]], [24, 18, 13], DK2, 2, LN)
+    rlimb([(hip[0] - 6, hip[1]), r["kf"], r["ff"]], [30, 22, 14], DK2, 2, LN)
+    rlimb([hip, r["kn"], r["fn"]], [32, 24, 15], GD, 2, GD2)
+    body = [tp(0.0, -40), tp(0.5, -40), tp(0.95, -66), tp(1.03, 0), tp(0.95, 66), tp(0.5, 42), tp(0.0, 42)]
+    smooth_path(body); a_, b_ = tp(0.5, -60), tp(0.5, 60)
+    g = cairo.LinearGradient(*a_, *b_); g.add_color_stop_rgb(0, *DK); g.add_color_stop_rgb(0.5, *DK2); g.add_color_stop_rgb(0.5, *GD2); g.add_color_stop_rgb(1, *GD)
+    ctx.set_source(g); ctx.fill_preserve(); col(LN); ctx.set_line_width(2.5); ctx.stroke()
+    for sd in (-1, 1):                                                                                 # pauldrons with crystals
+        pc = tp(0.97, sd * 62); ctx.new_path(); ctx.move_to(pc[0] - 36, pc[1] + 18); ctx.line_to(pc[0] - 20, pc[1] - 30); ctx.line_to(pc[0] + 34, pc[1] - 24); ctx.line_to(pc[0] + 40, pc[1] + 14); ctx.close_path()
+        col(DK if sd < 0 else GD); ctx.fill_preserve(); col(LN); ctx.set_line_width(2); ctx.stroke()
+        ctx.new_path(); ctx.move_to(pc[0], pc[1] - 16); ctx.line_to(pc[0] + 8, pc[1]); ctx.line_to(pc[0], pc[1] + 14); ctx.line_to(pc[0] - 8, pc[1]); ctx.close_path(); col((0.55, 0.95, 1)); ctx.fill()
+    yc = tp(0.68, 0); R_ = 34                                                                          # yin-yang core
+    ctx.save(); ctx.translate(*yc); ctx.rotate(tt * 0.8)
+    ctx.new_path(); ctx.arc(0, 0, R_ + 8, 0, 2 * math.pi); col(LN); ctx.fill()
+    ctx.new_path(); ctx.arc(0, 0, R_, 0, 2 * math.pi); col((0.97, 0.97, 0.95)); ctx.fill()
+    ctx.new_path(); ctx.arc(0, 0, R_, -math.pi / 2, math.pi / 2); ctx.arc(0, R_ / 2, R_ / 2, math.pi / 2, -math.pi / 2, ); ctx.arc_negative(0, -R_ / 2, R_ / 2, math.pi / 2, -math.pi / 2); ctx.close_path(); col((0.05, 0.05, 0.12)); ctx.fill()
+    circle(0, -R_ / 2, 6, (0.05, 0.05, 0.12)); circle(0, R_ / 2, 6, (0.97, 0.97, 0.95))
+    ctx.restore()
+    rlimb([tp(0.95, 0), head], [20, 18], DK2, 2, LN)
     ctx.save(); ctx.translate(*head); ctx.rotate(r["ha"])
-    ctx.new_path(); ctx.save(); ctx.scale(40, 52); ctx.arc(0.1, 0, 1, 0, 2 * math.pi); ctx.restore()            # faceless head
-    g = cairo.RadialGradient(10, -14, 2, 0, 0, 56); g.add_color_stop_rgb(0, 1, 1, 1); g.add_color_stop_rgb(1, *DG); ctx.set_source(g); ctx.fill_preserve(); col(EG); ctx.set_line_width(2); ctx.stroke()
+    for sd, c_ in ((-1, DK), (1, GD)):                                                                 # swept horns
+        ctx.new_path(); ctx.move_to(sd * 22, -36); ctx.line_to(sd * 70, -120); ctx.line_to(sd * 40, -30); ctx.close_path(); col(c_); ctx.fill_preserve(); col(LN); ctx.set_line_width(2); ctx.stroke()
+    ctx.save(); ctx.new_path(); ctx.save(); ctx.scale(40, 50); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); ctx.clip()
+    ctx.rectangle(-60, -60, 60, 120); col(DK); ctx.fill(); ctx.rectangle(0, -60, 60, 120); col(GD); ctx.fill(); ctx.restore()
+    ctx.new_path(); ctx.save(); ctx.scale(40, 50); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); col(LN); ctx.set_line_width(2.5); ctx.stroke()
+    for ex_ in (-17, 17):                                                                              # almond eyes with slit pupils
+        ctx.save(); ctx.translate(ex_, -2); ctx.new_path(); ctx.move_to(-13, 0); ctx.curve_to(-6, -9, 6, -9, 13, 0); ctx.curve_to(6, 9, -6, 9, -13, 0); ctx.close_path()
+        col((1, 1, 0.95)); ctx.fill(); ctx.save(); ctx.scale(0.35, 1); ctx.new_path(); ctx.arc(0, 0, 7, 0, 2 * math.pi); ctx.restore(); col((0.02, 0.02, 0.05)); ctx.fill(); ctx.restore()
+    for k_ in range(3): line([(-22 + k_ * 6, 14), (-22 + k_ * 6, 30)], 2, LN, 0.7)
     ctx.restore()
-    rlimb([sh, r["en"], r["hn"]], [24, 17, 12], LG, 2, EG); ellipse(r["hn"][0], r["hn"][1], 14, 12, LG, EG, 2)
+    rlimb([sh, r["en"], r["hn"]], [26, 19, 14], GD, 2, GD2); ellipse(r["hn"][0], r["hn"][1], 14, 12, GD, GD2, 2)
+    ctx.new_path(); ctx.move_to(*_lp(r["en"], r["hn"], 0.4)); ctx.line_to(*_lp(r["en"], r["hn"], 0.6)); col((1, 1, 1)); ctx.set_line_width(6); ctx.stroke()
     ctx.restore()
-    rnd = random.Random(int(tt * 20))                                                                # static: erase strips of the figure
-    ctx.set_operator(cairo.OPERATOR_DEST_OUT)
-    for i in range(14):
-        y_ = cw[1] + rnd.uniform(-560, 340) * sc
-        ctx.rectangle(r["x"] - 400 * sc + rnd.uniform(-60, 60), y_, rnd.uniform(200, 800) * sc, rnd.uniform(3, 12)); col((0, 0, 0), rnd.uniform(0.4, 1)); ctx.fill()
-    ctx.set_operator(cairo.OPERATOR_OVER)
     ctx.pop_group_to_source(); ctx.paint_with_alpha(ap)
     HITPTS[who] = l_world(r, _lp(hip, neck, 0.65))
     hx, hy = l_world(r, head)
-    return (hx, hy - 150)
+    return (hx, hy - 180)
