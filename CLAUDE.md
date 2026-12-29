@@ -90,7 +90,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - **"In this town..." format** (owner: popular on YouTube): the first line is "In this town, [unusual rule]..." over a wide
   shot, then the hero breaks the rule's pattern, a twist, a moral and a comeback line; ~40 s, our cartoon style.
   Done: `episodes/kc_town_palm.py` (your palm shows your future job — Leo's is blank; the mayor's was blank too).
-  Next ones need a NEW rule and twist (don't reuse palms/jobs).
+  Next ones need a NEW rule and twist (don't reuse palms/jobs). Done #2: `episodes/kc_town_friends.py` (a heart counter over
+  your head shows how many friends you have — Jake's 312 drops to 1, it counts who SHOWS UP; `("badge", who, "312", {})`).
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,

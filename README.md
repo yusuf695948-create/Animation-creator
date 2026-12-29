@@ -324,3 +324,12 @@ Tyler texts a joke about Mr. Grant's tie to the class chat (which Grant made); G
 Ryan counted the slices during the lesson ("see me after class"). The `sms:` insert now takes another sender:
 `"sms:@MR. GRANT;line|line"`. Cover: `episodes/thumb_r204_group_chat.py`.
 
+## In this town #2 — `episodes/kc_town_friends.py` (KIDS-CLUB, Dec 2026)
+A number over your head shows how many friends you have. Leo (0) gives Max his ice cream (1); Jake (312) drops his phone in
+the fountain, nobody helps, Leo gets it — Jake's number drops to 1 ("it counts who shows up"). New step
+`("badge", who, "312", {})` draws a heart counter over a head (latest value wins; `None` hides it). Cover: `thumb_town_friends.py`.
+
+## Room 204: AI essay — `episodes/r204_ai_essay.py` (channel 2, Dec 2026)
+Ryan's AI essay ("I flew to MARS") is read out loud; Mia's says the same; Grant had the same AI grade them (A+) — then F:
+"I don't trust it either." Cover: `episodes/thumb_r204_ai_essay.py`.
+

@@ -73,7 +73,7 @@ sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
 impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]; inserts = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
-faces = {}; torches = []; dashes = {}; tags = []   # realistic creatures: facing changes; POV flashlight keyframes
+faces = {}; torches = []; dashes = {}; tags = []; badges = {}   # realistic creatures: facing changes; POV flashlight keyframes
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
     t0_, d_, to_, p0_ = spins[row]; n_ = SLOT_N[row]
@@ -121,6 +121,8 @@ for kind, who, text, ex in SCRIPT:
         faces.setdefault(who, []).append((t, ex["f"]))
     elif kind == "tag":
         tags.append((t, who, text, ex.get("dur", 2.5)))
+    elif kind == "badge":                                  # persistent heart counter over a head ("badge", who, "312" or None, {})
+        badges.setdefault(who, []).append((t, text))
     elif kind == "torch":
         torches.append((t, ex.get("dur", 0.0), ex.get("x", 540), ex.get("y", 1200), ex.get("r", 320), not ex.get("off", False)))
     elif kind == "impact":
@@ -4140,6 +4142,21 @@ for fi in frame_list:
     if sc.startswith("snowsite"): snow_overlay(tt)
     if getattr(ep, "GRADE", False): cine_grade(tt, red=sc.endswith("breach"))
     if torches: torch_overlay(tt, zs, zx, zy)
+    for bw_, bl_ in badges.items():                       # heart counters (kid / teen heads)
+        cur_ = None; t0b = 0.0
+        for (bt_, bs_) in bl_:
+            if tt >= bt_: cur_, t0b = bs_, bt_
+        if cur_ is None or bw_ not in anchors or not anchors[bw_]: continue
+        ax_, ay_ = anchors[bw_]; pop_ = 1 + 0.35 * max(0.0, 1 - (tt - t0b) / 0.3)
+        sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 40 - zy) * zs + CY
+        red_ = cur_.strip() == "0"
+        ctx.save(); ctx.translate(sx_, sy_); ctx.scale(pop_ * max(0.7, min(1.3, zs)), pop_ * max(0.7, min(1.3, zs)))
+        w_ = text_w(cur_, 44) + 92; rrect(-w_ / 2, -36, w_, 72, 36); col((1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        hx0 = -w_ / 2 + 38
+        ctx.new_path(); ctx.move_to(hx0, 16); ctx.curve_to(hx0 - 30, -6, hx0 - 18, -30, hx0, -14); ctx.curve_to(hx0 + 18, -30, hx0 + 30, -6, hx0, 16); ctx.close_path()
+        col((0.6, 0.6, 0.65) if red_ else (0.95, 0.25, 0.35)); ctx.fill()
+        txt(cur_, hx0 + 30, 2, 44, (0.1, 0.1, 0.12), anchor="l")
+        ctx.restore()
     for (tg0, tgw, tgs, tgd) in tags:                     # "YOU" marker over a character
         if tg0 <= tt < tg0 + tgd and tgw in HEADPTS:
             hx_, hy_ = HEADPTS[tgw]; k_ = min(1.0, (tt - tg0) / 0.2, (tg0 + tgd - tt) / 0.2)
