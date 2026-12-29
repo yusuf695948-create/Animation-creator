@@ -103,6 +103,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   scene `blocktown`), never real Roblox characters/logos/the word "Roblox" in titles. Rule: your skin shows how rich you are;
   default-skin Leo turns out to OWN the game. Outfits swap with a glitch: `("outfit", who, "gold", {})`; coin badges "$1,000,000",
   crown badge "OWNER"; SFX `glitch`, `click`.
+  Done #4 (2D, after the owner rejected 3D): `episodes/kc_town_bell.py` — a golden bell rings over your head when you lie
+  (`("badge", who, "LIE", {})` + `SFX("liebell")`, auto-hides after 1.9 s); Leo's "I'm fine" rings loudest; twist: the most
+  common lie is "I'm fine". Don't reuse lies/bells next time.
   The owner then wanted the look of real Roblox "In this town" Shorts (recorded inside Roblox, 3D avatars in a town). We do NOT
   draw Roblox avatars/faces. Chosen workflow: **the owner records the footage in Roblox** (Brookhaven-type town game, friends
   as the cast) from our shot list (`shoot_plans/town_clothes.md`), and we edit: crop 9:16, Kokoro voices, BIGCAP captions,

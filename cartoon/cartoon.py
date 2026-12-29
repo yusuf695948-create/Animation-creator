@@ -1486,6 +1486,8 @@ for (st, kind) in sfx:
     if kind == "buzz":
         tt_ = np.arange(int(0.45 * SR)) / SR
         add(np.sign(np.sin(2 * np.pi * 110 * tt_)) * np.exp(-tt_ / 0.25) * 0.10, st)
+    if kind == "liebell":                  # big golden bell over a liar's head: DING-DONG
+        add(bell(784, 1.6, 0.7, 0.10), st); add(bell(587.3, 1.8, 0.8, 0.10), st + 0.28)
     if kind == "bell":
         add(bell(1318.5, 1.0, 0.35, 0.07), st); add(bell(1568, 1.0, 0.35, 0.06), st + 0.12)
     if kind == "schoolbell":                # electric school bell, ~2.2 s
@@ -4161,8 +4163,21 @@ for fi in frame_list:
         cur_ = None; t0b = 0.0
         for (bt_, bs_) in bl_:
             if tt >= bt_: cur_, t0b = bs_, bt_
-        if cur_ is None or bw_ not in anchors or not anchors[bw_]: continue
+        if cur_ is None or cur_ == "" or bw_ not in anchors or not anchors[bw_]: continue
         ax_, ay_ = BADGEPTS.get(bw_, anchors[bw_]); pop_ = 1 + 0.35 * max(0.0, 1 - (tt - t0b) / 0.3)
+        if cur_ == "LIE":                                 # golden bell swinging over a liar ("In this town" #4)
+            if tt - t0b > 1.9: continue
+            sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 90 - zy) * zs + CY; k_ = min(1.0, (tt - t0b) / 0.15, (1.9 - (tt - t0b)) / 0.25)
+            ctx.save(); ctx.translate(sx_, sy_ - 40); s_ = pop_ * max(0.75, min(1.3, zs)); ctx.scale(s_, s_)
+            ctx.rotate(math.sin((tt - t0b) * 14) * 0.45 * math.exp(-(tt - t0b) * 1.2))
+            ctx.new_path(); ctx.move_to(-14, -70); ctx.curve_to(-14, -88, 14, -88, 14, -70); col(OUTL, k_); ctx.set_line_width(7); ctx.stroke()
+            ctx.new_path(); ctx.move_to(-62, 40); ctx.curve_to(-50, 10, -48, -66, 0, -68); ctx.curve_to(48, -66, 50, 10, 62, 40); ctx.curve_to(30, 50, -30, 50, -62, 40); ctx.close_path()
+            g_ = cairo.LinearGradient(-60, 0, 60, 0); g_.add_color_stop_rgba(0, 0.85, 0.55, 0.1, k_); g_.add_color_stop_rgba(0.4, 1, 0.9, 0.45, k_); g_.add_color_stop_rgba(1, 0.8, 0.5, 0.08, k_)
+            ctx.set_source(g_); ctx.fill_preserve(); col(OUTL, k_); ctx.set_line_width(5); ctx.stroke()
+            circle(0, 50, 13, (0.7, 0.45, 0.08), OUTL, 4)
+            ctx.restore()
+            txt("LIE!", sx_ + 110 * s_, sy_ - 70, 60, (0.95, 0.15, 0.12), 10, (1, 1, 1), alpha=k_)
+            continue
         sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 40 - zy) * zs + CY
         red_ = cur_.strip() in ("0", "$0"); coin_ = cur_.startswith("$"); own_ = cur_ == "OWNER"
         if coin_: cur_ = cur_[1:]
