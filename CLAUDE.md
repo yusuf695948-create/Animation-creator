@@ -68,6 +68,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Owner asked "why do the two SCPs look alike?" — 106 had been the 096 `lanky` body recolored. **Every SCP needs its OWN
   body/silhouette**: 096 = `kind="lanky"` (tall, pale, very long arms), 106 = `kind="oldman"` (human height, hunched, hump,
   rotting dark skin, clawed hands, big bald head, grin), 682 = `kind="reptile"`, 001 = `kind="guardian"`.
+  SCP wheel format (owner asked "SCP with a wheel", Dec 2026): `episodes/kc_scp_wheel_682.py` — scene `wheel` (prize wheel,
+  `WHEEL = dict(label, segs, cards)`, tracks `wheel` (degrees; segment i is on top when angle ≡ 270 - i*360/n mod 360),
+  `reveal`, `revealidx`). Spin 1 = SCP-096 ("already lost to 682"), spin 2 = SCP-001, Gate Guardian beats adapted 682 with light.
 - **Folklore monster fights** (owner: "El Silbón, he's popular now", Dec 2026): `episodes/kc_silbon_chupa.py` — El Silbón vs
   the Chupacabra (both folklore, free to use), realistic 2D look like the SCP Shorts, scene `llanos` (Venezuelan plains at
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
@@ -100,7 +103,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   draw Roblox avatars/faces. Chosen workflow: **the owner records the footage in Roblox** (Brookhaven-type town game, friends
   as the cast) from our shot list (`shoot_plans/town_clothes.md`), and we edit: crop 9:16, Kokoro voices, BIGCAP captions,
   SFX, music, title, cover. A 3D fallback exists (`three_d/blocky.py` with `WORLD3D = "town"`, `episodes/kc_town_clothes3d.py`,
-  own blocky avatars, mansion with a gold gate; ~20 s/frame) — render paused, frames in `frames3d/` are not committed.
+  own blocky avatars, mansion with a gold gate; ~20 s/frame; owner said they didn't look like game avatars, so the cast
+  now uses `body="r6"` (flush blocks, small head, no separate hands) + `style="shaggy"` layered hair) — render paused, frames in `frames3d/` are not committed.
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
