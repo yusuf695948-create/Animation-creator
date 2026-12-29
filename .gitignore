@@ -13,3 +13,4 @@ leo_3d_test.png
 frames3d/
 *.mp4.*.png
 !brand/*.png
+voice_samples.m4a
