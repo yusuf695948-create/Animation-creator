@@ -8,7 +8,7 @@
 #         python3 cartoon/cartoon.py episodes/kc_town_clothes3d.py
 import os
 OUT = os.environ.get("EP_OUT", "kc_town_clothes3d.mp4")
-BG3D = "frames3d/kc_town_clothes3d"; WORLD3D = "town"; GATE_X = 2400; BIGCAP = True
+BG3D = "frames3d/kc_town_clothes3d_60"; WORLD3D = "town"; GATE_X = 2400; BIGCAP = True
 TITLE = ["IN THIS TOWN, YOUR CLOTHES", "show how RICH you are"]
 PART = ""; END_TITLE = "THE END"; NEXT = "FOLLOW FOR A NEW STORY"
 BG = "day"; ZOOM0 = (1.0, 520, 1250)
