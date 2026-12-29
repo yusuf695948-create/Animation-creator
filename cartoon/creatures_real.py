@@ -2478,7 +2478,7 @@ def _blk(x_, y_, w_, h_, c_, r_=7, lw=5):
     ctx.rectangle(x_, y_, w_ * 0.76, 7); col(tuple(min(1, v * 1.15) for v in c_)); ctx.fill()
     ctx.restore(); rrect(x_, y_, w_, h_, r_); col(OUTL); ctx.set_line_width(lw); ctx.stroke()
 
-def _wing(s_, flap, c_, edge):
+def _bwing(s_, flap, c_, edge):
     ctx.save(); ctx.scale(s_, 1); ctx.rotate(-flap)
     for k_, (L_, a_) in enumerate(((250, -0.95), (220, -0.55), (180, -0.15), (130, 0.25))):
         ctx.save(); ctx.rotate(a_)
@@ -2510,7 +2510,7 @@ def block(who, tt):
     if o.get("wings"):
         fl = math.sin(tt * 3.2) * 0.12
         for s_ in (-1, 1):
-            ctx.save(); ctx.translate(s_ * 30, ty - 110); ctx.scale(0.68, 0.68); _wing(s_, fl, o["wings"], o.get("wing_edge", (0.85, 0.65, 0.15))); ctx.restore()
+            ctx.save(); ctx.translate(s_ * 30, ty - 110); ctx.scale(0.68, 0.68); _bwing(s_, fl, o["wings"], o.get("wing_edge", (0.85, 0.65, 0.15))); ctx.restore()
     # legs
     for s_ in (-1, 1):
         a_ = math.sin(tt * 10 + (0 if s_ > 0 else math.pi)) * 0.28 if walking else (math.sin(tt * 9 + s_) * 0.2 if dance else 0)
@@ -2629,3 +2629,47 @@ def block(who, tt):
     top = GROUND + (ty - 140 - 52 - 60) * sc
     HEADPTS[who] = (x, GROUND + (ty - 192) * sc + 40); BADGEPTS[who] = (x, top + 30)
     return (x, top - 70)
+
+
+# ---------------------------------------------------------------- prize wheel (SCP "spin the wheel" Shorts)
+def draw_wheel(tt):
+    """Dark stage with a big prize wheel. ep.WHEEL = dict(label, segs=[(name, color)], cards=[cast keys]);
+    tracks: "wheel" (rotation, degrees), "reveal" (0..1 card pop-up), "revealidx" (segment index)."""
+    WH = ep.WHEEL; segs = WH["segs"]; n = len(segs)
+    g = cairo.RadialGradient(540, 1000, 50, 540, 1000, 1300); g.add_color_stop_rgb(0, 0.16, 0.07, 0.08); g.add_color_stop_rgb(1, 0.02, 0.02, 0.04)
+    ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
+    for k_ in range(2):                                                    # spotlights
+        sx_ = 140 if k_ == 0 else 940
+        ctx.new_path(); ctx.move_to(sx_ - 30, -100); ctx.line_to(sx_ + 30, -100); ctx.line_to(540 + (k_ * 2 - 1) * 380, 1500); ctx.line_to(540 + (k_ * 2 - 1) * 60, 1500); ctx.close_path()
+        col((1, 0.9, 0.7), 0.05); ctx.fill()
+    cx, cy, R = 540, 1010, 440
+    ang = track_at("wheel", tt, 0.0)
+    w_ = text_w(WH["label"], 62) + 90
+    rrect(540 - w_ / 2, 330, w_, 100, 16); col((0.04, 0.03, 0.05)); ctx.fill_preserve(); col((1, 0.3, 0.25)); ctx.set_line_width(6); ctx.stroke()
+    txt(WH["label"], 540, 381, 62, (1, 0.35, 0.3))
+    circle(cx + 10, cy + 16, R + 40, (0, 0, 0), a=0.5)
+    circle(cx, cy, R + 34, (0.2, 0.16, 0.12), (0.05, 0.04, 0.03), 6)
+    for i in range(n):
+        a0 = math.radians(ang + i * 360 / n - 180 / n); a1 = math.radians(ang + i * 360 / n + 180 / n)
+        ctx.new_path(); ctx.move_to(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.close_path()
+        c_ = segs[i][1]
+        g = cairo.RadialGradient(cx, cy, 40, cx, cy, R); g.add_color_stop_rgb(0, *[min(1, v * 1.3) for v in c_]); g.add_color_stop_rgb(1, *c_)
+        ctx.set_source(g); ctx.fill_preserve(); col((0.05, 0.04, 0.03)); ctx.set_line_width(5); ctx.stroke()
+        am = math.radians(ang + i * 360 / n)
+        ctx.save(); ctx.translate(cx + math.cos(am) * R * 0.62, cy + math.sin(am) * R * 0.62); ctx.rotate(am + math.pi / 2)
+        txt(segs[i][0], 0, 0, 50 if len(segs[i][0]) < 8 else 42, (1, 1, 1), 8, (0.05, 0.03, 0.03))
+        ctx.restore()
+    for k_ in range(24):                                                   # rim bulbs
+        a_ = math.radians(k_ * 15); on_ = (int(tt * 8) + k_) % 2 == 0
+        circle(cx + math.cos(a_) * (R + 18), cy + math.sin(a_) * (R + 18), 9, (1, 0.9, 0.5) if on_ else (0.4, 0.32, 0.2))
+    circle(cx, cy, 70, (0.12, 0.1, 0.08), (1, 0.75, 0.3), 8); txt("?", cx, cy + 4, 80, (1, 0.8, 0.35))
+    tick = math.sin(math.radians(ang * n / 360 * 360)) * 0.18                   # pointer flicks on every segment
+    ctx.save(); ctx.translate(cx, cy - R - 52); ctx.rotate(tick)
+    ctx.new_path(); ctx.move_to(-38, -30); ctx.line_to(38, -30); ctx.line_to(0, 62); ctx.close_path(); fill_stroke((1, 0.85, 0.3), (0.1, 0.06, 0.02), 6)
+    ctx.restore()
+    rv = track_at("reveal", tt, 0.0)
+    if rv > 0.01:
+        idx = int(round(track_at("revealidx", tt, 0.0)))
+        ctx.rectangle(-800, -800, W + 1600, H + 1600); col((0, 0, 0), 0.55 * rv); ctx.fill()
+        k_ = 1 - (1 - min(1, rv)) ** 3
+        slot_card(540, 1000, 1.45 * (0.6 + 0.4 * k_), WH["cards"][idx], segs[idx][0], segs[idx][1], True, rv > 0.95, tt)

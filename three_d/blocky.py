@@ -68,7 +68,13 @@ def build_char(who, spec):
     root = empty(f"{who}_root")
     hips = empty(f"{who}_hips", (0, 0, 1.0), root)
     parts = dict(root=root, hips=hips, legs={}, arms={})
+    R6 = s.get("body") == "r6"                     # game-avatar proportions: flush blocks, small head, no separate hands
     for side in (-1, 1):
+        if R6:
+            hp = empty(f"{who}_hip{side}", (side * 0.25, 0, 1.0), root)
+            box(f"{who}_leg{side}", (0, 0, -0.5), (0.5, 0.5, 1.0), pants, hp, bevel=0.03, rough=0.55)
+            box(f"{who}_shoe{side}", (0, -0.01, -0.93), (0.51, 0.52, 0.15), shoes, hp, bevel=0.03, rough=0.5)
+            parts["legs"][side] = hp; continue
         hp = empty(f"{who}_hip{side}", (side * 0.23, 0, 1.0), root)
         box(f"{who}_leg{side}", (0, 0, -0.47), (0.42, 0.44, 0.94), pants, hp)
         box(f"{who}_shoe{side}", (0, -0.06, -0.92), (0.46, 0.6, 0.2), shoes, hp, bevel=0.06)
@@ -80,7 +86,7 @@ def build_char(who, spec):
             box(f"{who}_swoosh{side}", (0.0, -0.37, -0.9), (0.28, 0.02, 0.06), s.get("shoe_stripe", (0.1, 0.1, 0.1)), hp, bevel=0)
         parts["legs"][side] = hp
     torso = empty(f"{who}_torso", (0, 0, 0), hips)
-    box(f"{who}_chest", (0, 0, 0.48), (1.0, 0.52, 0.96), shirt, torso, rough=s.get("shirt_rough", 0.85), metal=s.get("shirt_metal", 0.0))
+    box(f"{who}_chest", (0, 0, 0.5) if R6 else (0, 0, 0.48), (1.0, 0.5, 1.0) if R6 else (1.0, 0.52, 0.96), shirt, torso, bevel=0.03 if R6 else 0.05, rough=s.get("shirt_rough", 0.85), metal=s.get("shirt_metal", 0.0))
     if s.get("jacket_open"):
         box(f"{who}_tee", (0, -0.262, 0.48), (0.34, 0.02, 0.92), s["jacket_open"], torso, bevel=0, rough=0.9)
     if s.get("collar"): box(f"{who}_collar", (0, -0.262, 0.88), (0.36, 0.03, 0.14), s["collar"], torso, bevel=0, rough=0.6)
@@ -97,11 +103,20 @@ def build_char(who, spec):
         box(f"{who}_cord", (0, -0.265, 0.72), (0.04, 0.01, 0.4), (0.1, 0.1, 0.3), torso, bevel=0)
         box(f"{who}_whistle", (0, -0.29, 0.5), (0.12, 0.08, 0.1), (1, 0.85, 0.1), torso, bevel=0.02)
     for side in (-1, 1):
+        if R6:
+            sh = empty(f"{who}_sh{side}", (side * 0.75, 0, 0.95), torso)
+            sl = s.get("sleeve", shirt); full = s.get("long_sleeves", False)
+            box(f"{who}_arm{side}", (0, 0, -0.45), (0.5, 0.5, 1.0), sl if full else skin, sh, bevel=0.03, rough=0.55,
+                metal=s.get("shirt_metal", 0.0) if (full and "sleeve" not in s) else 0.0)
+            if not full: box(f"{who}_slv{side}", (0, 0, -0.12), (0.52, 0.52, 0.36), sl, sh, bevel=0.02, rough=s.get("shirt_rough", 0.6), metal=s.get("shirt_metal", 0.0) if "sleeve" not in s else 0.0)
+            parts["arms"][side] = sh; continue
         sh = empty(f"{who}_sh{side}", (side * 0.69, 0, 0.88), torso)
         box(f"{who}_arm{side}", (0, 0, -0.38), (0.38, 0.44, 0.84), s.get("sleeve", shirt), sh, rough=s.get("shirt_rough", 0.85), metal=s.get("shirt_metal", 0.0) if "sleeve" not in s else 0.0)
         box(f"{who}_hand{side}", (0, 0, -0.86), (0.36, 0.4, 0.22), skin, sh)
         parts["arms"][side] = sh
-    head = empty(f"{who}_head", (0, 0, 0.98), torso)
+    head = empty(f"{who}_head", (0, 0, 1.0 if R6 else 0.98), torso); head_rot = head
+    if R6:
+        head = empty(f"{who}_hs", (0, 0, 0.02), head_rot); head.scale = (0.68, 0.68, 0.68)
     box(f"{who}_skull", (0, 0, 0.44), (0.9, 0.84, 0.84), skin, head, bevel=0.2)
     blk = (0.04, 0.03, 0.04)
     eyes, glints, brows = {}, {}, {}
@@ -124,6 +139,21 @@ def build_char(who, spec):
         for i, (dx, dy, rz) in enumerate(((-0.3, -0.2, 0.4), (0, -0.25, 0), (0.3, -0.2, -0.4), (-0.15, 0.15, 0.2), (0.2, 0.15, -0.2))):
             sp = box(f"{who}_spike{i}", (dx, dy, 1.0), (0.22, 0.22, 0.3), hc, head, bevel=0.03)
             sp.rotation_euler = (0.3 * (1 if dy < 0 else -1), rz, 0.6)
+    elif style == "shaggy":                        # layered "mesh hair" look: chunky strands over the forehead and sides
+        box(f"{who}_hairbase", (0, 0.04, 0.84), (1.0, 0.96, 0.3), hc, head, bevel=0.1, rough=0.55)
+        rnd_ = random.Random(len(who) * 7)
+        for i in range(9):
+            ang = -1.25 + i * 2.5 / 8
+            st = box(f"{who}_strand{i}", (math.sin(ang) * 0.42, -math.cos(ang) * 0.42 + 0.02, 0.72 - abs(math.sin(ang)) * 0.12),
+                     (0.2, 0.12, 0.42 + rnd_.uniform(-0.06, 0.08)), hc, head, bevel=0.05, rough=0.55)
+            st.rotation_euler = (math.radians(-18 * math.cos(ang)), math.radians(14 * math.sin(ang)), -ang)
+        for side in (-1, 1):
+            sd = box(f"{who}_side{side}", (side * 0.5, 0.08, 0.52), (0.14, 0.8, 0.55), hc, head, bevel=0.05, rough=0.55)
+            sd.rotation_euler = (0, math.radians(-8 * side), 0)
+        box(f"{who}_hairback", (0, 0.45, 0.5), (0.98, 0.14, 0.78), hc, head, bevel=0.05, rough=0.55)
+        for i in range(3):
+            tf = box(f"{who}_tuft{i}", (-0.25 + i * 0.25, 0.05, 1.02), (0.22, 0.5, 0.18), hc, head, bevel=0.05, rough=0.55)
+            tf.rotation_euler = (math.radians(20), math.radians(-20 + i * 20), 0)
     elif style == "pigtails":
         box(f"{who}_hairtop", (0, 0.03, 0.84), (0.96, 0.92, 0.24), hc, head, bevel=0.08)
         box(f"{who}_bangs", (0, -0.42, 0.79), (0.9, 0.06, 0.16), hc, head, bevel=0.02)
@@ -149,7 +179,7 @@ def build_char(who, spec):
                        box(f"{who}_tr_base", (0, -0.85, 0.32), (0.44, 0.38, 0.12), (0.35, 0.2, 0.1), torso, bevel=0.02)]
     for objs in props.values():
         for o in objs: o.hide_render = True
-    parts.update(head=head, eyes=eyes, glints=glints, brows=brows, mouth=mouth, top=top, props=props,
+    parts.update(head=head_rot, eyes=eyes, glints=glints, brows=brows, mouth=mouth, top=top, props=props,
                  scale=s.get("scale", 1.0), lane=s.get("lane", 0.0))
     root.scale = (parts["scale"],) * 3
     return parts

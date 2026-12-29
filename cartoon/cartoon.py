@@ -2543,6 +2543,7 @@ def draw_bg(sc, tt):
     if sc == "falls": draw_falls(tt); return
     if sc == "river": draw_river(tt); return
     if sc == "blocktown": draw_blocktown(tt); return
+    if sc == "wheel": draw_wheel(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -4117,7 +4118,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)

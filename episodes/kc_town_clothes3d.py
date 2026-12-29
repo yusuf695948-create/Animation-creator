@@ -20,14 +20,16 @@ CAST = {"leo": c(150, "am_puck", 1.05, 1), "jake": c(620, "am_fenrir", 1.1, -1),
         "butler": c(-999, "bm_george", 1.0, -1), "ball": c(-999, "am_adam"), "gate": c(-999, "am_adam")}
 SKIN_D, SKIN_L = (0.42, 0.27, 0.17), (0.95, 0.68, 0.5)
 GOLD = (1.0, 0.74, 0.2)
+# game-avatar look (owner: "the characters don't look like a block game"): body="r6" = flush blocks, small head,
+# no separate hands; layered "shaggy" hair. Our own avatars, no real game faces/logos.
 CAST3D = {
-    "leo": dict(skin=SKIN_D, shirt=(0.56, 0.57, 0.6), pants=(0.22, 0.26, 0.36), shoes=(0.85, 0.85, 0.85), style="short", hair=(0.05, 0.04, 0.03), lane=0.0),
+    "leo": dict(skin=SKIN_D, shirt=(0.56, 0.57, 0.6), pants=(0.22, 0.26, 0.36), shoes=(0.85, 0.85, 0.85), style="shaggy", hair=(0.05, 0.04, 0.03), lane=0.0, body="r6"),
     "jake": dict(skin=SKIN_L, shirt=GOLD, shirt_metal=0.9, shirt_rough=0.3, jacket_open=(0.08, 0.08, 0.09), pants=(0.1, 0.1, 0.12),
-                 shoes=GOLD, shoe_stripe=(0.1, 0.1, 0.1), style="spiky", hair=(0.98, 0.84, 0.35), shades=True, chain=True, lane=0.3),
+                 shoes=GOLD, shoe_stripe=(0.1, 0.1, 0.1), style="shaggy", hair=(0.98, 0.84, 0.35), shades=True, chain=True, lane=0.3, body="r6", long_sleeves=True),
     "emma": dict(skin=SKIN_L, shirt=(1.0, 0.45, 0.72), pants=(0.98, 0.98, 0.98), shoes=(1.0, 0.35, 0.6), style="pigtails", hair=(0.45, 0.26, 0.12),
-                 bow=(1, 1, 1), shades=True, lane=0.0),
+                 bow=(1, 1, 1), shades=True, lane=0.0, body="r6"),
     "butler": dict(skin=(0.9, 0.66, 0.5), shirt=(0.08, 0.08, 0.1), collar=(1, 1, 1), bowtie=(0.05, 0.05, 0.05), pants=(0.08, 0.08, 0.1),
-                   shoes=(0.05, 0.05, 0.05), style="short", hair=(0.42, 0.42, 0.45), mustache=True, scale=1.15, lane=2.6, turn=0),
+                   shoes=(0.05, 0.05, 0.05), style="short", hair=(0.42, 0.42, 0.45), mustache=True, scale=1.15, lane=2.6, turn=0, body="r6", long_sleeves=True),
     "ball": dict(type="ball", rgb=GOLD, lane=0.3, lane_to=6.5),
 }
 
