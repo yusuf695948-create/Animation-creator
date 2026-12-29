@@ -228,8 +228,8 @@ def house(name, x, y, w, rgb, roof):
     box(f"{name}_d", (x + w / 2 - 1.0, y - 2.52, 1.05), (0.9, 0.06, 2.1), (0.45, 0.25, 0.15), bevel=0, rough=0.6)
 
 def build_town():
-    leo3d.setup_world((0.42, 0.62, 0.95), 3.4)
-    w = bpy.context.scene.world; bg = w.node_tree.nodes["Background"]; bg.inputs["Strength"].default_value = 0.55
+    leo3d.setup_world((0.42, 0.62, 0.95), 2.3)
+    w = bpy.context.scene.world; bg = w.node_tree.nodes["Background"]; bg.inputs["Strength"].default_value = 0.45
     for o in bpy.data.objects:
         if o.type == "LIGHT": o.data.angle = math.radians(3); o.rotation_euler = (math.radians(48), math.radians(12), math.radians(-35))
     gx = X3(tl.get("gate_x", 1560))
@@ -355,7 +355,7 @@ gates = build_town() if WORLD == "town" else []
 leo3d.setup_render(WID, WID * 16 // 9, SAMPLES, FPS3)
 if WORLD == "town":
     vs = bpy.context.scene.view_settings
-    for vt, lk in (("AgX", "AgX - Medium High Contrast"), ("AgX", "Medium High Contrast"), ("Filmic", "Medium High Contrast")):
+    for vt, lk in (("Standard", "Medium High Contrast"), ("Standard", "None")):
         try:
             vs.view_transform = vt; vs.look = lk; print("view", vt, lk); break
         except Exception: pass
