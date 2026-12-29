@@ -2392,3 +2392,240 @@ def photo096(tt):
     ctx.restore()
     txt("SCP-096", 0, 118, 30, (0.75, 0.12, 0.1))
     ctx.restore()
+
+
+# ---------------------------------------------------------------- blocky game world (our own avatars, 2D)
+def draw_blocktown(tt):
+    """A bright block-game town: blocky clouds, floating obstacle platforms, block buildings, a VIP club, a stud baseplate."""
+    ctx.rectangle(-900, -900, W + 1800, H + 1800)
+    g = cairo.LinearGradient(0, -300, 0, 1250); g.add_color_stop_rgb(0, 0.32, 0.62, 0.98); g.add_color_stop_rgb(1, 0.72, 0.88, 1.0)
+    ctx.set_source(g); ctx.fill()
+    def cube(x_, y_, w_, h_, c_, top=16, lw=4):
+        ctx.new_path(); ctx.move_to(x_, y_); ctx.line_to(x_ + top, y_ - top); ctx.line_to(x_ + w_ + top, y_ - top); ctx.line_to(x_ + w_, y_); ctx.close_path()
+        fill_stroke(tuple(min(1, v * 1.18) for v in c_), OUTL, lw)
+        ctx.new_path(); ctx.move_to(x_ + w_, y_); ctx.line_to(x_ + w_ + top, y_ - top); ctx.line_to(x_ + w_ + top, y_ + h_ - top); ctx.line_to(x_ + w_, y_ + h_); ctx.close_path()
+        fill_stroke(tuple(v * 0.72 for v in c_), OUTL, lw)
+        ctx.rectangle(x_, y_, w_, h_); fill_stroke(c_, OUTL, lw)
+    for (cx_, cy_, s_) in ((-200, 160, 1.2), (330, 90, 0.9), (820, 210, 1.1), (1250, 120, 1.0)):     # blocky clouds
+        cxx = (cx_ + tt * 12 * s_) % (W + 900) - 450
+        for (dx_, dy_, w_, h_) in ((0, 0, 220, 60), (40, -40, 120, 50), (150, -20, 110, 50)):
+            ctx.rectangle(cxx + dx_ * s_, cy_ + dy_ * s_, w_ * s_, h_ * s_); col((1, 1, 1), 0.95); ctx.fill()
+    # floating obstacle course in the sky
+    plats = ((-120, 760, (0.95, 0.3, 0.3)), (60, 650, (0.98, 0.75, 0.2)), (250, 560, (0.35, 0.8, 0.4)), (450, 470, (0.3, 0.6, 0.98)),
+             (650, 400, (0.75, 0.4, 0.95)), (860, 330, (0.98, 0.5, 0.75)), (1060, 260, (0.98, 0.85, 0.3)))
+    for i_, (px_, py_, c_) in enumerate(plats):
+        bob_ = math.sin(tt * 1.5 + i_) * 6
+        cube(px_, py_ + bob_, 120, 28, c_, 12, 3)
+    fx_, fy_ = 1080, 260 + math.sin(tt * 1.5 + 6) * 6                                        # finish flag
+    line([(fx_ + 60, fy_ - 12), (fx_ + 60, fy_ - 120)], 6, OUTL)
+    for r_ in range(3):
+        for c2 in range(4):
+            ctx.rectangle(fx_ + 63 + c2 * 16, fy_ - 120 + r_ * 16, 16, 16); col((0.1, 0.1, 0.1) if (r_ + c2) % 2 else (1, 1, 1)); ctx.fill()
+    HZ = 1240
+    # block buildings on the horizon
+    rnd = random.Random(7)
+    x_ = -420
+    while x_ < W + 400:
+        w_ = rnd.choice((150, 190, 230)); h_ = rnd.choice((160, 230, 300, 360))
+        c_ = rnd.choice(((0.9, 0.45, 0.35), (0.4, 0.62, 0.9), (0.95, 0.8, 0.4), (0.55, 0.8, 0.55), (0.8, 0.6, 0.9), (0.85, 0.85, 0.88)))
+        cube(x_, HZ - h_, w_, h_, c_, 20, 4)
+        for wy_ in range(int(HZ - h_ + 30), HZ - 60, 70):
+            for wx_ in range(int(x_ + 25), int(x_ + w_ - 40), 60):
+                ctx.rectangle(wx_, wy_, 34, 38); fill_stroke((0.75, 0.9, 1.0), OUTL, 3)
+        x_ += w_ + 40
+    # the VIP club (right)
+    vx_, vy_ = 700, HZ - 420
+    cube(vx_, vy_, 420, 420, (0.16, 0.12, 0.22), 24, 5)
+    rrect(vx_ + 70, vy_ + 40, 280, 100, 16); fill_stroke((0.98, 0.8, 0.2), OUTL, 5)
+    txt("VIP", vx_ + 210, vy_ + 92, 78, (0.25, 0.15, 0.05))
+    for k_ in range(9):
+        on_ = (int(tt * 6) + k_) % 3 == 0
+        circle(vx_ + 30 + k_ * 45, vy_ + 175, 9, (1, 0.9, 0.4) if on_ else (0.55, 0.45, 0.25))
+    ctx.rectangle(vx_ + 150, vy_ + 240, 120, 180); fill_stroke((0.45, 0.1, 0.18), OUTL, 5)
+    # baseplate
+    ctx.rectangle(-900, HZ, W + 1800, H + 900); g = cairo.LinearGradient(0, HZ, 0, H + 200); g.add_color_stop_rgb(0, 0.36, 0.72, 0.32); g.add_color_stop_rgb(1, 0.24, 0.58, 0.22)
+    ctx.set_source(g); ctx.fill()
+    line([(-900, HZ), (W + 900, HZ)], 6, OUTL)
+    vpx, vpy = CX, HZ - 500
+    for k_ in range(-14, 15):                                                                 # stud grid
+        bx_ = CX + k_ * 150
+        t0_ = (HZ - vpy) / (H + 400 - vpy)
+        line([(vpx + (bx_ - vpx) * t0_, HZ), (bx_, H + 400)], 3, (0.28, 0.6, 0.25))
+    yy_ = HZ + 30; st_ = 26
+    while yy_ < H + 400:
+        line([(-900, yy_), (W + 900, yy_)], 3, (0.28, 0.6, 0.25)); st_ *= 1.25; yy_ += st_
+    # spawn pad + velvet rope
+    ctx.save(); ctx.translate(250, GROUND + 60); ctx.scale(1, 0.25)
+    for k_ in range(8):
+        ctx.new_path(); ctx.move_to(0, 0); ctx.arc(0, 0, 210, k_ * math.pi / 4, (k_ + 1) * math.pi / 4); ctx.close_path(); col((0.95, 0.95, 0.97) if k_ % 2 else (0.3, 0.55, 0.95)); ctx.fill()
+    ctx.new_path(); ctx.arc(0, 0, 210, 0, 2 * math.pi); col(OUTL); ctx.set_line_width(20); ctx.stroke()
+    ctx.restore()
+    for px_ in (480, 640):
+        rrect(px_ - 10, GROUND - 170, 20, 170, 8); fill_stroke((0.98, 0.78, 0.2), OUTL, 4); circle(px_, GROUND - 178, 16, (0.98, 0.78, 0.2), OUTL, 4)
+    ctx.new_path(); ctx.move_to(480, GROUND - 150); ctx.curve_to(530, GROUND - 95, 590, GROUND - 95, 640, GROUND - 150)
+    col(OUTL); ctx.set_line_width(20); ctx.stroke_preserve(); col((0.8, 0.1, 0.2)); ctx.set_line_width(12); ctx.stroke()
+
+def _outfit_of(who, tt):
+    lk = CAST[who]["look"]; cur = lk.get("outfit", "default"); tc = -9; prev = cur
+    for (a_, v_) in outfits.get(who, []):
+        if tt >= a_: prev, cur, tc = cur, v_, a_
+    return lk["outfits"][cur], lk["outfits"][prev], tt - tc
+
+def _blk(x_, y_, w_, h_, c_, r_=7, lw=5):
+    rrect(x_, y_, w_, h_, r_); col(c_); ctx.fill()
+    ctx.save(); rrect(x_, y_, w_, h_, r_); ctx.clip()
+    ctx.rectangle(x_ + w_ * 0.76, y_, w_, h_); col(tuple(v * 0.8 for v in c_)); ctx.fill()
+    ctx.rectangle(x_, y_, w_ * 0.76, 7); col(tuple(min(1, v * 1.15) for v in c_)); ctx.fill()
+    ctx.restore(); rrect(x_, y_, w_, h_, r_); col(OUTL); ctx.set_line_width(lw); ctx.stroke()
+
+def _wing(s_, flap, c_, edge):
+    ctx.save(); ctx.scale(s_, 1); ctx.rotate(-flap)
+    for k_, (L_, a_) in enumerate(((250, -0.95), (220, -0.55), (180, -0.15), (130, 0.25))):
+        ctx.save(); ctx.rotate(a_)
+        ctx.new_path(); ctx.move_to(0, 0); ctx.curve_to(L_ * 0.35, -40, L_ * 0.85, -34, L_, 0); ctx.curve_to(L_ * 0.8, 26, L_ * 0.3, 26, 0, 0); ctx.close_path()
+        fill_stroke(c_ if k_ % 2 == 0 else tuple(v * 0.93 for v in c_), edge, 4); ctx.restore()
+    ctx.restore()
+
+def block(who, tt):
+    """Our own blocky game avatar (2D, front view). look: outfits={name: dict(skin, shirt, pants, shoes, hair, hair_style,
+    sleeves, armor, wings, shades, chain, logo)}, outfit=<start>. ("outfit", who, name, {}) swaps with a glitch.
+    Emotions: normal/happy, smug, point, laugh, shock, sad, annoyed, type (holo keyboard), wave, dance, joy."""
+    cfg = CAST[who]; lk = cfg["look"]
+    x, walking = char_x(who, tt)
+    if x < -400 or x > W + 400: return None
+    emo, since = emo_at(who, tt); f = walking or face_of(who, tt, cfg.get("facing", 1)); sc = lk.get("scale", 1.15)
+    o, oprev, dt_ = _outfit_of(who, tt)
+    gl = 0 <= dt_ < 0.75
+    if gl and int(dt_ / 0.07) % 2 == 0: o = oprev
+    rnd = random.Random(int(tt * 30) + hash(who) % 100)
+    jx = rnd.uniform(-14, 14) if gl else 0
+    dance = emo == "dance"
+    bob = abs(math.sin(tt * 10)) * 8 if walking else (abs(math.sin(tt * 9)) * 14 if dance else math.sin(tt * 2.2) * 2)
+    if emo == "laugh": bob = abs(math.sin(tt * 16)) * 7
+    sway = math.sin(tt * 5) * 14 if dance else 0
+    soft_shadow(x, GROUND + 4, 110 * sc, 16 * sc)
+    ctx.save(); ctx.translate(x + jx + sway, GROUND); ctx.scale(sc, sc)
+    skin, shirt, pants = o["skin"], o["shirt"], o["pants"]; sleeves = o.get("sleeves", shirt)
+    ty = -140 - bob                                                                     # hip line
+    if o.get("wings"):
+        fl = math.sin(tt * 3.2) * 0.12
+        for s_ in (-1, 1):
+            ctx.save(); ctx.translate(s_ * 30, ty - 110); ctx.scale(0.68, 0.68); _wing(s_, fl, o["wings"], o.get("wing_edge", (0.85, 0.65, 0.15))); ctx.restore()
+    # legs
+    for s_ in (-1, 1):
+        a_ = math.sin(tt * 10 + (0 if s_ > 0 else math.pi)) * 0.28 if walking else (math.sin(tt * 9 + s_) * 0.2 if dance else 0)
+        ctx.save(); ctx.translate(s_ * 27, ty); ctx.rotate(a_)
+        _blk(-26, 0, 52, 140 + bob * 0.0, pants); _blk(-28, 112, 56, 28, o.get("shoes", (0.2, 0.2, 0.22)), 6)
+        ctx.restore()
+    # arm angles (raise r: 0 = down, pi = up, outward); theta = -s*r
+    def arm_r(s_):
+        if walking: return 0.12 + math.sin(tt * 10 + (math.pi if s_ > 0 else 0)) * 0.3
+        if emo in ("wave",) and s_ == f: return 2.7 + math.sin(tt * 12) * 0.35
+        if emo == "point" and s_ == f: return 1.55
+        if emo in ("shock", "joy"): return 2.55 + (math.sin(tt * 14 + s_) * 0.12 if emo == "joy" else 0)
+        if emo == "type": return -0.55 + math.sin(tt * 22 + s_ * 2) * 0.06
+        if emo == "dance": return 1.3 + math.sin(tt * 8 + (0 if s_ > 0 else math.pi)) * 1.1
+        if emo == "laugh": return -0.3
+        if emo == "sad": return -0.08
+        if emo in ("smug", "annoyed"): return 0.35 if s_ != f else 0.15
+        if emo == "shrug": return 1.1
+        return 0.1
+    # torso
+    _blk(-56, ty - 140, 112, 142, shirt, 8)
+    if o.get("armor"):
+        gc_ = shirt; ctx.save(); rrect(-56, ty - 140, 112, 142, 8); ctx.clip()
+        for yy_ in (ty - 90, ty - 45): line([(-56, yy_), (56, yy_)], 4, tuple(v * 0.65 for v in gc_))
+        line([(0, ty - 140), (0, ty)], 4, tuple(v * 0.65 for v in gc_)); ctx.restore()
+        circle(0, ty - 100, 15, (0.3, 0.8, 1.0), OUTL, 4); circle(-5, ty - 105, 5, (0.9, 1, 1))
+        if (tt * 0.8) % 1 < 0.2: star(-30 + ((tt * 0.8) % 1) * 300, ty - 120, 10, (1, 1, 0.9))
+    if o.get("logo"):
+        txt(o["logo"], -6, ty - 82, 54, o.get("logo_col", (1, 1, 1)), 6, OUTL)
+    if o.get("chain"):
+        ctx.new_path(); ctx.move_to(-34, ty - 138); ctx.curve_to(-30, ty - 80, 30, ty - 80, 34, ty - 138); col((0.98, 0.8, 0.25)); ctx.set_line_width(7); ctx.stroke()
+        circle(0, ty - 88, 16, (0.98, 0.8, 0.25), OUTL, 4); txt("$", 0, ty - 88, 22, (0.5, 0.3, 0.05))
+    hands = {}
+    for s_ in (-1, 1):
+        r_ = arm_r(s_); th = -s_ * r_
+        ctx.save(); ctx.translate(s_ * 81, ty - 128); ctx.rotate(th)
+        _blk(-24, -12, 48, 120, sleeves); _blk(-24, 96, 48, 34, skin, 8)
+        if o.get("armor"): _blk(-30, -22, 60, 40, tuple(min(1, v * 1.1) for v in shirt), 10)
+        ctx.restore()
+        hands[s_] = (s_ * 81 - math.sin(th) * 115, ty - 128 + math.cos(th) * 115)
+    # head
+    hb = 6 if emo == "sad" else 0; tilt = -0.08 * f if emo == "laugh" else (0.06 * f if emo == "smug" else 0)
+    hx, hy = 0, ty - 140 - 52 + hb
+    rrect(-16, ty - 152, 32, 16, 4); fill_stroke(skin, OUTL, 4)
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(tilt)
+    _blk(-50, -50, 100, 96, skin, 20)
+    fx = f * 6
+    hs = o.get("hair_style"); hc = o.get("hair", (0.15, 0.1, 0.08))
+    if hs:
+        rrect(-54, -58, 108, 32, 12); fill_stroke(hc, OUTL, 5)
+        if hs == "spiky":
+            for k_ in range(4):
+                bx_ = -48 + k_ * 26
+                ctx.new_path(); ctx.move_to(bx_, -50); ctx.line_to(bx_ + 10 + f * 6, -86 - (k_ % 2) * 10); ctx.line_to(bx_ + 26, -50); ctx.close_path(); fill_stroke(hc, OUTL, 5)
+        if hs == "bob":
+            for s_ in (-1, 1): rrect(s_ * 50 - 12, -50, 24, 82, 8); fill_stroke(hc, OUTL, 5)
+            rrect(-54, -58, 108, 30, 12); col(hc); ctx.fill()
+        if hs == "short":
+            ctx.rectangle(-48, -30, 38, 10); col(hc); ctx.fill()
+    # face
+    blink = (tt + hash(who) % 7 * 0.37) % 3.4 < 0.12 and emo not in ("shock",)
+    ey = -8
+    if o.get("shades"):
+        for s_ in (-1, 1): rrect(fx + s_ * 21 - 17, ey - 12, 34, 24, 7); col((0.06, 0.06, 0.08)); ctx.fill()
+        line([(fx - 4, ey - 4), (fx + 4, ey - 4)], 4, (0.06, 0.06, 0.08))
+        line([(fx - 30, ey - 6), (fx - 22, ey - 10)], 3, (1, 1, 1), 0.7); line([(fx + 12, ey - 6), (fx + 20, ey - 10)], 3, (1, 1, 1), 0.7)
+    else:
+        for s_ in (-1, 1):
+            exx = fx + s_ * 20
+            if emo == "laugh" or emo == "joy" or dance:
+                arc_line(exx, ey + 4, 9, math.pi * 1.1, math.pi * 1.9, 5, OUTL)
+            elif blink:
+                line([(exx - 9, ey), (exx + 9, ey)], 5, OUTL)
+            else:
+                ry_ = 15 if emo == "shock" else 12
+                ellipse(exx, ey, 10, ry_, (1, 1, 1), OUTL, 3.5)
+                circle(exx + f * 3, ey + (3 if emo == "sad" else 1), 3.5 if emo == "shock" else 5.5, OUTL)
+                if emo == "sad": line([(exx - 10, ey - 10 + s_ * 0), (exx + 10, ey - 6)] if s_ > 0 else [(exx - 10, ey - 6), (exx + 10, ey - 10)], 4, skin)
+    bw = {"annoyed": 0.35, "smug": 0.15, "sad": -0.35, "shock": 0.0, "point": 0.2}.get(emo, 0.0)
+    by_ = ey - (24 if emo == "shock" else 19)
+    for s_ in (-1, 1):
+        exx = fx + s_ * 20
+        if not o.get("shades"):
+            inn_, out_ = (exx + 9, exx - 9) if s_ < 0 else (exx - 9, exx + 9)
+            line([(out_, by_ - bw * 8), (inn_, by_ + bw * 8)], 4.5, OUTL)
+    my = 24
+    if emo in ("laugh", "joy") or dance or (emo == "point" and int(tt * 6) % 2):
+        ctx.new_path(); ctx.move_to(fx - 16, my - 4); ctx.line_to(fx + 16, my - 4); ctx.curve_to(fx + 14, my + 16, fx - 14, my + 16, fx - 16, my - 4); ctx.close_path(); fill_stroke((0.55, 0.1, 0.15), OUTL, 3.5)
+        ellipse(fx, my + 8, 7, 4, (0.95, 0.45, 0.5))
+    elif emo == "shock":
+        ellipse(fx, my + 2, 8, 11, (0.45, 0.08, 0.12), OUTL, 3.5)
+    elif emo == "sad":
+        arc_line(fx, my + 12, 12, math.pi * 1.2, math.pi * 1.8, 4.5, OUTL)
+    elif emo == "annoyed":
+        line([(fx - 11, my + 2), (fx + 11, my + 2)], 4.5, OUTL)
+    elif emo == "smug":
+        ctx.new_path(); ctx.move_to(fx - 12, my); ctx.curve_to(fx - 2, my + 6, fx + 8, my + 4, fx + 14, my - 6); col(OUTL); ctx.set_line_width(4.5); ctx.stroke()
+    else:
+        arc_line(fx, my - 6, 13, math.pi * 0.2, math.pi * 0.8, 4.5, OUTL)
+    ctx.restore()
+    if emo == "type":                                                                   # holographic keyboard
+        ctx.save(); ctx.translate(0, ty - 25)
+        rrect(-120, -50, 240, 70, 10); col((0.35, 0.9, 1.0), 0.35); ctx.fill_preserve(); col((0.4, 0.95, 1.0), 0.9); ctx.set_line_width(4); ctx.stroke()
+        for r_ in range(2):
+            for c2 in range(7):
+                hit_ = rnd.random() < 0.15
+                rrect(-108 + c2 * 31, -40 + r_ * 30, 26, 22, 4); col((0.9, 1, 1) if hit_ else (0.5, 0.95, 1.0), 0.8); ctx.fill()
+        rrect(-90, -170, 180, 100, 10); col((0.2, 0.6, 0.9), 0.3); ctx.fill_preserve(); col((0.4, 0.95, 1.0), 0.9); ctx.set_line_width(4); ctx.stroke()
+        txt("> fix_server()", 0, -140, 22, (0.85, 1, 1)); txt("> skin.restore()", 0, -105, 22, (0.85, 1, 1))
+        ctx.restore()
+    ctx.restore()
+    if gl:                                                                              # glitch bars
+        for _ in range(5):
+            yy_ = GROUND + rnd.uniform(-420, -20) * sc; hh_ = rnd.uniform(8, 30)
+            ctx.rectangle(x - 140 * sc + rnd.uniform(-30, 30), yy_, 280 * sc, hh_); col(rnd.choice(((1, 0.1, 0.9), (0.1, 1, 1), (1, 1, 1))), 0.55); ctx.fill()
+    top = GROUND + (ty - 140 - 52 - 60) * sc
+    HEADPTS[who] = (x, GROUND + (ty - 192) * sc + 40); BADGEPTS[who] = (x, top + 30)
+    return (x, top - 70)

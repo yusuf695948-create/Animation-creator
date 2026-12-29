@@ -73,7 +73,7 @@ sfx = []; end_t = None; hope_t = None; CUTS = set()
 timers = []; clocks = []; stamps = []; focus = []; years = []; stats = []; tracks = {}; spins = {}; flashes = []
 impacts = []; hp_ev = {}; banners = []; fight_on = [(0, False)]; dusts = []; vign_on = []; povs = [(0, None)]; darks = [(0, False)]; inserts = []
 SLOT_ROWS = getattr(ep, "SLOT_ROWS", [])
-faces = {}; torches = []; dashes = {}; tags = []; badges = {}   # realistic creatures: facing changes; POV flashlight keyframes
+faces = {}; torches = []; dashes = {}; tags = []; badges = {}; outfits = {}; BADGEPTS = {}   # realistic creatures: facing changes; POV flashlight keyframes
 SLOT_N = {r["name"]: len(r["cards"]) for r in SLOT_ROWS}
 def spin_params(row):
     t0_, d_, to_, p0_ = spins[row]; n_ = SLOT_N[row]
@@ -121,6 +121,8 @@ for kind, who, text, ex in SCRIPT:
         faces.setdefault(who, []).append((t, ex["f"]))
     elif kind == "tag":
         tags.append((t, who, text, ex.get("dur", 2.5)))
+    elif kind == "outfit":                                 # blocky avatars: swap outfit with a glitch
+        outfits.setdefault(who, []).append((t, text))
     elif kind == "badge":                                  # persistent heart counter over a head ("badge", who, "312" or None, {})
         badges.setdefault(who, []).append((t, text))
     elif kind == "torch":
@@ -1474,6 +1476,12 @@ for (st, kind) in sfx:
         tt_ = np.arange(int(0.25 * SR)) / SR; add(np.sin(2 * np.pi * 880 * tt_) * np.exp(-tt_ / 0.15) * 0.15, st)
     if kind == "beep_go":
         tt_ = np.arange(int(0.6 * SR)) / SR; add(np.sin(2 * np.pi * 1320 * tt_) * np.exp(-tt_ / 0.3) * 0.18, st)
+    if kind == "glitch":                   # digital stutter (blocky game lag)
+        for k_ in range(9):
+            tt_ = np.arange(int(0.06 * SR)) / SR; fq_ = rng.choice([180, 330, 660, 990, 1500])
+            add(np.sign(np.sin(2 * np.pi * fq_ * tt_)) * 0.07 + rng.normal(0, 1, len(tt_)) * 0.03, st + k_ * 0.065)
+    if kind == "click":
+        tt_ = np.arange(int(0.05 * SR)) / SR; add(np.sin(2 * np.pi * 2400 * tt_) * np.exp(-tt_ / 0.008) * 0.25, st)
     if kind == "buzz":
         tt_ = np.arange(int(0.45 * SR)) / SR
         add(np.sign(np.sin(2 * np.pi * 110 * tt_)) * np.exp(-tt_ / 0.25) * 0.10, st)
@@ -2533,6 +2541,7 @@ def draw_bg(sc, tt):
     if sc == "peak": draw_peak(tt); return
     if sc == "falls": draw_falls(tt); return
     if sc == "river": draw_river(tt); return
+    if sc == "blocktown": draw_blocktown(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -4107,7 +4116,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -4132,7 +4141,7 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else block(who, tt) if kd == "block" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
@@ -4147,14 +4156,21 @@ for fi in frame_list:
         for (bt_, bs_) in bl_:
             if tt >= bt_: cur_, t0b = bs_, bt_
         if cur_ is None or bw_ not in anchors or not anchors[bw_]: continue
-        ax_, ay_ = anchors[bw_]; pop_ = 1 + 0.35 * max(0.0, 1 - (tt - t0b) / 0.3)
+        ax_, ay_ = BADGEPTS.get(bw_, anchors[bw_]); pop_ = 1 + 0.35 * max(0.0, 1 - (tt - t0b) / 0.3)
         sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 40 - zy) * zs + CY
-        red_ = cur_.strip() == "0"
+        red_ = cur_.strip() in ("0", "$0"); coin_ = cur_.startswith("$"); own_ = cur_ == "OWNER"
+        if coin_: cur_ = cur_[1:]
         ctx.save(); ctx.translate(sx_, sy_); ctx.scale(pop_ * max(0.7, min(1.3, zs)), pop_ * max(0.7, min(1.3, zs)))
-        w_ = text_w(cur_, 44) + 92; rrect(-w_ / 2, -36, w_, 72, 36); col((1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        w_ = text_w(cur_, 44) + 92; rrect(-w_ / 2, -36, w_, 72, 36); col((0.98, 0.8, 0.25) if own_ else (1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
         hx0 = -w_ / 2 + 38
-        ctx.new_path(); ctx.move_to(hx0, 16); ctx.curve_to(hx0 - 30, -6, hx0 - 18, -30, hx0, -14); ctx.curve_to(hx0 + 18, -30, hx0 + 30, -6, hx0, 16); ctx.close_path()
-        col((0.6, 0.6, 0.65) if red_ else (0.95, 0.25, 0.35)); ctx.fill()
+        if coin_:
+            circle(hx0, 0, 21, (0.6, 0.6, 0.65) if red_ else (0.98, 0.78, 0.2), OUTL, 4); txt("$", hx0, 1, 26, (0.35, 0.35, 0.4) if red_ else (0.55, 0.32, 0.05))
+        elif own_:
+            ctx.new_path(); ctx.move_to(hx0 - 22, 14); ctx.line_to(hx0 - 24, -16); ctx.line_to(hx0 - 10, -2); ctx.line_to(hx0, -22); ctx.line_to(hx0 + 10, -2); ctx.line_to(hx0 + 24, -16); ctx.line_to(hx0 + 22, 14); ctx.close_path()
+            fill_stroke((1, 0.95, 0.6), OUTL, 4)
+        else:
+            ctx.new_path(); ctx.move_to(hx0, 16); ctx.curve_to(hx0 - 30, -6, hx0 - 18, -30, hx0, -14); ctx.curve_to(hx0 + 18, -30, hx0 + 30, -6, hx0, 16); ctx.close_path()
+            col((0.6, 0.6, 0.65) if red_ else (0.95, 0.25, 0.35)); ctx.fill()
         txt(cur_, hx0 + 30, 2, 44, (0.1, 0.1, 0.12), anchor="l")
         ctx.restore()
     for (tg0, tgw, tgs, tgd) in tags:                     # "YOU" marker over a character

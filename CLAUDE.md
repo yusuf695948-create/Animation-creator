@@ -92,6 +92,10 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Done: `episodes/kc_town_palm.py` (your palm shows your future job — Leo's is blank; the mayor's was blank too).
   Next ones need a NEW rule and twist (don't reuse palms/jobs). Done #2: `episodes/kc_town_friends.py` (a heart counter over
   your head shows how many friends you have — Jake's 312 drops to 1, it counts who SHOWS UP; `("badge", who, "312", {})`).
+  Done #3 (owner asked for "Roblox characters"): `episodes/kc_town_skins.py` — OUR OWN blocky 2D avatars (`kind="block"`,
+  scene `blocktown`), never real Roblox characters/logos/the word "Roblox" in titles. Rule: your skin shows how rich you are;
+  default-skin Leo turns out to OWN the game. Outfits swap with a glitch: `("outfit", who, "gold", {})`; coin badges "$1,000,000",
+  crown badge "OWNER"; SFX `glitch`, `click`.
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,

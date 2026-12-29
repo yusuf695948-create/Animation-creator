@@ -333,3 +333,10 @@ the fountain, nobody helps, Leo gets it — Jake's number drops to 1 ("it counts
 Ryan's AI essay ("I flew to MARS") is read out loud; Mia's says the same; Grant had the same AI grade them (A+) — then F:
 "I don't trust it either." Cover: `episodes/thumb_r204_ai_essay.py`.
 
+## In this town #3 — `episodes/kc_town_skins.py` (KIDS-CLUB, block-game style, Dec 2026)
+Our own blocky 2D avatars: `kind="block"` (`block()` in `cartoon/creatures_real.py`; look `outfits={name: dict(skin, shirt,
+sleeves, pants, shoes, hair, hair_style short/spiky/bob, armor, wings, shades, chain, logo)}`, `outfit=` start). Emotions:
+normal, happy, smug, point, laugh, shock, sad, annoyed, wave, joy, dance, type (holo keyboard). `("outfit", who, name, {})`
+swaps the outfit with a glitch flicker. Scene `blocktown` (block clouds, floating obstacle course, block buildings, VIP club,
+stud baseplate, spawn pad, velvet rope). Badges: "$..." shows a coin, "OWNER" a gold crown pill. SFX `glitch`, `click`.
+
