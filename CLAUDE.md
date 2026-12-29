@@ -71,6 +71,10 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   SCP wheel format (owner asked "SCP with a wheel", Dec 2026): `episodes/kc_scp_wheel_682.py` — scene `wheel` (prize wheel,
   `WHEEL = dict(label, segs, cards)`, tracks `wheel` (degrees; segment i is on top when angle ≡ 270 - i*360/n mod 360),
   `reveal`, `revealidx`). Spin 1 = SCP-096 ("already lost to 682"), spin 2 = SCP-001, Gate Guardian beats adapted 682 with light.
+  Scarlet King vs SCP-CN-2510 (owner: "ABSS vs the Scarlet King"; ABSS = SCP-CN-2510 "Metanormalcy" by zhugan & Dr-wengwan,
+  a phenomenon, not a creature): `episodes/kc_scp_cn2510_scarlet.py` — kinds `scarlet` (red giant, golden crown, horns; SCP-001
+  Tufto's Proposal by Tufto) and `meta` (faceless grey static figure), scene `redrealm`, tracks `grey` (world desaturates),
+  `fade_<who>` (character greys out and crumbles), `appear_<who>`. 2510 wins: "a god is just another anomaly".
 - **Folklore monster fights** (owner: "El Silbón, he's popular now", Dec 2026): `episodes/kc_silbon_chupa.py` — El Silbón vs
   the Chupacabra (both folklore, free to use), realistic 2D look like the SCP Shorts, scene `llanos` (Venezuelan plains at
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and

@@ -2411,7 +2411,7 @@ def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
     else:                     # realistic creatures: card_fit = (scale, focus x, focus y) in world coordinates
         fs_, fx_, fy_ = CAST[who].get("card_fit", (0.95, 0, GROUND - 372))
         ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(fs_ * sc_, fs_ * sc_); ctx.translate(-fx_, -fy_)
-        {"lanky": lanky, "oldman": oldman, "silbon": silbon, "chupa": chupa, "wukong": warrior, "thor": warrior, "erlang": warrior, "hound": hound, "llorona": llorona, "cucuy": cucuy, "reptile": reptile, "guardian": guardian, "icon": scp_icon}[kd_](who, tt); ctx.restore()
+        {"lanky": lanky, "oldman": oldman, "silbon": silbon, "chupa": chupa, "wukong": warrior, "thor": warrior, "erlang": warrior, "hound": hound, "llorona": llorona, "cucuy": cucuy, "reptile": reptile, "guardian": guardian, "scarlet": scarlet, "meta": metanormal, "icon": scp_icon}[kd_](who, tt); ctx.restore()
     ctx.restore()
     pulse = 1 + (0.08 * math.sin(tt * 10) if landed else 0)
     rrect(x0, y0, cw, ch, 30 * sc_); col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width((9 if center else 4) * pulse); ctx.stroke()
@@ -2544,6 +2544,7 @@ def draw_bg(sc, tt):
     if sc == "river": draw_river(tt); return
     if sc == "blocktown": draw_blocktown(tt); return
     if sc == "wheel": draw_wheel(tt); return
+    if sc == "redrealm": draw_redrealm(tt); return
     if sc == "slots": draw_slots(tt); return
     if sc == "space": draw_space(tt); return
     if sc == "orbit": draw_orbit(tt); return
@@ -4118,7 +4119,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -4143,7 +4144,7 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else block(who, tt) if kd == "block" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else block(who, tt) if kd == "block" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else scarlet(who, tt) if kd == "scarlet" else metanormal(who, tt) if kd == "meta" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
@@ -4151,7 +4152,10 @@ for fi in frame_list:
     if mode_at(darks, tt): ctx.set_source_rgba(0.02, 0.02, 0.08, float(mode_at(darks, tt))); ctx.paint()
     pov_overlay(tt)
     if sc.startswith("snowsite"): snow_overlay(tt)
-    if getattr(ep, "GRADE", False): cine_grade(tt, red=sc.endswith("breach"))
+    gk_ = track_at("grey", tt, 0.0)
+    if gk_ > 0.001:                                       # SCP-CN-2510: the whole world loses its colour
+        ctx.set_operator(cairo.OPERATOR_HSL_SATURATION); ctx.set_source_rgba(0.5, 0.5, 0.5, min(1.0, gk_)); ctx.paint(); ctx.set_operator(cairo.OPERATOR_OVER)
+    if getattr(ep, "GRADE", False): cine_grade(tt, red=sc.endswith("breach") or sc == "redrealm")
     if torches: torch_overlay(tt, zs, zx, zy)
     for bw_, bl_ in badges.items():                       # heart counters (kid / teen heads)
         cur_ = None; t0b = 0.0
