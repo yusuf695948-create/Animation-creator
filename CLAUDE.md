@@ -96,6 +96,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   scene `blocktown`), never real Roblox characters/logos/the word "Roblox" in titles. Rule: your skin shows how rich you are;
   default-skin Leo turns out to OWN the game. Outfits swap with a glitch: `("outfit", who, "gold", {})`; coin badges "$1,000,000",
   crown badge "OWNER"; SFX `glitch`, `click`.
+  The owner then wanted the look of real Roblox "In this town" Shorts (recorded inside Roblox, 3D avatars in a town). We do NOT
+  draw Roblox avatars/faces. Chosen workflow: **the owner records the footage in Roblox** (Brookhaven-type town game, friends
+  as the cast) from our shot list (`shoot_plans/town_clothes.md`), and we edit: crop 9:16, Kokoro voices, BIGCAP captions,
+  SFX, music, title, cover. A 3D fallback exists (`three_d/blocky.py` with `WORLD3D = "town"`, `episodes/kc_town_clothes3d.py`,
+  own blocky avatars, mansion with a gold gate; ~20 s/frame) — render paused, frames in `frames3d/` are not committed.
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,

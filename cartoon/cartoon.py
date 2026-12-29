@@ -1260,7 +1260,8 @@ if "--export" in sys.argv:
                emos={k: sorted(v, key=lambda e: e[0]) for k, v in emos.items()}, props=props, zooms=zooms, scenes=scenes,
                moves=moves, focus=sorted(focus, key=lambda e: e[0]), sfx=sfx,
                cast={k: dict(x=v["x"], facing=v.get("facing", 1)) for k, v in CAST.items()},
-               cast3d=getattr(ep, "CAST3D", {}), finish_x=getattr(ep, "FINISH_X", 3450))
+               cast3d=getattr(ep, "CAST3D", {}), finish_x=getattr(ep, "FINISH_X", 3450), world=getattr(ep, "WORLD3D", "field"), faces={k: sorted(v) for k, v in faces.items()},
+               gate_x=getattr(ep, "GATE_X", 1560))
     json.dump(exp, open(sys.argv[sys.argv.index("--export") + 1], "w"))
     print("exported timeline"); sys.exit(0)
 

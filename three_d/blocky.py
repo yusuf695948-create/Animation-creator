@@ -25,18 +25,20 @@ def X3(x): return (x - 540) / U
 
 # ---------------------------------------------------------------- helpers
 _mats = {}
-def M(rgb, rough=0.7, emit=0.0):
-    key = (tuple(round(v, 3) for v in rgb), rough, emit)
-    if key not in _mats: _mats[key] = mat(f"m{len(_mats)}", rgb, rough=rough, emit=emit)
+def M(rgb, rough=0.7, emit=0.0, metal=0.0):
+    key = (tuple(round(v, 3) for v in rgb), rough, emit, metal)
+    if key not in _mats:
+        _mats[key] = mat(f"m{len(_mats)}", rgb, rough=rough, emit=emit)
+        if metal: _mats[key].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = metal
     return _mats[key]
 
-def box(name, loc, size, rgb, parent=None, bevel=0.05, rough=0.7, emit=0.0):
+def box(name, loc, size, rgb, parent=None, bevel=0.05, rough=0.7, emit=0.0, metal=0.0):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
     o = bpy.context.object; o.name = name; o.scale = size
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
         b = o.modifiers.new("bv", "BEVEL"); b.width = bevel; b.segments = 3; b.limit_method = "NONE"
-    o.data.materials.append(M(rgb, rough, emit))
+    o.data.materials.append(M(rgb, rough, emit, metal))
     for p in o.data.polygons: p.use_smooth = bevel > 0
     o.location = loc
     if parent: o.parent = parent
@@ -52,7 +54,15 @@ def text3d(body, loc, size, rgb, rot=(math.pi / 2, 0, 0)):
     return t
 
 # ---------------------------------------------------------------- character
+def build_ball(who, spec):
+    root = empty(f"{who}_root")
+    o = ball(f"{who}_ball", (0, 0, 0), (0.28, 0.28, 0.28), spec.get("rgb", (1, 0.75, 0.1)), root, rough=0.25)
+    o.data.materials[0] = M(spec.get("rgb", (1, 0.75, 0.1)), 0.25, 0.0, 1.0)
+    top = empty(f"{who}_top", (0, 0, 0.4), root)
+    return dict(root=root, top=top, ball=True, lane=spec.get("lane", 0.0), lane_to=spec.get("lane_to", 0.0), scale=1.0)
+
 def build_char(who, spec):
+    if spec.get("type") == "ball": return build_ball(who, spec)
     s = spec
     skin, shirt, pants, shoes = s["skin"], s["shirt"], s["pants"], s["shoes"]
     root = empty(f"{who}_root")
@@ -70,7 +80,17 @@ def build_char(who, spec):
             box(f"{who}_swoosh{side}", (0.0, -0.37, -0.9), (0.28, 0.02, 0.06), s.get("shoe_stripe", (0.1, 0.1, 0.1)), hp, bevel=0)
         parts["legs"][side] = hp
     torso = empty(f"{who}_torso", (0, 0, 0), hips)
-    box(f"{who}_chest", (0, 0, 0.48), (1.0, 0.52, 0.96), shirt, torso)
+    box(f"{who}_chest", (0, 0, 0.48), (1.0, 0.52, 0.96), shirt, torso, rough=s.get("shirt_rough", 0.85), metal=s.get("shirt_metal", 0.0))
+    if s.get("jacket_open"):
+        box(f"{who}_tee", (0, -0.262, 0.48), (0.34, 0.02, 0.92), s["jacket_open"], torso, bevel=0, rough=0.9)
+    if s.get("collar"): box(f"{who}_collar", (0, -0.262, 0.88), (0.36, 0.03, 0.14), s["collar"], torso, bevel=0, rough=0.6)
+    if s.get("bowtie"):
+        for sd in (-1, 1): box(f"{who}_bow{sd}", (sd * 0.08, -0.29, 0.84), (0.14, 0.04, 0.1), s["bowtie"], torso, bevel=0.02)
+    if s.get("chain"):
+        for k_ in range(9):
+            a_ = -1.1 + k_ * 2.2 / 8
+            box(f"{who}_ch{k_}", (math.sin(a_) * 0.26, -0.275, 0.92 - math.cos(a_) * 0.3 + 0.0), (0.06, 0.03, 0.06), (1, 0.78, 0.2), torso, bevel=0.01, rough=0.2, metal=1.0)
+        box(f"{who}_medal", (0, -0.29, 0.58), (0.2, 0.04, 0.2), (1, 0.78, 0.2), torso, bevel=0.04, rough=0.15, metal=1.0)
     if s.get("stripe"): box(f"{who}_stripe", (0, -0.27, 0.55), (1.01, 0.02, 0.16), s["stripe"], torso, bevel=0)
     if s.get("pocket"): box(f"{who}_pocket", (0, -0.27, 0.25), (0.55, 0.03, 0.25), s["pocket"], torso, bevel=0.02)
     if s.get("whistle"):
@@ -78,7 +98,7 @@ def build_char(who, spec):
         box(f"{who}_whistle", (0, -0.29, 0.5), (0.12, 0.08, 0.1), (1, 0.85, 0.1), torso, bevel=0.02)
     for side in (-1, 1):
         sh = empty(f"{who}_sh{side}", (side * 0.69, 0, 0.88), torso)
-        box(f"{who}_arm{side}", (0, 0, -0.38), (0.38, 0.44, 0.84), s.get("sleeve", shirt), sh)
+        box(f"{who}_arm{side}", (0, 0, -0.38), (0.38, 0.44, 0.84), s.get("sleeve", shirt), sh, rough=s.get("shirt_rough", 0.85), metal=s.get("shirt_metal", 0.0) if "sleeve" not in s else 0.0)
         box(f"{who}_hand{side}", (0, 0, -0.86), (0.36, 0.4, 0.22), skin, sh)
         parts["arms"][side] = sh
     head = empty(f"{who}_head", (0, 0, 0.98), torso)
@@ -89,7 +109,10 @@ def build_char(who, spec):
         eyes[side] = ball(f"{who}_eye{side}", (side * 0.18, -0.42, 0.5), (0.085, 0.03, 0.12), blk, head, rough=0.15)
         glints[side] = ball(f"{who}_gl{side}", (side * 0.18 - 0.03, -0.45, 0.55), (0.025, 0.01, 0.03), (1, 1, 1), head)
         brows[side] = box(f"{who}_brow{side}", (side * 0.18, -0.43, 0.7), (0.18, 0.03, 0.045), s.get("hair", blk), head, bevel=0)
-    mouth = ball(f"{who}_mouth", (0, -0.425, 0.25), (0.09, 0.02, 0.025), (0.3, 0.05, 0.07), head)
+    mouth = ball(f"{who}_mouth", (0, -0.425, 0.22), (0.09, 0.02, 0.025), (0.16, 0.03, 0.04), head)
+    if s.get("shades"):
+        for side in (-1, 1): box(f"{who}_lens{side}", (side * 0.19, -0.44, 0.52), (0.3, 0.04, 0.2), (0.02, 0.02, 0.03), head, bevel=0.03, rough=0.05)
+        box(f"{who}_bridge", (0, -0.44, 0.56), (0.12, 0.03, 0.04), (1, 0.78, 0.2), head, bevel=0, rough=0.2, metal=1.0)
     style = s.get("style", "short")
     hc = s.get("hair", (0.1, 0.07, 0.05))
     if style == "cap":
@@ -116,6 +139,8 @@ def build_char(who, spec):
     # props
     props = {}
     gold = (1, 0.75, 0.1)
+    props["ball"] = [ball(f"{who}_pball", (0, -0.05, -1.12), (0.28, 0.28, 0.28), gold, parts["arms"][1], rough=0.25)]
+    props["ball"][0].data.materials[0] = M(gold, 0.25, 0.0, 1.0)
     props["trophy"] = [box(f"{who}_tr_cup", (0, -0.85, 0.78), (0.56, 0.5, 0.48), gold, torso, bevel=0.12, rough=0.2, emit=0.15),
                        box(f"{who}_tr_rim", (0, -0.85, 1.03), (0.62, 0.56, 0.06), gold, torso, bevel=0.02, rough=0.2, emit=0.15),
                        box(f"{who}_tr_hl", (-0.36, -0.85, 0.8), (0.12, 0.1, 0.3), gold, torso, bevel=0.03, rough=0.2),
@@ -180,6 +205,99 @@ def build_world():
             box(f"cloud{x}{k}", (x + dx * s, y, z + dz * s), (w * s, 2, h * s), (1, 1, 1), bevel=0, emit=1.2)
     return crowd
 
+# ---------------------------------------------------------------- world: sunny suburban town street
+def prism_roof(name, loc, w, d, h, rgb):
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1, radius2=0, depth=1, location=loc, rotation=(0, 0, math.pi / 4))
+    o = bpy.context.object; o.name = name; o.scale = (w * 0.72, d * 0.72, h)
+    o.data.materials.append(M(rgb, 0.8)); return o
+
+def tree(name, x, y, h=3.2, s=1.0):
+    leo3d.cyl(f"{name}_t", (x, y, h / 2), 0.16 * s, h, M((0.38, 0.25, 0.15), 0.9), verts=12)
+    rnd = random.Random(hash(name) % 999)
+    for k in range(6):
+        ball(f"{name}_l{k}", (x + rnd.uniform(-0.7, 0.7) * s, y + rnd.uniform(-0.5, 0.5) * s, h + rnd.uniform(0.2, 1.3) * s),
+             (rnd.uniform(0.8, 1.15) * s,) * 3, rnd.choice(((0.18, 0.42, 0.15), (0.22, 0.48, 0.18), (0.15, 0.36, 0.12))), rough=0.9)
+
+def house(name, x, y, w, rgb, roof):
+    box(f"{name}_b", (x, y, 1.9), (w, 5, 3.8), rgb, bevel=0.03, rough=0.85)
+    prism_roof(f"{name}_r", (x, y, 4.6), w + 0.6, 5.6, 1.8, roof)
+    for k in range(int(w // 2.2)):
+        wx = x - w / 2 + 1.2 + k * 2.2
+        box(f"{name}_w{k}", (wx, y - 2.52, 2.6), (1.1, 0.06, 1.0), (0.55, 0.7, 0.8), bevel=0, rough=0.3, emit=0.25)
+        box(f"{name}_wf{k}", (wx, y - 2.53, 2.6), (1.25, 0.04, 1.15), (0.95, 0.95, 0.95), bevel=0, rough=0.6)
+    box(f"{name}_d", (x + w / 2 - 1.0, y - 2.52, 1.05), (0.9, 0.06, 2.1), (0.45, 0.25, 0.15), bevel=0, rough=0.6)
+
+def build_town():
+    leo3d.setup_world((0.42, 0.62, 0.95), 3.4)
+    w = bpy.context.scene.world; bg = w.node_tree.nodes["Background"]; bg.inputs["Strength"].default_value = 0.55
+    for o in bpy.data.objects:
+        if o.type == "LIGHT": o.data.angle = math.radians(3); o.rotation_euler = (math.radians(48), math.radians(12), math.radians(-35))
+    gx = X3(tl.get("gate_x", 1560))
+    box("road", (5, -6.5, -0.04), (220, 7, 0.08), (0.22, 0.22, 0.24), bevel=0, rough=0.95)
+    for k in range(-30, 40): box(f"dash{k}", (k * 3.0, -6.5, 0.005), (1.4, 0.15, 0.02), (0.95, 0.85, 0.3), bevel=0, rough=0.7)
+    box("curb", (5, -2.85, 0.05), (220, 0.3, 0.2), (0.7, 0.7, 0.68), bevel=0.02, rough=0.8)
+    box("walk", (5, -0.6, 0.02), (220, 4.2, 0.08), (0.6, 0.58, 0.55), bevel=0, rough=0.9)
+    for k in range(-60, 80): box(f"crack{k}", (k * 1.5, -0.6, 0.065), (0.03, 4.2, 0.01), (0.45, 0.44, 0.42), bevel=0)
+    box("grass", (5, 30, -0.03), (220, 56, 0.06), (0.3, 0.55, 0.22), bevel=0, rough=1.0)
+    box("grass_f", (5, -30, -0.06), (220, 40, 0.06), (0.3, 0.55, 0.22), bevel=0, rough=1.0)
+    # the big house behind a gold gate
+    box("mansion", (gx, 13, 3.4), (14, 8, 6.8), (0.9, 0.87, 0.8), bevel=0.05, rough=0.7)
+    box("m_roof", (gx, 13, 7.0), (15, 9, 0.5), (0.3, 0.3, 0.34), bevel=0.05)
+    box("m_top", (gx, 13, 8.2), (8, 6, 2.0), (0.96, 0.95, 0.92), bevel=0.05)
+    prism_roof("m_top_r", (gx, 13, 9.8), 8.6, 6.6, 1.4, (0.3, 0.3, 0.34))
+    for k in range(6): leo3d.cyl(f"col{k}", (gx - 5 + k * 2, 8.6, 3.0), 0.28, 6.0, M((1, 1, 1), 0.5), verts=20)
+    box("porch", (gx, 8.4, 6.2), (12, 1.6, 0.4), (0.96, 0.95, 0.92), bevel=0.03)
+    for i in range(6):
+        for j in range(2):
+            box(f"mw{i}{j}", (gx - 6.3 + i * 2.5, 8.97, 1.8 + j * 3.0), (1.2, 0.06, 1.8), (0.4, 0.55, 0.65), bevel=0, rough=0.05)
+    box("m_door", (gx, 8.97, 1.5), (1.8, 0.08, 3.0), (0.35, 0.18, 0.08), bevel=0.02)
+    box("path", (gx, 5.5, 0.01), (2.6, 7, 0.04), (0.85, 0.82, 0.75), bevel=0)
+    leo3d.cyl("fountain", (gx + 4.5, 6.0, 0.35), 1.4, 0.7, M((0.85, 0.85, 0.85), 0.6), verts=32)
+    leo3d.cyl("water", (gx + 4.5, 6.0, 0.66), 1.25, 0.05, M((0.35, 0.6, 0.8), 0.05), verts=32)
+    for sd in (-1, 1):
+        for k in range(5): ball(f"hedge{sd}{k}", (gx + sd * (3 + k * 1.6), 2.4, 0.7), (0.9, 0.7, 0.8), (0.18, 0.4, 0.15), rough=0.95)
+    # fence + gold gate
+    for k in range(-40, 60):
+        fxk = k * 0.5
+        if abs(fxk - gx) < 1.6: continue
+        box(f"bar{k}", (fxk, 1.6, 0.8), (0.07, 0.07, 1.6), (0.12, 0.12, 0.13), bevel=0, rough=0.3, metal=0.8)
+    box("rail", (5, 1.6, 1.55), (220, 0.08, 0.08), (0.12, 0.12, 0.13), bevel=0, rough=0.3, metal=0.8)
+    for sd in (-1, 1): box(f"gp{sd}", (gx + sd * 1.65, 1.6, 1.3), (0.4, 0.4, 2.6), (0.9, 0.88, 0.84), bevel=0.04)
+    gates = []
+    for sd in (-1, 1):
+        hinge = empty(f"hinge{sd}", (gx + sd * 1.45, 1.6, 0))
+        for k in range(6):
+            box(f"gb{sd}{k}", (-sd * (0.12 + k * 0.25), 0, 1.0), (0.06, 0.06, 2.0), (1, 0.76, 0.2), hinge, bevel=0, rough=0.2, metal=1.0)
+        box(f"gr{sd}", (-sd * 0.72, 0, 1.95), (1.45, 0.08, 0.1), (1, 0.76, 0.2), hinge, bevel=0, rough=0.2, metal=1.0)
+        box(f"gr2{sd}", (-sd * 0.72, 0, 0.3), (1.45, 0.08, 0.1), (1, 0.76, 0.2), hinge, bevel=0, rough=0.2, metal=1.0)
+        gates.append((hinge, sd))
+    # neighbour houses, trees, lamps, a parked car
+    rnd = random.Random(5)
+    hx = gx - 9
+    while hx > -40:
+        wd = rnd.choice((7, 8, 9)); house(f"h{int(hx)}", hx - wd / 2, 7.5, wd, rnd.choice(((0.9, 0.85, 0.72), (0.72, 0.82, 0.9), (0.95, 0.78, 0.7), (0.85, 0.9, 0.78))),
+                                          rnd.choice(((0.55, 0.25, 0.2), (0.3, 0.32, 0.38), (0.4, 0.3, 0.25))))
+        tree(f"tr{int(hx)}", hx - wd - 1.2, 4.0, 3.0, 0.9); hx -= wd + 3.5
+    hx = gx + 9
+    while hx < 50:
+        wd = rnd.choice((7, 8, 9)); house(f"h{int(hx)}", hx + wd / 2, 7.5, wd, rnd.choice(((0.9, 0.85, 0.72), (0.72, 0.82, 0.9), (0.95, 0.78, 0.7))), (0.55, 0.25, 0.2))
+        tree(f"tr{int(hx)}", hx + wd + 1.2, 4.0, 3.0, 0.9); hx += wd + 3.5
+    for k in range(-6, 9):
+        lx = k * 7.0 + 1.5
+        if -2.5 < lx < X3(tl.get("gate_x", 1560)) + 3: continue
+        leo3d.cyl(f"lamp{k}", (lx, -2.3, 2.0), 0.07, 4.0, M((0.15, 0.15, 0.16), 0.4), verts=10)
+        box(f"lh{k}", (lx, -2.0, 4.0), (0.3, 0.7, 0.18), (0.15, 0.15, 0.16), bevel=0.02)
+    car = empty("car", (X3(-200), -4.6, 0))
+    box("car_b", (0, 0, 0.6), (4.2, 1.8, 0.8), (0.75, 0.12, 0.12), car, bevel=0.12, rough=0.25, metal=0.4)
+    box("car_t", (-0.2, 0, 1.25), (2.3, 1.6, 0.6), (0.75, 0.12, 0.12), car, bevel=0.15, rough=0.25, metal=0.4)
+    box("car_w", (-0.2, -0.81, 1.25), (2.0, 0.02, 0.45), (0.2, 0.25, 0.3), car, bevel=0, rough=0.05)
+    for (dx, dy) in ((-1.3, -0.9), (1.3, -0.9), (-1.3, 0.9), (1.3, 0.9)):
+        leo3d.cyl(f"wh{dx}{dy}", (dx, dy, 0.35), 0.35, 0.3, M((0.06, 0.06, 0.06), 0.8), rot=(math.pi / 2, 0, 0), parent=car, verts=20)
+    for (x, y, z, s_) in ((-30, 90, 30, 1.6), (0, 100, 36, 2.0), (30, 90, 28, 1.4)):
+        for k, (dx, dz, r_) in enumerate(((0, 0, 4), (4, 1, 3), (-4, 0.5, 3.2))):
+            ball(f"cl{x}{k}", (x + dx * s_, y, z + dz * s_), (r_ * s_, 2, r_ * s_ * 0.6), (1, 1, 1), rough=1.0)
+    return gates
+
 # ---------------------------------------------------------------- timeline helpers
 def at(lst, t, default=None):
     v = default
@@ -223,14 +341,24 @@ POSE = {
     "mean": (25, 40, 6, 85, -14, 22, -6), "laugh": (25, 50, 25, 50, -18, 10, -8), "sorry": (6, 0, 15, 120, 10, -18, 4),
     "hold": (6, 0, 10, 75, 0, 0, 0), "determined": (10, 20, 10, 20, -2, 20, 2), "point": (6, 0, 6, 90, 0, 0, 0),
     "fallen": (60, 0, 60, 0, -20, -25, 0), "hurt": (8, 30, 8, 30, 14, -25, 10), "cheer": (150, 0, 150, 0, -8, 0, 0),
+    "smug": (6, 0, 6, 0, -12, 15, -3), "wave": (6, 0, 6, 0, -4, 0, 0), "throw": (6, 0, 20, 160, -6, 15, -6),
+    "bow": (6, 10, 6, 10, 20, 0, 32), "scared": (10, 40, 10, 40, 6, -25, 4),
 }
 
 def pose_vals(emo): return POSE.get(emo, POSE["normal"])
 
 # ---------------------------------------------------------------- build scene
 leo3d.reset()
-crowd = build_world()
+WORLD = tl.get("world", "field")
+crowd = build_world() if WORLD == "field" else []
+gates = build_town() if WORLD == "town" else []
 leo3d.setup_render(WID, WID * 16 // 9, SAMPLES, FPS3)
+if WORLD == "town":
+    vs = bpy.context.scene.view_settings
+    for vt, lk in (("AgX", "AgX - Medium High Contrast"), ("AgX", "Medium High Contrast"), ("Filmic", "Medium High Contrast")):
+        try:
+            vs.view_transform = vt; vs.look = lk; print("view", vt, lk); break
+        except Exception: pass
 sc = bpy.context.scene; sc.render.use_freestyle = False
 chars = {who: build_char(who, spec) for who, spec in tl["cast3d"].items()}
 bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = 34
@@ -257,11 +385,22 @@ for i in range(N + 1):
     cam_path.append((fx_s, s_, zy))
 
 def set_frame(t, i):
+    gemo = since(tl["emos"].get("gate", []), t)
+    for (hinge, sd) in gates:
+        k_ = min(1, max(0, (t - gemo[2]) / 1.2)) if gemo[0] == "open" else 0
+        k_ = k_ * k_ * (3 - 2 * k_); hinge.rotation_euler = (0, 0, -sd * math.radians(100) * k_)
     for who, p in chars.items():
         x, walking, speed = char_x(who, t)
         root = p["root"]
         if x <= -900:
             root.location = (0, 0, -60); continue
+        if p.get("ball"):
+            kk = 0.0; z = 1.3
+            for (a, b, x0, x1) in tl["moves"][who]:
+                if a <= t < b and b > a: kk = (t - a) / (b - a); z = 1.3 + math.sin(kk * math.pi) * 3.2 - kk * 1.0
+                elif t >= b and b > a: kk = 1.0; z = 0.28
+            root.location = (X3(x), p["lane"] + (p["lane_to"] - p["lane"]) * kk, z); root.rotation_euler = (t * 9, t * 4, 0)
+            continue
         emo, prev, t_emo = since(tl["emos"][who], t)
         emo = emo or "normal"; prev = prev or emo
         k = min(1, (t - t_emo) / 0.25)
@@ -273,7 +412,8 @@ def set_frame(t, i):
         run = walking != 0
         phase = t * (11 if speed > 250 else 6)
         swing = (45 if speed > 250 else 25) if run else 0
-        rz = math.radians(90 * walking) if run else math.radians(28 * facing if emo not in ("fallen",) else 90 * facing)
+        facing = at(tl.get("faces", {}).get(who, []), t, facing)
+        rz = math.radians(90 * walking) if run else math.radians((tl["cast3d"][who].get("turn", 28)) * facing if emo not in ("fallen",) else 90 * facing)
         root.rotation_euler = (math.radians(90) if emo == "fallen" else 0, 0, rz)
         bob = abs(math.sin(phase)) * (0.12 if speed > 250 else 0.05) if run else math.sin(t * 2.3 + len(who)) * 0.015
         root.location = (X3(x), p["lane"], (0.28 if emo == "fallen" else 0) + bob + jump_amt(who, t))
@@ -288,6 +428,7 @@ def set_frame(t, i):
             p["arms"][-1].rotation_euler = (math.radians(-lfw), math.radians(lsd + wave), 0)
             p["arms"][1].rotation_euler = (math.radians(-rfw), math.radians(-(rsd + wave) if rfw < 60 else -rsd), 0)
             if emo == "happy" and m > 0.1: p["arms"][1].rotation_euler = (0, math.radians(-150 - wave), 0)
+            if emo == "wave": p["arms"][1].rotation_euler = (0, math.radians(-150 - math.sin(t * 12) * 20), 0)
         p["hips"].location.z = 1.0
         p["hips"].rotation_euler = (math.radians(lean + (8 if run and speed > 250 else 0) + laugh), 0, 0)
         p["head"].rotation_euler = (math.radians(tilt + m * 5 * math.sin(t * 13)), 0, math.radians(math.sin(t * 0.8 + len(who)) * 5))
@@ -299,11 +440,13 @@ def set_frame(t, i):
             p["brows"][side].rotation_euler = (0, math.radians(brow * side), 0)
             p["brows"][side].location.z = 0.76 if big else 0.7
         open_ = m if m > 0.06 else (0.6 if emo == "shock" else 0.0)
-        p["mouth"].scale = (0.09 + 0.03 * open_, 0.02, 0.022 + 0.1 * open_)
+        p["mouth"].scale = (0.1 + 0.03 * open_, 0.02, 0.02 + 0.06 * open_)
         if emo in ("joy", "happy", "laugh", "mean", "cheer") and m < 0.06: p["mouth"].scale = (0.13, 0.02, 0.05)
         item = at(tl["props"].get(who, []), t, None)
         for name, objs in p["props"].items():
             for o in objs: o.hide_render = name != item
+        if item == "ball":
+            p["arms"][1].rotation_euler = (math.radians(-70), math.radians(-10), 0)
         if item == "trophy":
             p["arms"][1].rotation_euler = (math.radians(-62), math.radians(22), 0)
             p["arms"][-1].rotation_euler = (math.radians(-62), math.radians(-22), 0)
