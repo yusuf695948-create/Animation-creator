@@ -621,8 +621,8 @@ def draw_prop(item, x, y, tt):
             line([(0, -24), (bx_, by_ + 62)], 3, (0.4, 0.4, 0.45))
             ctx.save(); ctx.translate(bx_, by_); ctx.scale(1, 1.2); circle(0, 0, 52, c_, OUTL, 5); ctx.restore()
             circle(bx_ - 18, by_ - 24, 11, (1, 1, 1), a=0.6)
-    elif item == "bday_banner":
-        word = "HAPPY BIRTHDAY!"; w_ = 60; x0_ = -len(word) * w_ / 2
+    elif item == "bday_banner" or item.startswith("banner:"):
+        word = "HAPPY BIRTHDAY!" if item == "bday_banner" else item[7:]; w_ = 60; x0_ = -len(word) * w_ / 2
         ctx.new_path(); ctx.move_to(x0_ - 30, -10); ctx.curve_to(-200, 50, 200, 50, -x0_ + 30, -10); col(OUTL); ctx.set_line_width(4); ctx.stroke()
         for k_, ch in enumerate(word):
             if ch == " ": continue

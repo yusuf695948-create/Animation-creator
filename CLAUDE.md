@@ -112,6 +112,9 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   SFX, music, title, cover. A 3D fallback exists (`three_d/blocky.py` with `WORLD3D = "town"`, `episodes/kc_town_clothes3d.py`,
   own blocky avatars, mansion with a gold gate; ~20 s/frame; owner said they didn't look like game avatars, so the cast
   now uses `body="r6"` (flush blocks, small head, no separate hands) + `style="shaggy"` layered hair) — done (Dec 2026): 611 frames rendered, graded with an ffmpeg glow + contrast pass (raw frames in `frames3d/.../raw`), frames not committed. Owner said it "lags" (15 fps): fixed by ffmpeg minterpolate to 60 fps -> `frames3d/kc_town_clothes3d_60` (+ interpolated anchors.json, fps 60). Owner still said "не надо такой анимации, лагает" -> the 3D version is REJECTED; do not make 3D videos again (2D only, or the owner records in Roblox).
+- **Milestones:** 50 subscribers (Dec 2026) -> `episodes/kc_50_subs.py` (party cold open, "1 WEEK EARLIER" Leo almost quits,
+  counter climbs to 50, "comment your story idea" CTA). Prop `banner:<TEXT>` draws any party banner; `ROOM_XMAS = False` removes
+  the tree/stockings from `living_room`. Next milestone (100) needs a different story.
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
