@@ -115,6 +115,11 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - **Milestones:** 50 subscribers (Dec 2026) -> `episodes/kc_50_subs.py` (party cold open, "1 WEEK EARLIER" Leo almost quits,
   counter climbs to 50, "comment your story idea" CTA). Prop `banner:<TEXT>` draws any party banner; `ROOM_XMAS = False` removes
   the tree/stockings from `living_room`. Next milestone (100) needs a different story.
+- **New Year (Dec 31, 2026, no snow):** KIDS-CLUB `episodes/kc_ny_timer.py` (midnight timer over heads = how many days your
+  resolution lasts; Leo's "1 DAY" = he says sorry to Jake right away -> DONE). Engine: weather `"fireworks"` (bursts over
+  `street_night`, no snow), SFX `fireworks`, `cricket`; badges `"T:3 DAYS"` (clock pill, red when "0 ..."), `"DONE"` (green tick);
+  `BADGE_DY` lifts badges above party hats, `BADGE_DYS = {who: extra}` staggers neighbours. Room 204 `episodes/r204_resolutions.py`
+  (resolution box opened after a year; the unsigned note is Mr. Grant's "Survive Room 204"; he laughs — "That was a cough").
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,

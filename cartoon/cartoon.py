@@ -1486,6 +1486,17 @@ for (st, kind) in sfx:
     if kind == "buzz":
         tt_ = np.arange(int(0.45 * SR)) / SR
         add(np.sign(np.sin(2 * np.pi * 110 * tt_)) * np.exp(-tt_ / 0.25) * 0.10, st)
+    if kind == "fireworks":                # New Year: rising whistles, bangs and crackle, ~3 s
+        for k_, (t_, f_) in enumerate(((0.0, 900), (0.55, 1100), (1.1, 800), (1.6, 1000))):
+            tt_ = np.arange(int(0.45 * SR)) / SR; ph_ = 2 * np.pi * np.cumsum(f_ + 900 * tt_ / 0.45) / SR
+            add(np.sin(ph_) * np.minimum(1, tt_ / 0.05) * 0.035, st + t_)
+            tb_ = np.arange(int(0.6 * SR)) / SR; add(rng.normal(0, 1, len(tb_)) * np.exp(-tb_ / 0.09) * 0.16 + np.sin(2 * np.pi * 60 * tb_) * np.exp(-tb_ / 0.12) * 0.2, st + t_ + 0.45)
+            for c_ in range(14):
+                tc_ = np.arange(int(0.02 * SR)) / SR; add(rng.normal(0, 1, len(tc_)) * np.exp(-tc_ / 0.004) * 0.07, st + t_ + 0.6 + rng.uniform(0, 0.7))
+    if kind == "cricket":                  # awkward silence: chirp chirp
+        for k_ in range(3):
+            tt_ = np.arange(int(0.12 * SR)) / SR
+            add(np.sin(2 * np.pi * 4300 * tt_) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 40 * tt_))) * np.exp(-tt_ / 0.08) * 0.06, st + k_ * 0.38)
     if kind == "liebell":                  # big golden bell over a liar's head: DING-DONG
         add(bell(784, 1.6, 0.7, 0.10), st); add(bell(587.3, 1.8, 0.8, 0.10), st + 0.28)
     if kind == "bell":
@@ -2354,6 +2365,28 @@ def draw_library(tt):
     for i in range(-800, W + 800, 120): line([(i, 1380), (i - 50, H + 400)], 3, (0.26, 0.4, 0.32))
     line([(-800, 1380), (W + 800, 1380)], 10, (0.42, 0.26, 0.15))
 
+FW_COLS = ((1, 0.35, 0.4), (0.4, 0.75, 1), (1, 0.85, 0.3), (0.5, 1, 0.55), (0.9, 0.5, 1), (1, 0.6, 0.25))
+def draw_fireworks(tt):                    # New Year: bursts over the town (weather "fireworks")
+    for i in range(int(tt / 0.42) - 6, int(tt / 0.42) + 1):
+        if i < 0: continue
+        r_ = random.Random(i * 7919); t0 = i * 0.42 + r_.uniform(0, 0.2); a_ = tt - t0
+        if a_ < 0 or a_ > 2.3: continue
+        bx, by = r_.uniform(80, 1000), r_.uniform(250, 720); c_ = FW_COLS[r_.randrange(len(FW_COLS))]; n_ = r_.choice((18, 24, 30)); R = r_.uniform(150, 240)
+        if a_ < 0.4:                                      # rising rocket
+            k_ = a_ / 0.4; yy = 1250 - (1250 - by) * (1 - (1 - k_) ** 2)
+            line([(bx, yy), (bx, yy + 60)], 5, (1, 0.9, 0.7), a=0.8); circle(bx, yy, 6, (1, 1, 0.9))
+            continue
+        b_ = a_ - 0.4; k_ = 1 - math.exp(-b_ * 3.2); fade = max(0.0, 1 - b_ / 1.9)
+        if b_ < 0.25:
+            g_ = cairo.RadialGradient(bx, by, 5, bx, by, R * 1.4); g_.add_color_stop_rgba(0, c_[0], c_[1], c_[2], 0.35 * (1 - b_ / 0.25)); g_.add_color_stop_rgba(1, c_[0], c_[1], c_[2], 0)
+            ctx.set_source(g_); ctx.arc(bx, by, R * 1.4, 0, 2 * math.pi); ctx.fill()
+        for j in range(n_):
+            an = j / n_ * 2 * math.pi + i; rr = R * k_
+            px, py = bx + math.cos(an) * rr, by + math.sin(an) * rr + 60 * b_ * b_
+            qx, qy = bx + math.cos(an) * rr * 0.72, by + math.sin(an) * rr * 0.72 + 50 * b_ * b_
+            line([(qx, qy), (px, py)], 5, c_, a=fade * 0.8)
+            if (j + int(tt * 20)) % 3: circle(px, py, 5.5, (1, 1, 0.95), a=fade)
+
 def draw_street_night(tt):
     g = cairo.LinearGradient(0, 200, 0, 1250); g.add_color_stop_rgb(0, 0.03, 0.04, 0.1); g.add_color_stop_rgb(1, 0.1, 0.12, 0.22)
     ctx.rectangle(-800, -800, W + 1600, H + 1600); ctx.set_source(g); ctx.fill()
@@ -2361,6 +2394,7 @@ def draw_street_night(tt):
     circle(860, 560, 55, (0.95, 0.95, 0.85), a=0.9)
     g2 = cairo.RadialGradient(860, 560, 50, 860, 560, 200); g2.add_color_stop_rgba(0, 0.9, 0.9, 0.8, 0.25); g2.add_color_stop_rgba(1, 0.9, 0.9, 0.8, 0)
     ctx.set_source(g2); ctx.arc(860, 560, 200, 0, 2 * math.pi); ctx.fill()
+    if mode_at(weathers, tt) == "fireworks": draw_fireworks(tt)
     # houses (silhouettes with lit windows)
     rnd = random.Random(4)
     for i, hx in enumerate(range(-700, W + 700, 330)):
@@ -2632,7 +2666,7 @@ def draw_rain(tt):
         col((0.9, 0.95, 1.0), 0.6 * (1 - k_)); ctx.set_line_width(3); ctx.stroke()
 
 def draw_flakes(tt, night, mode="normal"):
-    if mode == "none": return
+    if mode in ("none", "fireworks"): return
     if mode == "blizzard":
         ctx.set_source_rgba(0.55, 0.62, 0.78, 0.35); ctx.paint()
         for k_ in range(4):
@@ -4178,13 +4212,22 @@ for fi in frame_list:
             ctx.restore()
             txt("LIE!", sx_ + 110 * s_, sy_ - 70, 60, (0.95, 0.15, 0.12), 10, (1, 1, 1), alpha=k_)
             continue
-        sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 40 - zy) * zs + CY
+        sx_, sy_ = (ax_ - zx) * zs + CX, (ay_ - 40 - getattr(ep, "BADGE_DY", 0) - getattr(ep, "BADGE_DYS", {}).get(bw_, 0) - zy) * zs + CY   # BADGE_DY: lift above party hats
         red_ = cur_.strip() in ("0", "$0"); coin_ = cur_.startswith("$"); own_ = cur_ == "OWNER"
+        clk_ = cur_.startswith("T:"); done_ = cur_ == "DONE"
+        if clk_: cur_ = cur_[2:]; red_ = cur_.startswith("0 ")
         if coin_: cur_ = cur_[1:]
         ctx.save(); ctx.translate(sx_, sy_); ctx.scale(pop_ * max(0.7, min(1.3, zs)), pop_ * max(0.7, min(1.3, zs)))
-        w_ = text_w(cur_, 44) + 92; rrect(-w_ / 2, -36, w_, 72, 36); col((0.98, 0.8, 0.25) if own_ else (1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
+        w_ = text_w(cur_, 44) + 92; rrect(-w_ / 2, -36, w_, 72, 36)
+        col((0.98, 0.8, 0.25) if own_ else (0.45, 0.85, 0.45) if done_ else (1, 0.82, 0.82) if (clk_ and red_) else (1, 1, 1)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(5); ctx.stroke()
         hx0 = -w_ / 2 + 38
-        if coin_:
+        if clk_:
+            circle(hx0, 0, 22, (1, 1, 1), OUTL, 4); line([(hx0, 0), (hx0, -14)], 4, OUTL); line([(hx0, 0), (hx0 + 10, 4)], 4, OUTL)
+            for q_ in range(12):
+                aq = q_ / 12 * 2 * math.pi; circle(hx0 + math.cos(aq) * 16, math.sin(aq) * 16, 1.6, OUTL)
+        elif done_:
+            line([(hx0 - 14, 0), (hx0 - 4, 12), (hx0 + 16, -14)], 8, (1, 1, 1))
+        elif coin_:
             circle(hx0, 0, 21, (0.6, 0.6, 0.65) if red_ else (0.98, 0.78, 0.2), OUTL, 4); txt("$", hx0, 1, 26, (0.35, 0.35, 0.4) if red_ else (0.55, 0.32, 0.05))
         elif own_:
             ctx.new_path(); ctx.move_to(hx0 - 22, 14); ctx.line_to(hx0 - 24, -16); ctx.line_to(hx0 - 10, -2); ctx.line_to(hx0, -22); ctx.line_to(hx0 + 10, -2); ctx.line_to(hx0 + 24, -16); ctx.line_to(hx0 + 22, 14); ctx.close_path()
