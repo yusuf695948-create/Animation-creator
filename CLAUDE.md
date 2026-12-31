@@ -75,6 +75,13 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   a phenomenon, not a creature): `episodes/kc_scp_cn2510_scarlet.py` — kinds `scarlet` (red armour, tall crown, ring of watching eyes; SCP-001
   Tufto's Proposal by Tufto) and `meta` = ABSS (half dark / half gold, yin-yang core, horns, rings — our own design, owner sent fan-art refs; never copy them; title uses the name "ABSS"), scene `redrealm`, tracks `grey` (world desaturates),
   `fade_<who>` (character greys out and crumbles), `appear_<who>`. 2510 wins: "a god is just another anomaly".
+  SCP-939 vs SCP-049 (Jan 2027): `episodes/kc_scp_939_049.py` — 939 lures a guard with a woman's voice, then speaks in HIS voice;
+  049 (Plague Doctor) dodges, ignores the fake "Doctor! Help me!" and kills it with one touch ("Another patient... cured"),
+  then wants to "examine" the guard; sting: a second 939 outside the locked door (packs). New bodies: `kind="doctor"` (robe
+  grown into the body, ceramic beak mask, brass-rimmed lenses, bag; emos point/reach/grab (touch glow)/dodge/bow/mean) and
+  `kind="mimic"` (four-legged, translucent red, ribs showing, eyeless long head, glowing fangs; emos speak/roar/lunge/swipe/hit/ko/dead).
+  Mimicked voices = offscreen cast members (`offscreen=True`, e.g. "v_guard" with the guard's voice). Credits: SCP-939 by Adam
+  Smascher and EchoFourDelta; SCP-049 by Gabriel Jade, rewritten by djkaktus & Gabriel Jade (+ door labels 106/682/096). Ask how it did.
 - **Folklore monster fights** (owner: "El Silbón, he's popular now", Dec 2026): `episodes/kc_silbon_chupa.py` — El Silbón vs
   the Chupacabra (both folklore, free to use), realistic 2D look like the SCP Shorts, scene `llanos` (Venezuelan plains at
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
@@ -120,6 +127,8 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   `street_night`, no snow), SFX `fireworks`, `cricket`; badges `"T:3 DAYS"` (clock pill, red when "0 ..."), `"DONE"` (green tick);
   `BADGE_DY` lifts badges above party hats, `BADGE_DYS = {who: extra}` staggers neighbours. Room 204 `episodes/r204_resolutions.py`
   (resolution box opened after a year; the unsigned note is Mr. Grant's "Survive Room 204"; he laughs — "That was a cough").
+  Room 204 #2 New Year: `episodes/r204_new_me.py` ("New year, new me": Ryan in a tie/glasses (`NEWRYAN` look) is perfect, refuses
+  pizza; Mom texts Mr. Grant — perfect until 3 PM = new phone; "He's perfect... at pretending"; `sms:@RYAN'S MOM;...` insert).
 - **Covers:** for every new video make a cover (`make_thumb.py`, 9:16 for Shorts, see README) and also append it as the
   last 0.1 s of the video (owner's trick, so it can be picked in the YouTube frame picker without anyone noticing).
 - **Invent NEW ideas yourself** (owner, Dec 2026): the owner watches the past videos — don't repeat earlier plots,
