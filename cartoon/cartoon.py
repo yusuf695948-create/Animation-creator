@@ -1419,6 +1419,12 @@ for (st, kind) in sfx:
         nz = np.convolve(rng.normal(0, 1, len(tt_)), np.ones(40) / 40, "same") * 4
         env = np.minimum(1, tt_ / 0.12) * np.minimum(1, (1.5 - tt_) / 0.5) * (0.75 + 0.25 * np.sin(tt_ * 2 * np.pi * 11))
         add(np.tanh((saw * 0.7 + nz) * 1.8) * env * 0.3, st)
+    if kind == "hooves":                   # a galloping horse coming closer (~2.6 s)
+        for k_ in range(18):
+            t0_ = k_ * 0.145 + (0.05 if k_ % 3 == 1 else 0.0); v_ = 0.25 + 0.75 * k_ / 17
+            tt_ = np.arange(int(0.09 * SR)) / SR
+            sig = (np.sin(2 * np.pi * (95 - 300 * tt_) * tt_) * 0.8 + rng.normal(0, 1, len(tt_)) * 0.35) * np.exp(-tt_ / 0.022)
+            add(sig * 0.5 * v_, st + t0_)
     if kind == "growl":
         tt_ = np.arange(int(1.0 * SR)) / SR
         add(np.sin(2 * np.pi * (55 + 25 * np.sin(tt_ * 9)) * tt_) * (0.5 + 0.5 * np.sin(tt_ * 23)) * np.exp(-tt_ / 0.6) * 0.35, st)
@@ -2510,7 +2516,7 @@ def slot_card(cx, cy, sc_, who, name, rc, center, landed, tt):
     else:                     # realistic creatures: card_fit = (scale, focus x, focus y) in world coordinates
         fs_, fx_, fy_ = CAST[who].get("card_fit", (0.95, 0, GROUND - 372))
         ctx.save(); ctx.translate(cx, cy - 30 * sc_); ctx.scale(fs_ * sc_, fs_ * sc_); ctx.translate(-fx_, -fy_)
-        {"lanky": lanky, "oldman": oldman, "doctor": doctor, "mimic": mimic, "silbon": silbon, "chupa": chupa, "wukong": warrior, "thor": warrior, "erlang": warrior, "hound": hound, "llorona": llorona, "cucuy": cucuy, "reptile": reptile, "guardian": guardian, "scarlet": scarlet, "meta": metanormal, "icon": scp_icon}[kd_](who, tt); ctx.restore()
+        {"lanky": lanky, "oldman": oldman, "doctor": doctor, "mimic": mimic, "silbon": silbon, "chupa": chupa, "wukong": warrior, "thor": warrior, "erlang": warrior, "hound": hound, "llorona": llorona, "cucuy": cucuy, "reptile": reptile, "guardian": guardian, "scarlet": scarlet, "meta": metanormal, "icon": scp_icon, "knight": knight, "horseman": horseman}[kd_](who, tt); ctx.restore()
     ctx.restore()
     pulse = 1 + (0.08 * math.sin(tt * 10) if landed else 0)
     rrect(x0, y0, cw, ch, 30 * sc_); col(rc if center else (0.35, 0.35, 0.45)); ctx.set_line_width((9 if center else 4) * pulse); ctx.stroke()
@@ -2642,6 +2648,7 @@ def draw_bg(sc, tt):
     if sc == "peak": draw_peak(tt); return
     if sc == "falls": draw_falls(tt); return
     if sc == "river": draw_river(tt); return
+    if sc == "hollow": draw_hollow(tt); return
     if sc == "blocktown": draw_blocktown(tt); return
     if sc == "wheel": draw_wheel(tt); return
     if sc == "redrealm": draw_redrealm(tt); return
@@ -4219,7 +4226,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard", "hollow")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
@@ -4244,7 +4251,7 @@ for fi in frame_list:
         for who in sorted(CAST, key=lambda k: (2 if CAST[k].get("front") else int(CAST[k]["kind"] not in ("snowman", "object")), CAST[k]["kind"] == "dog", CAST[k].get("z", -CAST[k].get("look", {}).get("lift", 0)))):
             if CAST[who].get("card"): continue
             kd = CAST[who]["kind"]
-            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else block(who, tt) if kd == "block" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else scarlet(who, tt) if kd == "scarlet" else metanormal(who, tt) if kd == "meta" else doctor(who, tt) if kd == "doctor" else mimic(who, tt) if kd == "mimic" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
+            anchors[who] = snowman(who, tt) if kd == "snowman" else cdog(who, tt) if kd == "dog" else beast(who, tt) if kd == "beast" else lanky(who, tt) if kd == "lanky" else oldman(who, tt) if kd == "oldman" else silbon(who, tt) if kd == "silbon" else warrior(who, tt) if kd in ("wukong", "thor", "erlang") else hound(who, tt) if kd == "hound" else block(who, tt) if kd == "block" else llorona(who, tt) if kd == "llorona" else cucuy(who, tt) if kd == "cucuy" else chupa(who, tt) if kd == "chupa" else reptile(who, tt) if kd == "reptile" else guardian(who, tt) if kd == "guardian" else scarlet(who, tt) if kd == "scarlet" else metanormal(who, tt) if kd == "meta" else doctor(who, tt) if kd == "doctor" else mimic(who, tt) if kd == "mimic" else knight(who, tt) if kd == "knight" else horseman(who, tt) if kd == "horseman" else human(who, tt) if kd == "human" else scp_icon(who, tt) if kd == "icon" else obj(who, tt) if kd == "object" else teen(who, tt) if kd == "teen" else toon(who, tt) if kd == "toon" else kid(who, tt)
     if not BG3D: ctx.restore()
     if not BG3D and sc not in INDOOR and not sc.startswith("globe_view") and not sc.startswith("island"): draw_flakes(tt, sc == "night", mode_at(weathers, tt))
     if mode_at(weathers, tt) == "rain": draw_rain(tt)
@@ -4339,10 +4346,10 @@ for fi in frame_list:
         if ln["kind"] == "choice" and ln["t0"] - 0.06 <= tt < ln["t1"] + 0.3: choice_card(ln, tt)
     for (it_, iw_, itx_, ib_) in impacts:
         if getattr(ep, "IMPACT_STYLE", "") == "real":
-            idur_ = 1.1 if itx_ == "pillar" else 0.4
+            idur_ = 1.1 if itx_ in ("pillar", "lightpillar") else 0.4
             if 0 <= tt - it_ < idur_ and iw_ in HITPTS:
                 hx_, hy_ = HITPTS[iw_]
-                fx_ = itx_ if itx_ in ("fire", "goo", "spark", "pillar") else CAST[iw_].get("look", {}).get("fx")
+                fx_ = itx_ if itx_ in ("fire", "goo", "spark", "pillar", "lightpillar") else CAST[iw_].get("look", {}).get("fx")
                 draw_real_impact((hx_ - zx) * zs + CX, (hy_ - zy) * zs + CY, (tt - it_) / idur_, ib_, CAST[iw_].get("look", {}).get("armor", False), int(it_ * 100), fx_)
                 if tt - it_ < 0.05: ctx.set_source_rgba(1, 1, 1, 0.22); ctx.paint()
             continue

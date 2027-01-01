@@ -82,6 +82,15 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   `kind="mimic"` (four-legged, translucent red, ribs showing, eyeless long head, glowing fangs; emos speak/roar/lunge/swipe/hit/ko/dead).
   Mimicked voices = offscreen cast members (`offscreen=True`, e.g. "v_guard" with the guard's voice). Credits: SCP-939 by Adam
   Smascher and EchoFourDelta; SCP-049 by Gabriel Jade, rewritten by djkaktus & Gabriel Jade (+ door labels 106/682/096). Ask how it did.
+- **"Who protects YOU" legend fight** (owner, Jan 2027: "a fight where someone protects me"): `episodes/kc_rescue_arthur.py` —
+  reels HUNTING YOU (Headless Horseman / Chupacabra / La Llorona / El Cucuy) + PROTECTS YOU (King Arthur / Thor / Beowulf);
+  YOU = teen in a hoodie (`kind="human"`, `outfit="hoodie"`, `fog=False`, "YOU" tag) in Sleepy Hollow (scene `hollow`: autumn
+  night, harvest moon, covered bridge, fog, pumpkins, falling leaves — no snow). New bodies: `kind="knight"` (plate armour,
+  blue tabard with 3 gold crowns, red cape, crown, glowing Excalibur, two-handed grip; look `helmet/fur/crowns/tabard/cape`
+  for Beowulf) and `kind="horseman"` (no head — smoke/embers from the collar, tattered coat, saber, flaming jack-o'-lantern;
+  tracks `hold_<who>`, thrown pumpkin `pk_on/pk_x/pk_y`, `pk_burst`, `fade_<who>` = dissolves into embers + crows). Both use
+  the guardian fight poses (+ `throw`, `present`, `fall`). Impact fx `lightpillar`; SFX `hooves`. No banners. Arthur wins.
+  Ask how it did before the next fight (and who should win next).
 - **Folklore monster fights** (owner: "El Silbón, he's popular now", Dec 2026): `episodes/kc_silbon_chupa.py` — El Silbón vs
   the Chupacabra (both folklore, free to use), realistic 2D look like the SCP Shorts, scene `llanos` (Venezuelan plains at
   night), own bodies `kind="silbon"` (hat, rags, sack of bones; tracks "grow", "ghost", "sack", "sackhead") and
