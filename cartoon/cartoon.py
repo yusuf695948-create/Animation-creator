@@ -1497,6 +1497,16 @@ for (st, kind) in sfx:
         for k_ in range(3):
             tt_ = np.arange(int(0.12 * SR)) / SR
             add(np.sin(2 * np.pi * 4300 * tt_) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 40 * tt_))) * np.exp(-tt_ / 0.08) * 0.06, st + k_ * 0.38)
+    if kind == "bark":                     # small dog: woof woof
+        for k_ in range(2):
+            tt_ = np.arange(int(0.16 * SR)) / SR; f_ = 620 - 900 * tt_
+            sig = (np.sign(np.sin(2 * np.pi * np.cumsum(f_) / SR)) * 0.5 + rng.normal(0, 1, len(tt_)) * 0.5) * np.exp(-tt_ / 0.05) * np.minimum(1, tt_ / 0.01)
+            add(sig * 0.12, st + k_ * 0.24)
+    if kind in ("shrink", "grow"):         # cartoon slide whistle down / up, ~0.7 s
+        tt_ = np.arange(int(0.7 * SR)) / SR; k_ = tt_ / 0.7
+        f_ = (1400 - 1000 * k_ ** 0.8) if kind == "shrink" else (420 + 1100 * k_ ** 1.2)
+        ph_ = 2 * np.pi * np.cumsum(f_ * (1 + 0.012 * np.sin(2 * np.pi * 6 * tt_))) / SR
+        add(np.sin(ph_) * np.minimum(1, tt_ / 0.03) * np.minimum(1, (0.7 - tt_) / 0.08) * 0.09, st)
     if kind == "liebell":                  # big golden bell over a liar's head: DING-DONG
         add(bell(784, 1.6, 0.7, 0.10), st); add(bell(587.3, 1.8, 0.8, 0.10), st + 0.28)
     if kind == "bell":
@@ -2015,6 +2025,59 @@ def draw_park(tt, cart=False, rain=False):
         txt("ICE CREAM", cx0, 1110, 40, (0.9, 0.3, 0.5))
         for k_, c_ in enumerate(((1, 0.6, 0.7), (0.55, 0.35, 0.2), (0.6, 0.9, 0.6))): circle(cx0 - 60 + k_ * 60, 1170, 22, c_, OUTL, 3)
         for wx in (cx0 - 80, cx0 + 80): circle(wx, 1235, 26, (0.3, 0.3, 0.35), OUTL, 4)
+
+def draw_yard(tt):                       # suburban front yard: the neighbour's house with a big window (track "winbroken")
+    g = cairo.LinearGradient(0, 300, 0, 1250); g.add_color_stop_rgb(0, 0.42, 0.72, 1.0); g.add_color_stop_rgb(1, 0.84, 0.94, 1.0)
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
+    for (cx_, cy_, s_) in CLOUDS: cloud((cx_ + tt * 10 * s_) % (W + 300) - 200, cy_ + 40, s_)
+    for i, x in enumerate(range(-560, 500, 150)): circle(x, 1120 + (i % 2) * 24, 110, (0.35, 0.62, 0.35))
+    # the house (right side)
+    ctx.rectangle(430, 760, 900, 440); col((0.95, 0.88, 0.72)); ctx.fill()
+    for yy in range(780, 1200, 34): line([(430, yy), (1330, yy)], 2.5, (0.82, 0.74, 0.58))
+    ctx.new_path(); ctx.move_to(380, 770); ctx.line_to(860, 470); ctx.line_to(1340, 770); ctx.close_path(); fill_stroke((0.72, 0.3, 0.26), lw=6)
+    for k_ in range(6): line([(420 + k_ * 20, 760 - k_ * 12.5), (1300 - k_ * 20, 760 - k_ * 12.5)], 2, (0.6, 0.24, 0.2))
+    ctx.rectangle(430, 760, 900, 440); col(OUTL); ctx.set_line_width(6); ctx.stroke()
+    # door + porch
+    rrect(900, 900, 150, 290, 10); fill_stroke((0.35, 0.55, 0.75), lw=5); circle(1025, 1050, 9, (1, 0.85, 0.3), OUTL, 3)
+    rrect(870, 1185, 210, 30, 6); fill_stroke((0.75, 0.72, 0.68), lw=4)
+    # the big front window
+    wx0, wy0, ww, wh = 520, 850, 300, 230; bk = track_at("winbroken", tt, 0.0)
+    rrect(wx0 - 16, wy0 - 16, ww + 32, wh + 32, 8); fill_stroke((1, 1, 1), lw=5)
+    ctx.rectangle(wx0, wy0, ww, wh); g2 = cairo.LinearGradient(wx0, wy0, wx0 + ww, wy0 + wh); g2.add_color_stop_rgb(0, 0.7, 0.88, 1.0); g2.add_color_stop_rgb(1, 0.5, 0.72, 0.92)
+    ctx.set_source(g2); ctx.fill()
+    line([(wx0 + ww / 2, wy0), (wx0 + ww / 2, wy0 + wh)], 10, (1, 1, 1)); line([(wx0, wy0 + wh / 2), (wx0 + ww, wy0 + wh / 2)], 10, (1, 1, 1))
+    if bk < 0.5:
+        for k_ in range(2): line([(wx0 + 30 + k_ * 160, wy0 + 90), (wx0 + 90 + k_ * 160, wy0 + 20)], 8, (1, 1, 1), 0.55)
+    else:                                  # smashed pane: hole + cracks + shards on the sill
+        hx, hy = wx0 + 80, wy0 + 60
+        ctx.new_path()
+        for q in range(14):
+            a_ = q / 14 * 2 * math.pi; r_ = 34 + (16 if q % 2 else 0)
+            (ctx.move_to if q == 0 else ctx.line_to)(hx + math.cos(a_) * r_, hy + math.sin(a_) * r_)
+        ctx.close_path(); col((0.12, 0.14, 0.2)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(3); ctx.stroke()
+        rnd = random.Random(7)
+        for q in range(11):
+            a_ = q / 11 * 2 * math.pi + rnd.uniform(-0.2, 0.2); L_ = rnd.uniform(60, 130)
+            mx_, my_ = hx + math.cos(a_) * L_ * 0.5 + rnd.uniform(-8, 8), hy + math.sin(a_) * L_ * 0.5
+            ex_, ey_ = hx + math.cos(a_) * L_, hy + math.sin(a_) * L_
+            ctx.save(); ctx.rectangle(wx0, wy0, ww / 2 - 5, wh / 2 - 5); ctx.clip(); line([(hx + math.cos(a_) * 40, hy + math.sin(a_) * 40), (mx_, my_), (ex_, ey_)], 3, (1, 1, 1), 0.9); ctx.restore()
+        for q in range(7):
+            sx_ = wx0 + 20 + q * 40; ctx.new_path(); ctx.move_to(sx_, wy0 + wh + 16); ctx.line_to(sx_ + 10, wy0 + wh + 2); ctx.line_to(sx_ + 18, wy0 + wh + 16); ctx.close_path()
+            col((0.75, 0.9, 1.0)); ctx.fill_preserve(); col(OUTL); ctx.set_line_width(2); ctx.stroke()
+    rrect(wx0 - 26, wy0 + wh + 14, ww + 52, 18, 5); fill_stroke((1, 1, 1), lw=4)
+    for k_ in range(5): circle(wx0 - 10 + k_ * 80, wy0 + wh + 40, 26, (0.35, 0.65, 0.35))                       # flower box
+    for k_ in range(5): circle(wx0 - 10 + k_ * 80, wy0 + wh + 26, 8, ((1, 0.4, 0.5), (1, 0.85, 0.3))[k_ % 2])
+    # lawn, fence, sidewalk, mailbox
+    ctx.rectangle(-600, 1195, W + 1200, H + 1200); col((0.45, 0.78, 0.38)); ctx.fill()
+    for i in range(-600, W + 600, 160): ctx.rectangle(i, 1195, 80, 300); col((0.48, 0.81, 0.4)); ctx.fill()
+    for fx_ in range(-560, 420, 56):
+        ctx.new_path(); ctx.move_to(fx_, 1250); ctx.line_to(fx_, 1110); ctx.line_to(fx_ + 20, 1090); ctx.line_to(fx_ + 40, 1110); ctx.line_to(fx_ + 40, 1250); ctx.close_path(); fill_stroke((1, 1, 1), lw=3)
+    line([(-560, 1140), (420, 1140)], 10, (1, 1, 1)); line([(-560, 1210), (420, 1210)], 10, (1, 1, 1))
+    ctx.rectangle(-600, 1500, W + 1200, 200); col((0.82, 0.8, 0.76)); ctx.fill()
+    for k_ in range(-600, W + 600, 180): line([(k_, 1500), (k_, 1700)], 3, (0.7, 0.68, 0.64))
+    ctx.rectangle(-600, 1700, W + 1200, H); col((0.45, 0.78, 0.38)); ctx.fill()
+    line([(1180, 1330), (1180, 1180)], 10, (0.45, 0.32, 0.2)); rrect(1130, 1130, 110, 60, 20); fill_stroke((0.3, 0.45, 0.8), lw=4)
+    round_tree(-40, 1260, 1.15)
 
 def draw_forest(tt, night=False):
     g = cairo.LinearGradient(0, 300, 0, 1250)
@@ -2567,6 +2630,7 @@ def draw_bg(sc, tt):
     if sc == "shelter": draw_shelter(tt); return
     if sc == "street_night": draw_street_night(tt); return
     if sc == "street_day": draw_street_day(tt); return
+    if sc == "yard": draw_yard(tt); return
     if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
@@ -2757,7 +2821,7 @@ def kid(who, tt, xo=None):
     base = GROUND + bounce + jump
     hip = base - 105
     ctx.save()
-    sc = lk.get("scale", 1.0); rowlift = lk.get("lift", 0)
+    sc = lk.get("scale", 1.0) * track_at("size_" + who, tt, 1.0); rowlift = lk.get("lift", 0)   # size_<who>: shrink / grow
     ctx.translate(0, -rowlift); ctx.translate(x, GROUND); ctx.scale(sc, sc)
     if dance: ctx.rotate(math.sin(tt * 9) * 0.1)
     if emo == "ko":
@@ -4155,7 +4219,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)

@@ -113,12 +113,18 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   Done #4 (2D, after the owner rejected 3D): `episodes/kc_town_bell.py` — a golden bell rings over your head when you lie
   (`("badge", who, "LIE", {})` + `SFX("liebell")`, auto-hides after 1.9 s); Leo's "I'm fine" rings loudest; twist: the most
   common lie is "I'm fine". Don't reuse lies/bells next time.
+  Done #5 (Jan 2027): `episodes/kc_town_shrink.py` — every mean word makes you shrink (track `("track", None, None,
+  {"name": "size_<who>", "to": 0.5, "dur": 0.6})` scales any kid character; SFX `shrink` / `grow` slide whistles, `bark`);
+  Max (tallest kid) shrinks to toy size, a puppy chases him, Leo saves him; kind words make you grow back. Don't reuse size.
   The owner then wanted the look of real Roblox "In this town" Shorts (recorded inside Roblox, 3D avatars in a town). We do NOT
   draw Roblox avatars/faces. Chosen workflow: **the owner records the footage in Roblox** (Brookhaven-type town game, friends
   as the cast) from our shot list (`shoot_plans/town_clothes.md`), and we edit: crop 9:16, Kokoro voices, BIGCAP captions,
   SFX, music, title, cover. A 3D fallback exists (`three_d/blocky.py` with `WORLD3D = "town"`, `episodes/kc_town_clothes3d.py`,
   own blocky avatars, mansion with a gold gate; ~20 s/frame; owner said they didn't look like game avatars, so the cast
   now uses `body="r6"` (flush blocks, small head, no separate hands) + `style="shaggy"` layered hair) — done (Dec 2026): 611 frames rendered, graded with an ffmpeg glow + contrast pass (raw frames in `frames3d/.../raw`), frames not committed. Owner said it "lags" (15 fps): fixed by ffmpeg minterpolate to 60 fps -> `frames3d/kc_town_clothes3d_60` (+ interpolated anchors.json, fps 60). Owner still said "не надо такой анимации, лагает" -> the 3D version is REJECTED; do not make 3D videos again (2D only, or the owner records in Roblox).
+- **Broken window** (Jan 2027): `episodes/kc_window.py` — scene `yard` (suburban house with a big front window; track
+  `winbroken` 0/1 smashes it), Leo confesses with all his money; twist: the grumpy neighbor coached state champions ->
+  "Tryouts Saturday"; comeback: Jake "if I break a window I get on the team?" — "No. You get the BILL."
 - **Milestones:** 50 subscribers (Dec 2026) -> `episodes/kc_50_subs.py` (party cold open, "1 WEEK EARLIER" Leo almost quits,
   counter climbs to 50, "comment your story idea" CTA). Prop `banner:<TEXT>` draws any party banner; `ROOM_XMAS = False` removes
   the tree/stockings from `living_room`. Next milestone (100) needs a different story.
