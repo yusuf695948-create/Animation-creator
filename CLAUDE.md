@@ -134,6 +134,15 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
 - **Broken window** (Jan 2027): `episodes/kc_window.py` — scene `yard` (suburban house with a big front window; track
   `winbroken` 0/1 smashes it), Leo confesses with all his money; twist: the grumpy neighbor coached state champions ->
   "Tryouts Saturday"; comeback: Jake "if I break a window I get on the team?" — "No. You get the BILL."
+- **Grandma talent show** (Jan 2027): `episodes/kc_grandma_dance.py` — cold open on Grandma's headspin, "1 DAY EARLIER" Leo
+  begs her not to go, Jake laughs, "Hit it." -> breakdance; twist: 1984 city breakdance champion (newspaper insert); comeback
+  "Can you teach me?" — "Right after my nap." Engine: scene `stage` (talent show), kid emo `headspin`, prop `news:HEADLINE|YEAR`,
+  music mode `dance`, `ROOM_SNOW = False` (living room window without snow).
+- **Real people** (owner asked for MrBeast to visit Room 204, Jan 2027): never use real people's names or faces (YouTubers,
+  celebrities) — same rule as copyrighted characters. We made OUR OWN challenge YouTuber "Chase Cash" (blond, green hoodie):
+  `episodes/r204_last_one.py` — last one to leave the classroom wins $10,000; students leave one by one, the TEACHER wins
+  ("I've been in this room for thirty years. This IS my home."). Prop `check:$AMOUNT|PAY TO: ...` (giant check); teen
+  look `desk_only=True` = an empty desk after a student leaves; teen look `stain=True` (sauce stain on the tie, unused yet).
 - **Milestones:** 50 subscribers (Dec 2026) -> `episodes/kc_50_subs.py` (party cold open, "1 WEEK EARLIER" Leo almost quits,
   counter climbs to 50, "comment your story idea" CTA). Prop `banner:<TEXT>` draws any party banner; `ROOM_XMAS = False` removes
   the tree/stockings from `living_room`. Next milestone (100) needs a different story.

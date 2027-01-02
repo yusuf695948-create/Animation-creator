@@ -890,6 +890,30 @@ def draw_prop(item, x, y, tt):
             ctx.new_path(); ctx.move_to(bx_ + 4, by_ - 14); ctx.line_to(bx_ - 6, by_ + 2); ctx.line_to(bx_, by_ + 2); ctx.line_to(bx_ - 4, by_ + 14)
             ctx.line_to(bx_ + 6, by_ - 2); ctx.line_to(bx_, by_ - 2); ctx.close_path(); col((0.95, 0.7, 0.1)); ctx.fill()
         ctx.restore()
+    elif item.startswith("check:"):        # giant prize check: "check:$10,000|PAY TO: ..."
+        rows_ = item[6:].split("|")
+        ctx.save(); ctx.rotate(-0.05)
+        rrect(-190, -150, 380, 150, 8); fill_stroke((0.94, 0.98, 0.92), (0.15, 0.4, 0.2), 6)
+        rrect(-178, -140, 356, 130, 4); col((0.15, 0.4, 0.2)); ctx.set_line_width(2); ctx.stroke()
+        if len(rows_) > 1: txt(rows_[1], 0, -118, 18, (0.15, 0.4, 0.2))
+        txt(rows_[0], 0, -74, 58, (0.1, 0.3, 0.15))
+        line([(-150, -34), (20, -34)], 2, (0.15, 0.4, 0.2)); txt("BIG CHALLENGE BANK", 100, -30, 13, (0.15, 0.4, 0.2))
+        ctx.restore()
+    elif item.startswith("news:"):
+        rows_ = item[5:].split("|")
+        ctx.save(); ctx.rotate(-0.05)
+        rrect(-170, -330, 340, 330, 4); fill_stroke((0.95, 0.92, 0.82), (0.45, 0.38, 0.28), 4)
+        txt("THE DAILY HERALD", 0, -305, 22, (0.15, 0.12, 0.1)); line([(-150, -290), (150, -290)], 3, (0.3, 0.25, 0.2))
+        txt(rows_[0], 0, -262, 24 if len(rows_[0]) < 22 else 19, (0.1, 0.08, 0.06))
+        ctx.rectangle(-140, -238, 160, 150); col((0.78, 0.74, 0.66)); ctx.fill()
+        ctx.save(); ctx.translate(-60, -150); ctx.rotate(math.pi)                                                 # photo: a girl doing a headspin
+        circle(0, 50, 16, (0.35, 0.3, 0.26)); line([(0, 34), (0, -10)], 10, (0.35, 0.3, 0.26))
+        line([(0, -10), (-24, -44)], 8, (0.35, 0.3, 0.26)); line([(0, -10), (26, -40)], 8, (0.35, 0.3, 0.26))
+        line([(0, 20), (-30, 40)], 7, (0.35, 0.3, 0.26)); line([(0, 20), (30, 40)], 7, (0.35, 0.3, 0.26)); ctx.restore()
+        for k_ in range(6): line([(36, -228 + k_ * 24), (150, -228 + k_ * 24)], 3, (0.6, 0.56, 0.5))
+        if len(rows_) > 1: txt(rows_[1], 0, -60, 44, (0.75, 0.15, 0.1))
+        for k_ in range(2): line([(-150, -30 + k_ * 14), (150, -30 + k_ * 14)], 3, (0.6, 0.56, 0.5))
+        ctx.restore()
     elif item.startswith("note:"):
         rows_ = item[5:].split("|"); fs_ = 20
         wd_ = max(text_w(r_, fs_) for r_ in rows_) + 50; ht_ = len(rows_) * fs_ * 1.4 + 36
@@ -1337,6 +1361,20 @@ while tm < stop:
         add(wpl_(root * arp[k % 8], 0.9, 0.3, 0.035 * MVOL), tm)
         if k % 8 == 0: add(wpl_(root / 2, 2.4, 0.9, 0.07 * MVOL), tm)
         if k % 16 == 4: add(bell(root * 4, 1.2, 0.5, 0.012 * MVOL), tm)
+    elif md == "dance":
+        st_ = k % 8
+        if st_ in (0, 3, 5):
+            tt_ = np.arange(int(0.25 * SR)) / SR; add(np.sin(2 * np.pi * (48 + 110 * np.exp(-tt_ / 0.025)) * tt_) * np.exp(-tt_ / 0.11) * 0.5, tm)
+        if st_ in (2, 6):
+            nl = int(0.2 * SR); sn = rng.normal(0, 1, nl) * np.exp(-np.arange(nl) / SR / 0.06); tt_ = np.arange(nl) / SR
+            add(sn * 0.2 + np.sin(2 * np.pi * 190 * tt_) * np.exp(-tt_ / 0.04) * 0.15, tm)
+        nl = int(0.04 * SR); hh_ = np.diff(rng.normal(0, 1, nl), prepend=0) * np.exp(-np.arange(nl) / SR / 0.01)
+        add(hh_, tm, 0.03); add(hh_, tm + beat / 2, 0.015)
+        bl_ = [55.0, 55.0, 65.4, 49.0][(k // 8) % 4] * (2 if st_ in (3, 7) else 1)
+        if st_ in (0, 3, 4, 7):
+            tt_ = np.arange(int(0.26 * SR)) / SR; add(np.tanh(np.sin(2 * np.pi * bl_ * tt_) * 2.5) * np.exp(-tt_ / 0.15) * 0.13, tm)
+        if st_ == 4 and (k // 8) % 2 == 1:
+            tt_ = np.arange(int(0.18 * SR)) / SR; add(np.sin(2 * np.pi * (900 - 2500 * tt_) * tt_) * np.exp(-tt_ / 0.06) * 0.05, tm)   # scratch-ish
     elif md == "spooky":
         if k % 4 == 0: add(bell(110 * 2 ** ([0, 1, -2, -1][(k // 4) % 4] / 12), 2.0, 0.9, 0.06), tm)
         if k % 8 == 6: add(bell(880 * 2 ** ([0, 3, 6][(k // 8) % 3] / 12), 1.0, 0.5, 0.018), tm)
@@ -2032,6 +2070,41 @@ def draw_park(tt, cart=False, rain=False):
         for k_, c_ in enumerate(((1, 0.6, 0.7), (0.55, 0.35, 0.2), (0.6, 0.9, 0.6))): circle(cx0 - 60 + k_ * 60, 1170, 22, c_, OUTL, 3)
         for wx in (cx0 - 80, cx0 + 80): circle(wx, 1235, 26, (0.3, 0.3, 0.35), OUTL, 4)
 
+def draw_stage(tt):                      # school talent show: red curtains, banner, spotlights, wooden stage, audience heads
+    g = cairo.LinearGradient(0, 0, 0, 1400); g.add_color_stop_rgb(0, 0.16, 0.1, 0.28); g.add_color_stop_rgb(1, 0.3, 0.18, 0.42)
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
+    for k_ in range(-3, 10): line([(k_ * 160, 300), (k_ * 160, 1400)], 3, (0.24, 0.15, 0.36))                  # back wall panels
+    rrect(170, 520, 740, 150, 20); fill_stroke((0.2, 0.35, 0.85), lw=6)                                         # banner
+    txt("TALENT SHOW", 540, 595, 86, (1, 0.85, 0.25))
+    for k_ in range(9): star(210 + k_ * 83, 540 + (k_ % 2) * 110, 9, (1, 1, 0.8))
+    for side in (-1, 1):                                                                                          # curtains
+        x0 = -600 if side < 0 else W - 90
+        for k_ in range(7):
+            cx_ = (x0 + k_ * 100) if side < 0 else (x0 + 600 - k_ * 100)
+            g = cairo.LinearGradient(cx_ - 50, 0, cx_ + 50, 0); g.add_color_stop_rgb(0, 0.55, 0.05, 0.1); g.add_color_stop_rgb(0.5, 0.88, 0.15, 0.2); g.add_color_stop_rgb(1, 0.5, 0.04, 0.08)
+            ctx.rectangle(cx_ - 52, 280, 104, 1120); ctx.set_source(g); ctx.fill()
+        line([(x0 if side < 0 else x0 + 690, 280), (x0 + 690 if side < 0 else x0, 280)], 4, OUTL)
+    ctx.new_path(); ctx.move_to(-600, 260); ctx.line_to(W + 600, 260); ctx.line_to(W + 600, 400)
+    for k_ in range(30): ctx.line_to(W + 600 - (k_ + 0.5) * (W + 1200) / 30, 450 if k_ % 2 == 0 else 400)
+    ctx.line_to(-600, 400); ctx.close_path(); fill_stroke((0.78, 0.1, 0.16), lw=5)                                # valance
+    for k_ in range(-12, 48): line([(k_ * 36, 404), (k_ * 36, 430)], 6, (1, 0.8, 0.25))
+    for (lx_, a_) in ((160, 0.25), (920, -0.25)):                                                                 # spotlight beams
+        ph_ = math.sin(tt * 0.7 + lx_) * 0.06
+        ctx.new_path(); ctx.move_to(lx_ - 20, 250); ctx.line_to(lx_ + 20, 250)
+        ctx.line_to(540 + math.tan(a_ + ph_) * 0 + 260 + ph_ * 900, 1560); ctx.line_to(540 - 260 + ph_ * 900, 1560); ctx.close_path()
+        g = cairo.LinearGradient(0, 250, 0, 1560); g.add_color_stop_rgba(0, 1, 0.97, 0.8, 0.3); g.add_color_stop_rgba(1, 1, 0.97, 0.8, 0.06); ctx.set_source(g); ctx.fill()
+    ctx.rectangle(-600, 1380, W + 1200, 260); g = cairo.LinearGradient(0, 1380, 0, 1640); g.add_color_stop_rgb(0, 0.62, 0.4, 0.22); g.add_color_stop_rgb(1, 0.8, 0.55, 0.3); ctx.set_source(g); ctx.fill()
+    for k_ in range(-10, 20): line([(540 + k_ * 70, 1380), (540 + k_ * 140, 1640)], 2.5, (0.5, 0.32, 0.18))   # planks
+    ellipse(540, 1565, 330, 55, (1, 0.97, 0.8), a=0.25)                                                          # light pool
+    ctx.rectangle(-600, 1640, W + 1200, 40); col((0.3, 0.18, 0.1)); ctx.fill()
+    for k_ in range(-4, 16): circle(k_ * 90 + 20, 1660, 9, (1, 0.9, 0.5), OUTL, 2)                              # footlights
+    ctx.rectangle(-600, 1680, W + 1200, H); col((0.1, 0.07, 0.16)); ctx.fill()
+    rnd_ = random.Random(3)
+    for row, (y_, n_) in enumerate(((1800, 9), (1900, 10))):                                                      # audience heads
+        for k_ in range(n_):
+            hx_ = -60 + k_ * (1200 / n_) + (50 if row else 0) + rnd_.uniform(-20, 20); bob_ = math.sin(tt * 3 + k_ * 1.7) * 4
+            circle(hx_, y_ + bob_, 62, (0.05, 0.04, 0.1)); ctx.rectangle(hx_ - 80, y_ + 40 + bob_, 160, 200); col((0.05, 0.04, 0.1)); ctx.fill()
+
 def draw_yard(tt):                       # suburban front yard: the neighbour's house with a big window (track "winbroken")
     g = cairo.LinearGradient(0, 300, 0, 1250); g.add_color_stop_rgb(0, 0.42, 0.72, 1.0); g.add_color_stop_rgb(1, 0.84, 0.94, 1.0)
     ctx.rectangle(-600, -600, W + 1200, H + 1200); ctx.set_source(g); ctx.fill()
@@ -2637,6 +2710,7 @@ def draw_bg(sc, tt):
     if sc == "street_night": draw_street_night(tt); return
     if sc == "street_day": draw_street_day(tt); return
     if sc == "yard": draw_yard(tt); return
+    if sc == "stage": draw_stage(tt); return
     if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
@@ -2833,6 +2907,9 @@ def kid(who, tt, xo=None):
     if dance: ctx.rotate(math.sin(tt * 9) * 0.1)
     if emo == "ko":
         ctx.translate(facing * 300, -70); ctx.rotate(-facing * 1.5708)
+    elif emo == "headspin":                # breakdance: upside down on the head, spinning
+        ctx.translate(0, -175); ctx.rotate(math.pi); ctx.translate(0, 362)
+        ctx.scale(math.cos(tt * 16) * 0.85 + (0.15 if math.cos(tt * 16) >= 0 else -0.15), 1)
     elif emo in ("punch", "swing", "hit"):
         k_ = min(1.0, (tt - since) / 0.18)
         ctx.rotate({"punch": facing * 0.14, "swing": facing * 0.1, "hit": -facing * 0.25}[emo] * k_)
@@ -3458,6 +3535,9 @@ def teen(who, tt):
     if lk.get("tie"):
         ctx.new_path(); ctx.move_to(x - 12, sh_y + 10); ctx.line_to(x + 12, sh_y + 10); ctx.line_to(x + 16, sh_y + 120); ctx.line_to(x, sh_y + 140)
         ctx.line_to(x - 16, sh_y + 120); ctx.close_path(); t_fill(lk["tie"], 4)
+    if lk.get("stain"):                    # a big red sauce stain (evidence!)
+        for (dx_, dy_, r_) in ((2, 70, 17), (-10, 60, 10), (14, 84, 9), (-4, 92, 7), (20, 58, 6)): circle(x + dx_, sh_y + dy_, r_, (0.78, 0.16, 0.08))
+        line([(x + 8, sh_y + 86), (x + 10, sh_y + 110)], 5, (0.78, 0.16, 0.08))
     # ---- desk
     if seated:
         dk = lk.get("desk_color", (0.86, 0.62, 0.37))
@@ -4226,7 +4306,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard", "hollow")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard", "hollow", "stage")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
