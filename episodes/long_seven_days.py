@@ -1,0 +1,256 @@
+# KIDS-CLUB long video (16:9): "Seven Days, One Hundred Dollars" — Emma's bike is stolen a week before her birthday,
+# Leo has $0 and 7 days to earn $100 for a new one. One job per day (chapters), a coin badge over Leo shows his money:
+# dog walker (the tiny dog eats 3 ice creams: $7), yard sale (he sells his teddy Captain Bear to a kind old man: $32),
+# library ($42), sandcastle contest ($67), ice cream cart ($80), rain day + Mom's talk, Day 7: the old man OWNS the
+# bike shop — the price becomes $80 and he gives the bear back. Party reveal; Jake watched all week.
+# Comeback: Jake's birthday is next month -> "Day one: dog walker!" -> the dogs drag Jake away.
+# No snow. Render: ./render_long.sh episodes/long_seven_days.py 4
+import sys, os; sys.path.insert(0, os.path.dirname(__file__)); from common_cast import *; from steps import *
+OUT = "seven_days.mp4"
+LANDSCAPE = True; FPS = 30
+TITLE = ["", ""]; PART = ""; END_TITLE = "THE END"; NEXT = "SUBSCRIBE FOR MORE"
+BG = "park"; ZOOM0 = (1.05, 560, 1260); START_T = 0.0; MUSIC0 = "warm"
+ROOM_SNOW = False; ROOM_XMAS = False
+GAP_SAY = 0.3; GAP_NARR = 0.4; YEAR_HOLD = 3.0
+VOICES = {"narr": ("af_heart", 1.0)}
+SKO = (1.0, 0.84, 0.72); SKC = (0.78, 0.56, 0.42); SKL = (0.95, 0.78, 0.66)
+OLIVER = dict(kind="kid", x=-999, voice="am_fenrir", speed=1.0, facing=-1, color=(0.3, 0.5, 0.7),
+              look=dict(skin=SKO, mittens=SKO, hair=(0.9, 0.9, 0.92), hair_style="short", mustache=(0.93, 0.93, 0.95), glasses=True,
+                        jacket=(0.25, 0.5, 0.7), collar=(1, 1, 1), pants=(0.4, 0.35, 0.3), shoes=(0.3, 0.2, 0.12), scale=1.12))
+CARTER = dict(kind="kid", x=-999, voice="af_aoede", speed=1.05, facing=-1, color=(0.6, 0.35, 0.7),
+              look=dict(skin=SKC, mittens=SKC, hair=(0.2, 0.12, 0.08), hair_style="bun", jacket=(0.62, 0.38, 0.72),
+                        pants=(0.3, 0.3, 0.4), shoes=(0.9, 0.9, 0.92), scale=1.12))
+LILY = dict(kind="kid", x=-999, voice="af_nicole", speed=1.0, facing=-1, color=(0.35, 0.55, 0.75),
+            look=dict(skin=SKL, mittens=SKL, hair=(0.9, 0.9, 0.93), hair_style="bun", bow=(0.95, 0.4, 0.55), glasses=True,
+                      jacket=(0.35, 0.55, 0.75), collar=(1, 1, 1), pants=(0.35, 0.3, 0.4), shoes=(0.45, 0.25, 0.3), scale=1.08))
+SKJ = (0.92, 0.7, 0.55)
+JUDGE = dict(kind="kid", x=-999, voice="am_eric", speed=1.02, facing=-1, color=(0.9, 0.2, 0.2),     # the lifeguard judge
+             look=dict(skin=SKJ, mittens=SKJ, hair=(0.95, 0.8, 0.4), hair_style="short", cap=(1, 1, 1), jacket=(0.92, 0.2, 0.2),
+                       pants=(0.95, 0.85, 0.3), shoes=(0.95, 0.95, 0.95), scale=1.12))
+def DOG(color, ear, scale=1.0, leash="leo"):
+    return dict(kind="dog", x=-999, voice="am_fenrir", speed=1.0, facing=1, color=color, ear=ear, scale=scale, leash=leash)
+def OBJ(**look): return dict(kind="object", x=-999, voice="am_adam", look=look)
+EMMA = emma_summer(-999, -1); EMMA["voice"] = "af_bella"
+CAST = {
+    "leo": leo_summer(-999, 1), "emma": EMMA, "jake": jake_kid(-999, -1), "oliver": OLIVER, "carter": CARTER,
+    "lily": LILY, "judge": JUDGE, "tony": vendor(-999, -1), "mom": mom_summer(-999, -1),
+    "max": DOG((0.45, 0.3, 0.2), (0.3, 0.18, 0.1), 1.15), "bella": DOG((0.95, 0.78, 0.45), (0.75, 0.5, 0.25), 0.95),
+    "princess": DOG((0.98, 0.97, 0.95), (0.88, 0.8, 0.78), 0.55), "pfree": DOG((0.98, 0.97, 0.95), (0.88, 0.8, 0.78), 0.55, None),
+    "max2": DOG((0.45, 0.3, 0.2), (0.3, 0.18, 0.1), 1.15, "jake"), "bella2": DOG((0.95, 0.78, 0.45), (0.75, 0.5, 0.25), 0.95, "jake"),
+    "princess2": DOG((0.98, 0.97, 0.95), (0.88, 0.8, 0.78), 0.55, "jake"),
+    "bike": OBJ(scale=0.85), "shopbike": OBJ(scale=0.85), "table": OBJ(), "castle": OBJ(scale=1.2), "cart": OBJ(scale=1.05),
+    "bal1": OBJ(), "bal2": OBJ(), "banner": OBJ(y=760),
+}
+ALL = tuple(CAST)
+def DAY(d): return ("year", None, d, {})
+def CH(title): return ("chapter", None, title, {})
+def INS(item, dur=3.5, scale=3.2, dy=360): return ("insert", None, item, {"dur": dur, "scale": scale, "dy": dy})
+def M(who, a, b, dur=1.0, wait=True): return MOVE(who, a, b, dur, wait)
+def HIDE(*w): return [PLACE(k, -999) for k in w]
+def MONEY(v): return ("badge", "leo", v, {})
+def FACE(who, f): return ("face", who, None, {"f": f})
+WIDE = (1.05, 560, 1260)
+def C(x, y=1170, z=1.55): return CUT(z, x, y)
+RAIN = ("weather", None, None, {"mode": "rain"}); DRY = ("weather", None, None, {"mode": "normal"})
+PARTY = [PLACE("bal1", -80), PROP("bal1", "balloons"), PLACE("bal2", 1180), PROP("bal2", "balloons"),
+         PLACE("banner", 560), PROP("banner", "banner:HAPPY BIRTHDAY EMMA!")]
+SCRIPT = [
+    # ================================================================ cold open: the party
+    CH("Intro"), *PARTY,
+    PLACE("shopbike", 560), PROP("shopbike", "bike_bow"), PLACE("leo", 250, "joy"), PROP("leo", "teddy"), PLACE("emma", 860, "shock"), PLACE("jake", 1080, "shock"),
+    CUT(1.15, 560, 1240), SFX("magic"),
+    N("Seven days ago, Leo had *zero* dollars. Today... he gave his best friend a brand-new *bike.*"),
+    C(1000), S("jake", "How did he even *DO* that?!", "shock"),
+    CUT(*WIDE), N("This is the story of the longest week of his *life.*"),
+    SFX("rewind"), DAY("7 DAYS EARLIER"),
+    # ================================================================ chapter 1: the stolen bike
+    CH("Chapter 1: The Stolen Bike"), *HIDE(*ALL), MUSIC("warm"), PROP("leo", None),
+    PLACE("bike", 180), PROP("bike", "bike_done"), PLACE("emma", 420, "happy"), PLACE("leo", 700, "happy"), FACE("emma", 1), FACE("leo", -1), CUT(*WIDE),
+    S("emma", "Two years, Leo. I saved my allowance for *two whole years* for this bike.", "happy"),
+    S("leo", "It's the coolest bike in the whole *park.*", "joy"),
+    S("emma", "Come on, let's get ice cream. My treat!", "joy"),
+    M("emma", 420, 1500, 1.3, False), M("leo", 700, 1600, 1.3),
+    N("They left the bike by the bench. Just for *one minute.*"), PAUSE(0.4),
+    PLACE("bike", -999), SFX("whoosh"), PAUSE(0.6),
+    PLACE("emma", 1500, "happy"), PLACE("leo", 1620, "happy"), M("emma", 1500, 420, 1.2, False), M("leo", 1620, 700, 1.2),
+    EMO("emma", "shock"), SFX("boom"), C(420), S("emma", "My bike... where's my *BIKE?!*", "shock"),
+    C(700), S("leo", "It was right *here!* Somebody took it!", "shock"),
+    C(420), S("emma", "Two years... *gone.*", "sad"),
+    S("emma", "And my birthday is in *seven days.*", "sad"),
+    C(700), S("leo", "Emma... don't cry. We'll find a way.", "sorry"),
+    CUT(*WIDE), M("emma", 420, -300, 1.6), PLACE("emma", -999),
+    N("Emma went home. But Leo couldn't stop *thinking.*"),
+    PLACE("jake", 1500, "mean"), M("jake", 1500, 1000, 1.0),
+    C(850, 1170, 1.4), S("leo", "There's a bike at Oliver's shop. A hundred dollars.", "think"),
+    S("leo", "I'm going to buy it for her. For her *birthday.*", "determined"),
+    C(1000), S("jake", "*You?* A hundred bucks? In a week?", "mean"),
+    S("jake", "Ha! You can't even get *ten.*", "mean"),
+    C(700), S("leo", "Watch me.", "determined"), MONEY("$0"), SFX("click"),
+    N("One hundred dollars. Seven days. And Leo had... *nothing.*"),
+    # ================================================================ day 1: dog walker
+    CH("Day 1: The Dog Walker"), *HIDE(*ALL), DAY("DAY 1"), MUSIC("comedy"),
+    PLACE("carter", 820, "happy"), PLACE("leo", 380, "happy"), CUT(*WIDE),
+    S("leo", "Good morning, Mrs. Carter! Do you need a dog walker? Only ten dollars!", "wave", tts="Good morning, Missus Carter! Do you need a dog walker? Only ten dollars!"),
+    S("carter", "Oh, sweetie, that would be *wonderful.*", "happy"),
+    S("carter", "This is Max... this is Bella... and this is my little *Princess.*", "happy"),
+    PLACE("max", 560, "joy"), PLACE("bella", 700, "joy"), PLACE("princess", 900, "joy"), SFX("bark"),
+    C(700, 1250, 1.45), S("carter", "Just be careful. They *love* squirrels.", "happy"),
+    C(380), S("leo", "Don't worry. I'm a *professional.*", "happy"),
+    CUT(*WIDE), PLACE("carter", -999), N("He was *not* a professional."),
+    SFX("bark"), EMO("leo", "scared"),
+    M("max", 560, 1700, 1.2, False), M("bella", 700, 1800, 1.2, False), M("princess", 900, 1900, 1.2, False), M("leo", 380, 1500, 1.25),
+    S("leo", "*Whoa! Slow down!* WHOAAA!", "scream", tts="Whoa! Slow down! Whoaaa!"),
+    PLACE("max", -300, "joy"), PLACE("bella", -450, "joy"), PLACE("leo", -600, "scared"),
+    M("max", -300, 1700, 1.1, False), M("bella", -450, 1800, 1.1, False), M("leo", -600, 1500, 1.15), SFX("bark"),
+    PLACE("leo", 500, "hurt"), PLACE("max", 760, "joy"), PLACE("bella", 900, "joy"), PLACE("princess", -999), CUT(*WIDE),
+    N("Two laps around the park later..."),
+    C(560), S("leo", "Okay... Max... Bella... and...", "hurt"),
+    S("leo", "Wait. Where's *Princess?!*", "shock"), SFX("boom"),
+    PLACE("pfree", 1150, "joy"), PLACE("tony", 1400, "hands_hips"), PLACE("cart", 1280), PROP("cart", "icecart_new"),
+    CUT(1.35, 1200, 1230), S("tony", "Hey, kid! Is this your dog?", "hands_hips"),
+    S("tony", "She just ate *three* ice creams!", "point"),
+    C(560), S("leo", "*Three?!*", "shock"),
+    CUT(1.35, 1200, 1230), S("tony", "That's three dollars.", "hands_hips"),
+    N("Leo earned ten dollars. And paid three for Princess's *lunch.*"), MONEY("$7"), SFX("click"),
+    C(560), S("leo", "Seven dollars. Only *ninety-three* to go...", "facepalm"),
+    # ================================================================ day 2: yard sale
+    CH("Day 2: The Yard Sale"), SCENE("yard"), *HIDE(*ALL), DAY("DAY 2"), MUSIC("warm"),
+    PLACE("table", 520), PROP("table", "yardsale"), PLACE("leo", 820, "happy"), FACE("leo", -1), CUT(*WIDE),
+    N("On day two, Leo sold *everything* he had."),
+    S("leo", "Yard sale! Toys, games, books! Everything must go!", "wave"),
+    PLACE("jake", 1500, "mean"), M("jake", 1500, 1100, 1.0),
+    C(1050), S("jake", "Nice *junk,* Leo. Who would buy *that?*", "mean"),
+    M("jake", 1100, 1700, 1.2, False),
+    N("Some people did. A game for two dollars. Books for three. But it wasn't *enough.*"), MONEY("$12"), SFX("click"),
+    PROP("leo", "teddy"), EMO("leo", "hold_sad"), C(820, 1180, 1.6),
+    N("There was one more thing. *Captain Bear.* Leo had him since he was a *baby.*"),
+    S("leo", "Sorry, Captain. Emma needs a bike more than I need you.", "hold_sad"),
+    PLACE("oliver", 1500, "happy"), CUT(*WIDE), M("oliver", 1500, 1120, 1.4),
+    S("oliver", "Good morning, young man. How much for the bear?", "happy"),
+    C(820, 1180, 1.6), S("leo", "He's... twenty dollars, sir.", "hold_sad"),
+    C(1120, 1160, 1.5), S("oliver", "That's a lot of money for a *used* bear.", "think"),
+    S("oliver", "Why are you selling all your toys, son?", "happy"),
+    C(820, 1180, 1.6), S("leo", "My best friend's bike got stolen. Her birthday is on Sunday.", "hold_sad"),
+    S("leo", "I'm buying her a new one. Even if I have to sell *everything.*", "hold"),
+    C(1120, 1160, 1.5), PAUSE(0.6), S("oliver", "Well then. Twenty dollars it is.", "happy"),
+    CUT(1.3, 960, 1220), PROP("leo", None), EMO("leo", "sad"), PROP("oliver", "teddy"), EMO("oliver", "hold"), SFX("click"), MONEY("$32"),
+    N("Thirty-two dollars. And one very quiet *goodbye.*"),
+    M("oliver", 1120, 1700, 2.0, False), PAUSE(0.8), C(820, 1180, 1.6), EMO("leo", "wave"),
+    S("leo", "Bye, Captain.", "wave"), PAUSE(0.6),
+    # ================================================================ day 3: library
+    CH("Day 3: The Library"), SCENE("library"), *HIDE(*ALL), DAY("DAY 3"), MUSIC("comedy"),
+    PLACE("lily", 820, "happy"), PLACE("leo", 380, "happy"), CUT(*WIDE),
+    S("lily", "You want a job? Well... these books need to go back on the shelves.", "happy"),
+    C(380), S("leo", "No problem! How many books?", "happy"),
+    C(820), S("lily", "*Five hundred.*", "happy"),
+    C(380), S("leo", "*Five... hundred?*", "shock"),
+    CUT(*WIDE), PLACE("lily", -999), MUSIC("dance"),
+    N("Leo carried books. He stacked books. He climbed the ladder... *forty-two times.*"),
+    PROP("leo", "book"), EMO("leo", "hold"), M("leo", 380, 900, 0.8), M("leo", 900, 200, 0.8), M("leo", 200, 700, 0.8),
+    EMO("leo", "shock"), SFX("crash"), PROP("leo", None), C(700), S("leo", "*Oops.*", "facepalm"),
+    DAY("6 PM"), MUSIC("warm"), PLACE("lily", 1000, "shock"), CUT(*WIDE),
+    S("lily", "You finished? All five hundred?", "shock"),
+    C(700), S("leo", "Four hundred ninety-nine. One fell on my *head.*", "hurt"),
+    C(1000), S("lily", "Ha! Here's ten dollars. And a cookie. You *earned* it.", "happy"),
+    SFX("click"), MONEY("$42"), N("Forty-two dollars. More than *halfway* there."),
+    # ================================================================ day 4: sandcastle contest
+    CH("Day 4: The Sandcastle Contest"), SCENE("beach"), *HIDE(*ALL), DAY("DAY 4"), MUSIC("comedy"),
+    PLACE("judge", 900, "hands_hips"), PLACE("leo", 300, "happy"), PLACE("jake", 560, "mean"), CUT(*WIDE),
+    S("judge", "Welcome to the sandcastle contest! First prize... *twenty-five dollars!*", "point"),
+    C(560), S("jake", "That prize is *mine,* Leo. I've been practicing all *year.*", "mean"),
+    C(300), S("leo", "We'll see about that.", "determined"),
+    CUT(*WIDE), PLACE("judge", -999), PLACE("castle", 300), PROP("castle", "sandcastle"), M("leo", 300, 130, 0.5),
+    N("Leo built for one hour. Towers. Walls. Even a *bridge.*"),
+    PROP("castle", "sandcastle_big"), SFX("magic"), C(220, 1200, 1.4), S("leo", "*Perfect!*", "joy"),
+    PLACE("jake", 800, "mean"), PROP("jake", "beach_ball"), EMO("jake", "throw"), CUT(*WIDE), SFX("whoosh"), PROP("jake", None),
+    SFX("crash"), PROP("castle", "sandcastle_broken"), EMO("leo", "shock"),
+    C(220, 1200, 1.4), S("leo", "My *castle!*", "shock"),
+    C(800), S("jake", "Oops. The ball *slipped.*", "mean"),
+    PLACE("judge", 1100, "point"), CUT(*WIDE), S("judge", "*Five minutes* left!", "point"),
+    C(220, 1200, 1.4), S("leo", "Five minutes? I can do it. I *have* to do it.", "determined"),
+    MUSIC("dance"), PROP("castle", "sandcastle"), PAUSE(0.9), PROP("castle", "sandcastle_big"), SFX("magic"), MUSIC("warm"),
+    CUT(*WIDE), S("judge", "Time's up! And the winner is...", "normal"), PAUSE(0.7),
+    S("judge", "*Leo!* For the fastest castle I've ever seen!", "joy"), SFX("applause"), EMO("leo", "joy"), MONEY("$67"),
+    C(800), S("jake", "*Lucky.*", "angry"),
+    N("Sixty-seven dollars. Three days *left.*"),
+    # ================================================================ day 5: ice cream cart
+    CH("Day 5: The Ice Cream Cart"), SCENE("park"), *HIDE(*ALL), DAY("DAY 5"), MUSIC("comedy"),
+    PLACE("cart", 700), PROP("cart", "icecart_new"), PLACE("tony", 900, "happy"), PLACE("leo", 380, "happy"), CUT(*WIDE),
+    C(900), S("tony", "Hey! It's the kid with the hungry *dog!*", "happy"),
+    S("tony", "Hottest day of the year. I could really use a helper.", "happy"),
+    C(380), S("leo", "I'll do it! I'm *really* good with ice cream.", "joy"),
+    CUT(*WIDE), N("He was *really* good at... *eating* ice cream."),
+    PROP("leo", "cone_double"), EMO("leo", "hold"), PAUSE(0.6), SFX("splat"), PROP("leo", "cone_empty"), EMO("leo", "shock"),
+    C(900), S("tony", "Kid. That's your *third* one today.", "hands_hips"),
+    C(380), S("leo", "Quality *control!*", "hold"), PROP("leo", None),
+    CUT(*WIDE), N("But by the end of the day, they sold two hundred ice creams."),
+    C(900), S("tony", "Ten dollars for you. Plus three dollars in *tips.*", "happy"), SFX("click"), MONEY("$80"),
+    C(380), S("leo", "Eighty dollars! Only twenty more... and two days *left!*", "joy"),
+    # ================================================================ day 6: the rain
+    CH("Day 6: The Rain"), SCENE("park_rain"), *HIDE(*ALL), DAY("DAY 6"), RAIN, MUSIC("tense"),
+    PLACE("leo", 560, "sad"), CUT(*WIDE),
+    N("On day six... it *rained.* All day long."),
+    S("leo", "Dog walking? Anyone? Yard work? I'll do *anything!*", "wave"),
+    N("But nobody came outside. Not a single *person.*"),
+    SCENE("bedroom"), *HIDE(*ALL), DRY, MUSIC("warm"),
+    PLACE("leo", 480, "hold_sad"), PROP("leo", "money"), CUT(1.3, 560, 1220),
+    S("leo", "Eighty dollars. I'm still twenty dollars *short.*", "hold_sad"),
+    S("leo", "Tomorrow is Emma's birthday. I *failed.*", "sad"),
+    PLACE("mom", 1400, "normal"), M("mom", 1400, 820, 1.2),
+    S("mom", "Leo? Sweetie... you've been working *all week.*", "normal"),
+    C(480), S("leo", "And it's not *enough,* Mom. It's never going to be enough.", "sad"),
+    C(820), S("mom", "You know what? I'm proud of you. Not because of the *money.*", "happy"),
+    S("mom", "Because of *why* you did it.", "happy"),
+    S("mom", "Tomorrow, go to the shop. Tell them the truth. Sometimes people *surprise* you.", "happy"),
+    C(480), PROP("leo", None), S("leo", "Okay. One more day.", "determined"),
+    # ================================================================ day 7: the bike shop
+    CH("Day 7: The Bike Shop"), SCENE("bikeshop"), *HIDE(*ALL), DAY("DAY 7"), MUSIC("warm"),
+    PLACE("shopbike", 600), PROP("shopbike", "bike_tag:$100"), PLACE("leo", 180, "nervous"), CUT(*WIDE), SFX("doorbell"),
+    N("On the last day, Leo walked into Oliver's Bikes with *eighty dollars.*"),
+    C(600, 1250, 1.35), PAUSE(1.0),
+    PLACE("oliver", 940, "happy"), CUT(*WIDE), S("oliver", "Well, well. If it isn't the boy with the *bear.*", "happy"),
+    C(180), S("leo", "*You?* You own the bike *shop?!*", "shock"),
+    C(940, 1160, 1.5), S("oliver", "For forty years. How can I help you, son?", "happy"),
+    C(180), S("leo", "I know the bike is a hundred dollars. But I only have eighty.", "nervous"),
+    S("leo", "Can I pay the rest later? I'll walk dogs! I'll sweep the floor! I'll—", "nervous", tts="Can I pay the rest later? I'll walk dogs! I'll sweep the floor! I'll..."),
+    C(940, 1160, 1.5), S("oliver", "Son... let me look at that price tag again.", "think"),
+    C(600, 1250, 1.35), PROP("shopbike", "bike_tag:$80"), SFX("magic"),
+    S("oliver", "Hmm. Looks like this bike costs... *exactly eighty dollars.*", "happy"),
+    C(180), S("leo", "*Really?!*", "shock"),
+    C(940, 1160, 1.5), PROP("oliver", "teddy"), EMO("oliver", "hold"),
+    S("oliver", "And I believe this belongs to *you.*", "hold"),
+    C(180), S("leo", "Captain Bear! But... you paid twenty dollars for him!", "shock"),
+    C(940, 1160, 1.5), S("oliver", "Best twenty dollars I ever spent. It bought me a *good story.*", "hold"),
+    CUT(1.2, 700, 1230), PROP("oliver", None), EMO("oliver", "happy"), PROP("leo", "teddy"), EMO("leo", "hold"), SFX("magic"),
+    S("oliver", "Now go. Somebody has a *birthday* today.", "happy"),
+    PROP("shopbike", "bike_bow"), SFX("click"), MONEY("$0"),
+    N("Eighty dollars... for the best gift Leo ever *gave.*"),
+    # ================================================================ the party
+    CH("The Party"), SCENE("park"), *HIDE(*ALL), *PARTY, MUSIC("warm"),
+    ("badge", "leo", None, {}),
+    PLACE("emma", 860, "sad"), PLACE("jake", 1080, "normal"), CUT(*WIDE),
+    S("emma", "Thanks for coming, Jake. It's okay... birthdays without bikes are fine.", "sad"),
+    PLACE("leo", -300, "joy"), PLACE("shopbike", -100), PROP("shopbike", "bike_bow"),
+    M("shopbike", -100, 560, 1.6, False), M("leo", -300, 250, 1.6),
+    C(250), S("leo", "*Happy birthday, Emma!*", "joy"),
+    C(860), S("emma", "Leo... is that... for *ME?*", "shock"), SFX("boom"),
+    S("emma", "But how? You don't have *any* money!", "shock"),
+    C(1080), S("jake", "He walked dogs. He sold his toys. He shelved five hundred books.", "normal"),
+    S("jake", "He even sold *Captain Bear.* ...I was watching. *All week.*", "shy"),
+    C(860), S("emma", "You sold Captain Bear? For *me?*", "shock"),
+    C(250), S("leo", "I got him back. Long story.", "happy"),
+    C(560, 1220, 1.25), EMO("emma", "joy"), EMO("leo", "joy"), SFX("applause"),
+    S("emma", "You're the best friend in the *whole world,* Leo!", "joy"),
+    N("Leo had zero dollars and seven days. But he had something *better...*"),
+    N("A friend worth *every single day of it.*"),
+    C(1080), S("jake", "So, Leo... *my* birthday is next month...", "shy"),
+    C(250), S("leo", "*Great!* Day one... *dog walker!*", "joy"),
+    PLACE("carter", 1550, "happy"), PLACE("max2", 1250, "joy"), PLACE("bella2", 1350, "joy"), PLACE("princess2", 1450, "joy"),
+    CUT(*WIDE), S("carter", "Oh, *wonderful!* Here you go, sweetie!", "happy"),
+    SFX("bark"), EMO("jake", "scared"),
+    M("max2", 1250, -900, 1.3, False), M("bella2", 1350, -800, 1.3, False), M("princess2", 1450, -700, 1.3, False), M("jake", 1080, -600, 1.5, False),
+    S("jake", "*Whoa! Slow down!* WHOAAAA!", "scream", tts="Whoa! Slow down! Whoaaaa!"), SFX("laugh"),
+    EMO("emma", "joy"), EMO("leo", "joy"),
+    N("Some gifts cost a lot of money. The best ones cost a lot of *love.*", end_sting=True),
+    N("*Subscribe* for more Leo adventures!"), ("end", None, None, {"dur": 3.0}),
+]

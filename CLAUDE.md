@@ -143,6 +143,14 @@ The owner runs a YouTube channel (currently named "KIDS-CLUB", audience: everyon
   `episodes/r204_last_one.py` — last one to leave the classroom wins $10,000; students leave one by one, the TEACHER wins
   ("I've been in this room for thirty years. This IS my home."). Prop `check:$AMOUNT|PAY TO: ...` (giant check); teen
   look `desk_only=True` = an empty desk after a student leaves; teen look `stain=True` (sauce stain on the tie, unused yet).
+- **Long videos Jan 2027** (16:9, chapters, cover + 720p copy): KIDS-CLUB `episodes/long_seven_days.py` ("Seven Days, One
+  Hundred Dollars": Emma's bike is stolen, Leo earns $100 in 7 days — one job per chapter, coin badge `("badge","leo","$32",{})`
+  shows his money; the kind old man who bought his teddy owns the bike shop; comeback: dogs drag Jake). Engine: scene `bikeshop`,
+  props `yardsale`, `bike_tag:$100`, `bike_bow`; dogs take `scale=` and `leash="who"` (leash to a walker's hand).
+  Room 204 `episodes/long_r204_goodbye.py` ("Mr. Grant is leaving": Ryan overhears a phone call; Operation Goodbye — card, Dylan
+  cake, memories, song, banner typo "MR. GANT"; twist: he was saying goodbye to his 30-year mustache; Monday he is clean-shaven).
+  Props `cake:TEXT`, `bigcard:line|line`; `grant_s` = Grant without mustache. `THUMB_POS=top` (or `left`) in make_thumb.py
+  moves the text on 16:9 covers so it doesn't cover faces.
 - **Milestones:** 50 subscribers (Dec 2026) -> `episodes/kc_50_subs.py` (party cold open, "1 WEEK EARLIER" Leo almost quits,
   counter climbs to 50, "comment your story idea" CTA). Prop `banner:<TEXT>` draws any party banner; `ROOM_XMAS = False` removes
   the tree/stockings from `living_room`. Next milestone (100) needs a different story.

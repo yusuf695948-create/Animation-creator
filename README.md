@@ -53,6 +53,8 @@ To add a new part, copy an episode file in `episodes/`, change `OUT`, `PART`, `N
 | The Snow Globe Rules (Leo, 7 rules) | `episodes/long_snow_globe_rules.py` | ~18 min |
 | KIDS-CLUB: Leo and Grandpa's Treasure Map (8 chapters, 5 clues) | `episodes/long_treasure_map.py` | ~6:50 |
 | Room 204: Operation: Get The Phone (Plans A–D, 8 chapters) | `episodes/long_r204_phone.py` | ~5:40 |
+| KIDS-CLUB: Seven Days, One Hundred Dollars (10 chapters) | `episodes/long_seven_days.py` | ~5:50 |
+| Room 204: Mr. Grant Is Leaving (9 chapters) | `episodes/long_r204_goodbye.py` | ~4:50 |
 
 ```
 ./render_long.sh episodes/long_snow_globe_rules.py 4      # parallel render -> snow_globe_rules.mp4

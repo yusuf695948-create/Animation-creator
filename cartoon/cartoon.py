@@ -387,6 +387,33 @@ def draw_prop(item, x, y, tt):
         ellipse(0, 6, 22, 20, (0.1, 0.09, 0.1), OUTL, 3); ellipse(0, -16, 14, 12, (0.14, 0.12, 0.13), OUTL, 3)
         ellipse(-6, 0, 6, 4, (1, 1, 1), a=0.35)
         for ex_ in (-5, 5): circle(ex_, -18, 3.2, (0.95, 0.25, 0.2) if item == "spider_thread" else (1, 1, 1))
+    elif item.startswith("cake:"):                                      # sheet cake with frosting text (Room 204 goodbye)
+        msg_ = item.split(":", 1)[1]
+        ellipse(0, 6, 150, 16, (1, 1, 1), OUTL, 4)
+        rrect(-130, -100, 260, 104, 16); fill_stroke((0.55, 0.35, 0.22), lw=5)
+        rrect(-134, -112, 268, 44, 18); fill_stroke((1, 0.96, 0.9), lw=5)
+        for k_ in range(9): circle(-120 + k_ * 30, -70, 11, (1, 0.96, 0.9))
+        for cx_ in (-60, 0, 60):
+            ctx.rectangle(cx_ - 5, -146, 10, 34); fill_stroke((0.4, 0.7, 1), lw=2)
+            ellipse(cx_, -156, 7, 12 * (1 + 0.2 * math.sin(tt * 20 + cx_)), (1, 0.75, 0.2))
+        words_ = msg_.split(" "); half_ = (len(words_) + 1) // 2
+        rows_ = [" ".join(words_[:half_]), " ".join(words_[half_:])] if len(msg_) > 14 else [msg_]
+        for r_, t_ in enumerate(rows_):
+            txt(t_, 0, -40 + r_ * 30 - (15 if len(rows_) > 1 else 0), 24 if len(rows_) > 1 else 28, (0.95, 0.35, 0.55), 3, (1, 1, 1))
+    elif item.startswith("bigcard:"):                                   # big thank-you card: "bigcard:line|line|..."
+        rows_ = item.split(":", 1)[1].split("|")
+        ctx.save(); ctx.rotate(-0.02)
+        hh_ = 110 + 92 * len(rows_)
+        rrect(-460, -hh_, 920, hh_, 26); fill_stroke((1, 0.97, 0.88), lw=8)
+        rrect(-436, -hh_ + 24, 872, hh_ - 48, 18); col((0.95, 0.45, 0.55)); ctx.set_line_width(5); ctx.set_dash([18, 12]); ctx.stroke(); ctx.set_dash([])
+        for r_, t_ in enumerate(rows_):
+            big_ = r_ == 0
+            c_ = (0.9, 0.25, 0.35) if big_ else (0.2, 0.45, 0.85) if r_ < len(rows_) - 1 else (0.3, 0.55, 0.3)
+            txt(t_, 0, -hh_ + 100 + r_ * 92, 66 if big_ else 56, c_)
+        for hx_, hy_ in ((-400, -hh_ + 60), (400, -60)):
+            ctx.new_path(); ctx.move_to(hx_, hy_ + 14); ctx.curve_to(hx_ - 26, hy_ - 4, hx_ - 16, hy_ - 26, hx_, hy_ - 12)
+            ctx.curve_to(hx_ + 16, hy_ - 26, hx_ + 26, hy_ - 4, hx_, hy_ + 14); col((0.95, 0.3, 0.4)); ctx.fill()
+        ctx.restore()
     elif item == "cake":
         ellipse(0, 10, 70, 14, (1, 1, 1), OUTL, 4)
         rrect(-55, -50, 110, 58, 14); fill_stroke((1, 0.75, 0.82), lw=5)
@@ -1093,6 +1120,31 @@ def draw_prop(item, x, y, tt):
         for (hx_, hy_) in ((-22, -42), (6, -28), (26, -50)):
             ctx.new_path(); ctx.move_to(hx_, hy_ + 7); ctx.curve_to(hx_ - 10, hy_, hx_ - 6, hy_ - 9, hx_, hy_ - 4)
             ctx.curve_to(hx_ + 6, hy_ - 9, hx_ + 10, hy_, hx_, hy_ + 7); col((0.95, 0.2, 0.35)); ctx.fill()
+    elif item == "yardsale":                                            # folding table with a YARD SALE sign and old toys
+        rrect(-230, -150, 460, 24, 6); fill_stroke((0.95, 0.95, 0.92), lw=5)
+        for lx_ in (-200, 200): line([(lx_, -126), (lx_ - 20 * (1 if lx_ < 0 else -1), 0)], 8, (0.5, 0.52, 0.56))
+        rrect(-170, -215, 90, 65, 8); fill_stroke((0.2, 0.6, 0.9), lw=4); circle(-125, -185, 14, (1, 0.85, 0.2), OUTL, 3)
+        rrect(-60, -205, 60, 55, 6); fill_stroke((0.95, 0.35, 0.35), lw=4); txt("ABC", -30, -178, 18, (1, 1, 1))
+        circle(70, -180, 30, (1, 0.6, 0.2), OUTL, 4); line([(48, -198), (92, -162)], 3, OUTL)
+        rrect(120, -230, 70, 80, 6); fill_stroke((0.55, 0.8, 0.45), lw=4)
+        line([(-150, -150), (-150, -330)], 8, (0.55, 0.38, 0.22))
+        ctx.save(); ctx.translate(-150, -380); ctx.rotate(-0.05)
+        rrect(-130, -55, 260, 110, 10); fill_stroke((1, 0.92, 0.35), lw=6)
+        txt("YARD SALE", 0, -14, 44, (0.85, 0.15, 0.2)); txt("EVERYTHING $1-$20", 0, 30, 22, NAVY); ctx.restore()
+    elif item.startswith("bike_tag:") or item in ("bike_bow",):         # the shop bike with a price tag / gift bow
+        ctx.save(); ctx.scale(0.95, 0.95); draw_bike_color((0.15, 0.75, 0.75), tt); ctx.restore()
+        if item == "bike_bow":
+            for s_ in (-1, 1):
+                ctx.new_path(); ctx.move_to(100, -250); ctx.curve_to(100 + s_ * 90, -330, 100 + s_ * 110, -200, 100, -250); fill_stroke((0.95, 0.2, 0.3), lw=5)
+            circle(100, -250, 18, (0.95, 0.2, 0.3), OUTL, 4)
+            line([(92, -240), (70, -180)], 12, OUTL); line([(92, -240), (70, -180)], 7, (0.95, 0.2, 0.3))
+            line([(108, -240), (132, -182)], 12, OUTL); line([(108, -240), (132, -182)], 7, (0.95, 0.2, 0.3))
+        else:
+            tg_ = item.split(":", 1)[1]
+            line([(104, -268), (150, -330)], 3, OUTL)
+            ctx.save(); ctx.translate(170, -360); ctx.rotate(0.18)
+            rrect(-70, -36, 140, 72, 12); fill_stroke((1, 0.97, 0.85), lw=5); circle(-50, 0, 7, (1, 1, 1), OUTL, 3)
+            txt(tg_, 10, 2, 40, (0.85, 0.15, 0.2)); ctx.restore()
     elif item == "teddy":
         tb = (0.72, 0.5, 0.3)
         for s_ in (-1, 1): circle(s_ * 26, -108, 14, tb, OUTL, 3)
@@ -1880,6 +1932,44 @@ def draw_shop(tt):
     rrect(980, 1270, 520, 240, 10); fill_stroke((0.5, 0.3, 0.18), lw=6)
     rrect(960, 1250, 560, 34, 10); fill_stroke((0.62, 0.4, 0.24), lw=5)
     rrect(1030, 1180, 90, 70, 10); fill_stroke((0.85, 0.7, 0.3), lw=4)
+
+def draw_bikeshop(tt):
+    """Small-town bike shop: brick wall, bikes hanging on hooks, a sign, a counter with a cash register."""
+    ctx.rectangle(-600, -600, W + 1200, H + 1200); col((0.93, 0.86, 0.74)); ctx.fill()
+    for row, yy in enumerate(range(0, 1500, 60)):                       # brick pattern
+        off = 0 if row % 2 == 0 else 55
+        for xx in range(-660 + off, W + 600, 110):
+            rrect(xx + 4, yy + 4, 102, 52, 6); col((0.86, 0.55, 0.42) if (xx // 110 + row) % 3 else (0.8, 0.5, 0.38)); ctx.fill()
+    rrect(300, 740, 520, 110, 16); fill_stroke((0.18, 0.42, 0.62), (1, 1, 1), 7)
+    txt("OLIVER'S BIKES", 560, 797, 58, (1, 0.9, 0.35), 5, (0.1, 0.2, 0.35))
+    for k_ in range(-4, 9):                                              # bikes hanging on the wall
+        bx_ = 140 + k_ * 300
+        if 250 < bx_ < 870: continue
+        line([(bx_, 820), (bx_, 870)], 6, (0.35, 0.35, 0.4))
+        ctx.save(); ctx.translate(bx_, 1130); ctx.scale(0.55, 0.55)
+        tints = [(0.2, 0.55, 0.9), (0.2, 0.7, 0.35), (1, 0.6, 0.15), (0.6, 0.3, 0.8)]
+        draw_bike_color(tints[k_ % 4], tt); ctx.restore()
+    rrect(330, 900, 460, 300, 10); fill_stroke((0.75, 0.9, 1.0), (1, 1, 1), 12)   # shop window
+    for wx_ in (560,): line([(wx_, 900), (wx_, 1200)], 10, (1, 1, 1))
+    ctx.new_path(); ctx.move_to(360, 940); ctx.line_to(420, 940); ctx.line_to(360, 1020); ctx.close_path(); col((1, 1, 1), 0.5); ctx.fill()
+    txt("OPEN", 445, 1140, 40, (0.9, 0.2, 0.2), 4, (1, 1, 1))
+    ctx.rectangle(-600, 1480, W + 1200, H + 600); col((0.55, 0.38, 0.26)); ctx.fill()
+    for i in range(-600, W + 600, 160): line([(i, 1480), (i - 60, H + 500)], 4, (0.45, 0.3, 0.2))
+    ctx.rectangle(-600, 1470, W + 1200, 18); col((0.4, 0.27, 0.18)); ctx.fill()
+    rrect(1020, 1240, 560, 250, 10); fill_stroke((0.2, 0.45, 0.65), lw=6)   # counter
+    rrect(1000, 1220, 600, 34, 10); fill_stroke((0.78, 0.58, 0.38), lw=5)
+    rrect(1250, 1130, 150, 90, 10); fill_stroke((0.55, 0.58, 0.62), lw=5); rrect(1270, 1145, 110, 35, 5); fill_stroke((0.25, 0.6, 0.35), lw=3)
+    txt("$", 1325, 1163, 26, (0.9, 1, 0.9))
+
+def draw_bike_color(c, tt):
+    """A plain bike in any colour, ground line at y=0 (for the bike shop wall)."""
+    grey = (0.6, 0.62, 0.68)
+    for cx_ in (-140, 150):
+        circle(cx_, -85, 85, None, OUTL, 13); circle(cx_, -85, 75, None, grey, 3); circle(cx_, -85, 11, grey, OUTL, 3)
+    rh, fh, bb, st, hd = (-140, -85), (150, -85), (-10, -80), (-60, -230), (110, -215)
+    for a_, b_ in ((rh, bb), (rh, st), (bb, st), (st, hd), (bb, hd), (hd, fh)): line([a_, b_], 24, OUTL); line([a_, b_], 16, c)
+    line([(hd[0] - 4, hd[1]), (hd[0] - 14, hd[1] - 60)], 12, OUTL); line([(hd[0] - 40, hd[1] - 62), (hd[0] + 20, hd[1] - 58)], 12, OUTL)
+    ellipse(st[0] - 6, st[1] - 14, 42, 13, (0.2, 0.2, 0.25), OUTL, 4)
 
 def draw_bedroom(tt):
     g = cairo.LinearGradient(0, 400, 0, 1450); g.add_color_stop_rgb(0, 0.16, 0.18, 0.36); g.add_color_stop_rgb(1, 0.24, 0.26, 0.48)
@@ -2711,6 +2801,7 @@ def draw_bg(sc, tt):
     if sc == "street_day": draw_street_day(tt); return
     if sc == "yard": draw_yard(tt); return
     if sc == "stage": draw_stage(tt); return
+    if sc == "bikeshop": draw_bikeshop(tt); return
     if sc in ("museum", "museum_open"): draw_museum(tt, sc == "museum_open"); return
     if sc == "library": draw_library(tt); return
     if sc in ("facility", "facility_breach"): draw_facility(tt, sc == "facility_breach"); return
@@ -3374,7 +3465,16 @@ def cdog(who, tt, xo=None):
     c = cfg.get("color", (0.92, 0.72, 0.45)); dark = cfg.get("ear", (0.6, 0.38, 0.2)); old = cfg.get("old", False)
     hop = abs(math.sin(tt * 12)) * -16 if walking else (abs(math.sin(tt * 8)) * -10 if emo == "joy" else 0)
     by = GROUND - 95 + hop
+    lw_to = cfg.get("leash")
+    if lw_to and lw_to in CAST and char_x(lw_to, tt)[0] > -300:     # leash from the collar to the walker's hand
+        dsc_ = cfg.get("scale", 1.0); lx_ = char_x(lw_to, tt)[0]
+        cx_ = x + (75 if facing > 0 else -75) * dsc_
+        cy_ = GROUND - (95 + 40) * dsc_ + hop * dsc_
+        hx_, hy_ = lx_ + (45 if x > lx_ else -45), GROUND - 260 * CAST[lw_to].get("look", {}).get("scale", 1.0)
+        ctx.new_path(); ctx.move_to(cx_, cy_); ctx.curve_to(cx_ + (hx_ - cx_) * 0.3, max(cy_, hy_) + 40, hx_ - (hx_ - cx_) * 0.3, max(cy_, hy_) + 40, hx_, hy_)
+        col(OUTL); ctx.set_line_width(9); ctx.stroke_preserve(); col(cfg.get("leash_color", (0.9, 0.2, 0.25))); ctx.set_line_width(5); ctx.stroke()
     ctx.save()
+    if cfg.get("scale", 1.0) != 1.0: dsc_ = cfg["scale"]; ctx.translate(x, GROUND); ctx.scale(dsc_, dsc_); ctx.translate(-x, -GROUND)
     if facing > 0: ctx.translate(2 * x, 0); ctx.scale(-1, 1)      # drawn facing left; mirror for right
     ellipse(x, GROUND + 4, 110, 16, (0.3, 0.35, 0.6), a=0.18)
     wag = math.sin(tt * 16) * 0.5 if emo != "sad" else 1.6
@@ -4306,7 +4406,7 @@ else:
                            "-r", str(FPS), "-i", "-", "-i", OUT + ".wav", "-c:v", "libx264", "-preset", "medium",
                            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                            "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
-INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard", "hollow", "stage")
+INDOOR = ("shelter", "street_night", "slots", "space", "orbit", "town_old", "paper", "lab", "lab_dark", "living_room", "living_room_broken", "shop", "bedroom", "island", "classroom", "classroom_open", "class_flat", "solid", "park", "park_icecream", "park_rain", "field", "beach", "forest", "forest_night", "street_day", "museum", "museum_open", "library", "living_room_night", "facility", "facility_breach", "site", "site_breach", "snowsite", "snowsite_breach", "sectorc", "sectorc_breach", "llanos", "peak", "falls", "river", "blocktown", "wheel", "redrealm", "yard", "hollow", "stage", "bikeshop")
 for fi in frame_list:
     tt = fi / FPS
     sc = scene_at(tt)
